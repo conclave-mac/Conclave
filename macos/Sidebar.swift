@@ -116,6 +116,8 @@ final class SidebarModel: ObservableObject {
     /// apre quando la riga compare; se non compare, beep.
     func beginRename(_ id: Int? = nil) {
         guard let id = id ?? selected else { NSSound.beep(); return }
+        // Campo già aperto su questa riga: resta il testo digitato.
+        if renaming == id { return }
         if let open = renaming, open != id { commitRename(open, renameDraft) }
         if let d = items.first(where: { $0.id == id }) { open(renameOf: d); return }
         pendingRename = id
