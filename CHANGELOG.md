@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.8] - 2026-11-28
+
+### Added
+- First-launch guide: a three-step sheet that checks Claude Code, lets you paste and test a free Gemini or Groq key, and fills the composer with a sample question. Skip hides it for good; Help ▸ Getting Started Guide reopens it.
+- The verdict header names the judge that actually wrote the verdict, including a fallback judge.
+- A clear message when Claude Code asks for separate credits for programmatic use.
+
+### Changed
+- The center dot of the logo is now teal instead of gold, so it stands out from the inner c (app and icon).
+- Sidebar rows follow the sidebar icon size chosen in System Settings.
+- Export lives only in the toolbar and the File menu.
+
+### Fixed
+- Quitting from the Dock or at logout works while the first-launch guide is open.
+- Cmd-Q cancels an update that is still being prepared instead of being refused.
+- Truncated answers are detected from the provider's stop reason, not from the text.
+- Renaming keeps what you typed when Rename is chosen again on the same row.
+
 ## [0.5.7] - 2026-11-28
 
 ### Added
@@ -279,7 +297,8 @@ versions.
 - Data folder `0700`, files `0600`; atomic writes for settings and health cache.
 - Claude CLI run without tools, MCP servers or user settings, and stopped on shutdown.
 
-[Unreleased]: https://github.com/conclave-mac/Conclave/compare/v0.5.7...HEAD
+[Unreleased]: https://github.com/conclave-mac/Conclave/compare/v0.5.8...HEAD
+[0.5.8]: https://github.com/conclave-mac/Conclave/releases/tag/v0.5.8
 [0.5.7]: https://github.com/conclave-mac/Conclave/releases/tag/v0.5.7
 [0.5.6]: https://github.com/conclave-mac/Conclave/releases/tag/v0.5.6
 [0.5.5]: https://github.com/conclave-mac/Conclave/releases/tag/v0.5.5
