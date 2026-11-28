@@ -156,7 +156,8 @@ let saved: Selection = selection;
 
 /** Selezione salvata con `PUT /api/selection` e non ancora attiva (riavvio del motore rimandato), altrimenti undefined. */
 export function pendingSelection(): Selection | undefined {
-  return saved === selection ? undefined : saved;
+  // Per contenuto: risalvare la selezione attiva non la rende "in attesa".
+  return saved === selection || JSON.stringify(saved) === JSON.stringify(selection) ? undefined : saved;
 }
 
 export function saveSelection(s: Selection): void {
