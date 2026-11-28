@@ -553,6 +553,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NSM
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // Esci dal Dock, logout, riavvio e spegnimento arrivano come Apple Event "quit": il gestore di AppKit
+        // chiamerebbe terminate con il foglio del primo avvio attaccato, e AppKit rifiuterebbe l'uscita senza
+        // chiedere al delegate (provato il 28 nov 2026). Passano da `quit(_:)`, che chiude prima il foglio.
+        NSAppleEventManager.shared().setEventHandler(self, andSelector: #selector(handleQuitEvent(_:withReplyEvent:)),
+                                                     forEventClass: AEEventClass(kCoreEventClass), andEventID: AEEventID(kAEQuitApplication))
         Paths.secure()
         // Prima del motore e delle Impostazioni: le chiavi rimaste nel .env passano al Portachiavi.
         KeyStore.migrateEnvFile()
@@ -1234,8 +1239,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NSM
         onboardingSheet.present(over: window)
     }
 
-    /// Esci (⌘Q, menu della barra dei menu): il foglio del primo avvio si chiude prima, altrimenti AppKit
+    /// Esci (⌘Q, menu della barra dei menu, Apple Event "quit" da Dock e logout): il foglio del primo avvio si chiude prima, altrimenti AppKit
     /// rifiuterebbe l'uscita; mai durante il salvataggio di una chiave (Portachiavi).
+    @objc func handleQuitEvent(_ event: NSAppleEventDescriptor, withReplyEvent reply: NSAppleEventDescriptor) {
+        quit(nil)
+    }
+
     @objc func quit(_ sender: Any?) {
         if let o = onboarding, o.isShown {
             guard !o.keys.saving else { NSSound.beep(); return }
