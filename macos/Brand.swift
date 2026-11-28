@@ -125,10 +125,11 @@ enum Brand {
         return Color(nsColor: NSColor(name: name) { a in a.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? c(dark) : c(light) })
     }
     static let clay = warm("BrandClay", 0xC96442, 0xE08A6A)
-    /// Colori del logo, uguali all'icona: inchiostro (chiaro sullo scuro), argilla e oro fissi.
+    /// Colori del logo, uguali all'icona: inchiostro (chiaro sullo scuro), argilla e punto verde acqua fissi.
+    /// Il punto è verde acqua (complementare dell'argilla) dal 28 nov 2026: l'oro di prima si confondeva con la c interna.
     static let logoInk = warm("BrandLogoInk", 0x1F1E1C, 0xEDE8DF)
     static let logoClay = warm("BrandLogoClay", 0xC96442, 0xC96442)
-    static let logoGold = warm("BrandLogoGold", 0xE3B062, 0xE3B062)
+    static let logoDot = warm("BrandLogoDot", 0x2A9D8F, 0x2A9D8F)
     static let amberWarm = warm("BrandAmberWarm", 0xB97A1E, 0xE3B062)
     static let olive = warm("BrandOlive", 0x6B7F3A, 0xA9BA70)
     static let rose = warm("BrandRose", 0xB5524A, 0xDB8A82)
@@ -237,7 +238,7 @@ struct CouncilLogo: View {
                 ctx.stroke(c, with: .color(color), style: StrokeStyle(lineWidth: 98 * u, lineCap: .butt))
             }
             let d = 72 * u
-            ctx.fill(Path(ellipseIn: CGRect(x: center.x - d, y: center.y - d, width: d * 2, height: d * 2)), with: .color(Brand.logoGold))
+            ctx.fill(Path(ellipseIn: CGRect(x: center.x - d, y: center.y - d, width: d * 2, height: d * 2)), with: .color(Brand.logoDot))
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)
