@@ -336,6 +336,8 @@ struct OnboardingView: View {
             if model.step != .question {
                 Button(L("Salta")) { model.close(done: true) }
                     .keyboardShortcut(.cancelAction)
+                    // Mai durante il salvataggio di una chiave: chiusa la guida, ⌘Q non aspetterebbe più il Portachiavi.
+                    .disabled(model.keys.saving)
                     .help(L("Chiudi la guida; la ritrovi in Aiuto ▸ Guida al primo avvio…"))
             }
             Spacer()
