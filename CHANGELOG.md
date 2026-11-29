@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.9] - 2026-11-29
+
+### Changed
+- The verdict shows model names instead of the anonymous letters A, B, C, on screen and when you copy, share or export it. The judge still sees only letters.
+
 ## [0.5.8] - 2026-11-28
 
 ### Added
