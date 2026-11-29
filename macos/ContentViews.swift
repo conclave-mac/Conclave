@@ -788,7 +788,7 @@ struct DebateView: View {
                     // pila pigra aveva due righe con lo stesso id nello stesso aggiornamento e restava
                     // bloccata sul segnaposto (e con lei la vista).
                     if debate.verdict != nil || (debate.isRunning && debate.judging) {
-                        DebateResult(debate: debate, text: debate.verdict, draft: debate.verdictDraft, verdictBy: debate.verdictBy,
+                        DebateResult(debate: debate, text: debate.verdict.map(debate.named), draft: debate.verdictDraft.map(debate.named), verdictBy: debate.verdictBy,
                                      judgeParticipated: debate.verdictJudgeParticipated,
                                      confidence: debate.confidence, key: "verdict", copiedKey: $copiedKey)
                             .accessibilityRotorEntry(id: "phase-verdict", in: rotorNS)
@@ -1406,7 +1406,7 @@ extension DebateView {
             }
             // Segnaposto e verdetto in una sola riga con un solo id (vedi il verdetto del dibattito).
             if t.verdict != nil || (t.isRunning && t.judging) {
-                DebateResult(debate: debate, text: t.verdict, draft: t.verdictDraft, verdictBy: t.verdictBy,
+                DebateResult(debate: debate, text: t.verdict.map(t.named), draft: t.verdictDraft.map(t.named), verdictBy: t.verdictBy,
                              judgeParticipated: t.verdictJudgeParticipated, confidence: t.confidence, key: "turn-\(n)", copiedKey: $copiedKey)
                     .accessibilityElement(children: .contain)
                     .accessibilityLabel(String(format: L("Verdetto della domanda di seguito %d"), n))

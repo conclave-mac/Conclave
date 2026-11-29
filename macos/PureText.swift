@@ -16,6 +16,63 @@ func debateTitle(_ title: String?, question: String) -> String {
     return t.prefix(1).uppercased() + t.dropFirst()
 }
 
+/// Il giudice cita le risposte per lettera (non sa quale modello è quale): i nomi si mettono solo quando il
+/// verdetto si mostra, si copia o si esporta. Il testo salvato resta con le lettere perché torna ai modelli
+/// nei turni successivi.
+enum VerdictNames {
+    private static let letter = "[A-L]"
+    private static let list = "\(letter)(?:(?:[ \\t]*,[ \\t]*|[ \\t]+(?:e|ed|and)[ \\t]+)\(letter)\\b)*"
+
+    /// Sostituisce solo le citazioni riconoscibili (`[A]`, "Risposta A", "(A, C)", intestazioni di tabella):
+    /// una "A" sola nel testo può essere la preposizione. Lettere sconosciute restano come sono.
+    static func apply(_ text: String, names: [String: String]) -> String {
+        guard !names.isEmpty else { return text }
+        // Con le citazioni tra parentesi quadre il verdetto è nel formato attuale: "(B)" e "Risposta B" possono
+        // essere le opzioni della domanda. Le altre forme valgono solo per i verdetti che non ne hanno.
+        let quoted = "\\[(?:Risposta )?(\(list))\\](?!\\()"
+        let current = replace(text, quoted, names) { _, joined in joined } != text
+        var lines = text.components(separatedBy: "\n")
+        for i in lines.indices.dropLast() where isRow(lines[i]) && isSeparator(lines[i + 1]) {
+            lines[i] = lines[i].components(separatedBy: "|").map { cell in
+                let bare = cell.trimmingCharacters(in: CharacterSet(charactersIn: " \t*[]"))
+                let key = bare.hasPrefix("Risposta ") ? String(bare.dropFirst(9)) : bare
+                return names[key].map { " \($0) " } ?? cell
+            }.joined(separator: "|")
+        }
+        var out = lines.joined(separator: "\n")
+        out = replace(out, quoted, names) { _, joined in joined }
+        if current { return out }
+        out = replace(out, "\\b([Rr]ispost[ae]|[Rr]esponses?)[ \\t]+(\(list))\\b(?![’'])", names) { word, joined in
+            word.lowercased().hasPrefix("rispost") ? "\(word) di \(joined)" : joined
+        }
+        return replace(out, "\\((\(list))\\)", names) { _, joined in "(\(joined))" }
+    }
+
+    private static func isRow(_ line: String) -> Bool { line.trimmingCharacters(in: .whitespaces).hasPrefix("|") }
+    private static func isSeparator(_ line: String) -> Bool {
+        isRow(line) && line.contains("-") && line.allSatisfy { "|-: \t".contains($0) }
+    }
+
+    /// L'ultimo gruppo di `pattern` è l'elenco di lettere; l'eventuale primo è la parola che lo precede.
+    private static func replace(_ text: String, _ pattern: String, _ names: [String: String],
+                                _ make: (String, String) -> String) -> String {
+        guard let re = try? NSRegularExpression(pattern: pattern),
+              let letters = try? NSRegularExpression(pattern: "\\b\(letter)\\b") else { return text }
+        let out = NSMutableString(string: text)
+        for m in re.matches(in: text, range: NSRange(location: 0, length: out.length)).reversed() {
+            let group = out.substring(with: m.range(at: m.numberOfRanges - 1))
+            let word = m.numberOfRanges > 2 ? out.substring(with: m.range(at: 1)) : ""
+            let ns = group as NSString
+            let found = letters.matches(in: group, range: NSRange(location: 0, length: ns.length))
+            guard found.allSatisfy({ names[ns.substring(with: $0.range)] != nil }) else { continue }
+            let joined = NSMutableString(string: group)
+            for l in found.reversed() { joined.replaceCharacters(in: l.range, with: names[ns.substring(with: l.range)]!) }
+            out.replaceCharacters(in: m.range, with: make(word, joined as String))
+        }
+        return out as String
+    }
+}
+
 /// Righe macchina che i modelli scrivono in fondo alle risposte ("CAMBIAMENTI: minori", "FIDUCIA: alta").
 enum MachineLine {
     /// Ultimo valore di una riga macchina nel testo, anche con ** intorno o nella forma inglese;

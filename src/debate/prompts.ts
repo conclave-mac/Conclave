@@ -400,7 +400,8 @@ POSIZIONI FINALI DEI MEMBRI:\n${block(finals)}${init}${crit}${membersNotes(meta)
 
 ${titleLine}Poi una riga esattamente in questo formato (la parola AFFIDABILITÀ e i valori restano in italiano, qualunque sia la lingua della domanda):
 AFFIDABILITÀ: alta | media | bassa
-Poi tre sezioni brevi sul dibattito, con i titoli nella lingua della domanda: ognuna 1–3 punti di al massimo 25 parole, con la lettera delle risposte coinvolte.
+Nel verdetto cita le risposte solo con la lettera tra parentesi quadre, usata come un nome proprio: [A], [B] (non «Risposta A», senza articolo).
+Poi tre sezioni brevi sul dibattito, con i titoli nella lingua della domanda: ognuna 1–3 punti di al massimo 25 parole, indicando le risposte coinvolte.
 ## Su cosa concordano
 ## Errori emersi nel dibattito
 Errori di fatto o di ragionamento trovati durante il dibattito: chi li conteneva e se li ha corretti. Se non ce ne sono, una riga che lo dice.
@@ -411,9 +412,9 @@ Poi queste sezioni, con i titoli nella lingua della domanda:
 ## Risposta
 In 2–3 frasi la risposta diretta, scritta per chi ha fatto la domanda (non citare le lettere qui); poi, solo se serve, i dettagli in punti brevi. Puoi combinare elementi di più posizioni; se nessuna è convincente, dillo e dai la tua.
 ## Dove divergono
-Una tabella Markdown con le colonne | Punto | A | B | C … | (una colonna per ogni risposta) e la posizione di ciascuna in al massimo 8 parole per cella. Metti "↻" davanti alla posizione di chi ha cambiato idea durante il dibattito. Se concordano su tutto, una sola riga che lo dice, senza tabella.
+Una tabella Markdown con le colonne | Punto | [A] | [B] | [C] … | (una colonna per ogni risposta) e la posizione di ciascuna in al massimo 8 parole per cella. Metti "↻" davanti alla posizione di chi ha cambiato idea durante il dibattito. Se concordano su tutto, una sola riga che lo dice, senza tabella.
 ## Da verificare
-Affermazioni incerte o sostenute da una sola risposta, con la lettera. Se c'è la ricerca sul web, i link delle fonti.
+Affermazioni incerte o sostenute da una sola risposta, indicando quale. Se c'è la ricerca sul web, i link delle fonti.
 ## Perché questa risposta
 Motivazione breve: gli argomenti decisivi e cosa ha fatto cambiare idea (errori e disaccordi sono già nelle sezioni sul dibattito).
 

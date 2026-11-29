@@ -1065,9 +1065,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NSM
     }
 
     @objc func copyVerdict(_ sender: Any?) {
-        guard let v = store.current?.verdict else { NSSound.beep(); return }
+        guard let d = store.current, let v = d.verdict else { NSSound.beep(); return }
         NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(v, forType: .string)
+        NSPasteboard.general.setString(CouncilStore.plainVerdict(d.named(v)), forType: .string)
     }
 
     /// Esporta una discussione della cronologia: se non è quella mostrata la apre prima.

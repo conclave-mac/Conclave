@@ -112,6 +112,10 @@ struct DebateState: Equatable {
     var turns: [DebateState] = []
     var isRunning: Bool { status == "running" }
     var isQuick: Bool { mode == "quick" }
+    /// Verdetto con i nomi dei modelli al posto delle lettere anonime (vedi `VerdictNames`).
+    func named(_ verdict: String) -> String {
+        VerdictNames.apply(verdict, names: Dictionary(participants.values.map { ($0.letter, $0.label) }, uniquingKeysWith: { a, _ in a }))
+    }
     /// true se il motore sta lavorando su questa discussione: dibattito originale o domanda di seguito.
     var busy: Bool { isRunning || turns.contains(where: \.isRunning) }
 
@@ -1065,7 +1069,11 @@ final class CouncilStore: ObservableObject {
     /// Partecipanti `[{id, label, letter, role?}]` dell'evento `start` e del messaggio `_meta`.
     /// Il ruolo si riscrive sempre: un turno del consiglio non eredita quelli della discussione.
     private static func readParticipants(_ value: Any?, into d: inout DebateState) {
-        for p in value as? [[String: Any]] ?? [] {
+        let list = value as? [[String: Any]] ?? []
+        // Un turno del consiglio parte con i nomi del dibattito originale: chi non vi partecipa va tolto,
+        // altrimenti la sua vecchia lettera si sovrappone a quelle nuove.
+        if !list.isEmpty { d.participants = [:] }
+        for p in list {
             guard let id = p["id"] as? String else { continue }
             let role = (p["role"] as? String).flatMap { ["devil", "checker"].contains($0) ? $0 : nil }
             d.participants[id] = (p["label"] as? String ?? id, p["letter"] as? String ?? "", role)
@@ -1399,7 +1407,7 @@ final class CouncilStore: ObservableObject {
             out += ["**" + L("Allegati") + ":** " + d.attachments.map { "\($0.name) (\(charsText($0.chars)))" }.joined(separator: ", "), ""]
         }
         out += ["_\(meta(d))_", ""]
-        if let v = d.verdict {
+        if let v = d.verdict.map(d.named) {
             out += ["## " + L("Verdetto"), ""]
             if let c = Self.confidenceText(d.confidence) { out += ["_" + c + "_", ""] }
             out += [Self.plainVerdict(v), ""]
@@ -1426,7 +1434,7 @@ final class CouncilStore: ObservableObject {
                 out += ["**" + L("Allegati") + ":** " + t.attachments.map { "\($0.name) (\(charsText($0.chars)))" }.joined(separator: ", "), ""]
             }
             // Prima il risultato (verdetto del turno), poi lo svolgimento.
-            if let v = t.verdict {
+            if let v = t.verdict.map(t.named) {
                 out += ["### " + L("Verdetto"), ""]
                 let info = [t.verdictBy.map { String(format: L("Giudice: %@"), $0) }, Self.confidenceText(t.confidence)].compactMap { $0 }
                 if !info.isEmpty { out += ["_" + info.joined(separator: " · ") + "_", ""] }

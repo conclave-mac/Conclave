@@ -89,6 +89,14 @@ check(JudgeUsed(["id": "gemini", "label": "Gemini 3.5 Flash", "participated": tr
 check(JudgeUsed(["id": "gemini", "label": "Gemini", "participated": true])?.participated, true, "ha partecipato")
 check(JudgeUsed(["id": "gpt-oss", "label": "GPT-OSS"])?.participated, false, "participated assente = false")
 check(JudgeUsed(["id": "qwen"])?.label, "qwen", "senza etichetta: l'id")
+
+let names = ["A": "Gemini", "B": "Qwen"]
+check(VerdictNames.apply("[A] ha ragione, [A, B] concordano.", names: names), "Gemini ha ragione, Gemini, Qwen concordano.", "citazioni tra parentesi quadre")
+check(VerdictNames.apply("La risposta B sbaglia. Risposte A e B: ok (A, B).", names: names), "La risposta di Qwen sbaglia. Risposte di Gemini e Qwen: ok (Gemini, Qwen).", "forme dei verdetti vecchi")
+check(VerdictNames.apply("A differenza di prima, vitamina B. [A](https://x.it) [C] Risposta C, Risposta Al", names: names), "A differenza di prima, vitamina B. [A](https://x.it) [C] Risposta C, Risposta Al", "niente falsi positivi")
+check(VerdictNames.apply("| Punto | [A] | B |\n|---|---|---|\n| x | A | no |", names: names), "| Punto | Gemini | Qwen |\n|---|---|---|\n| x | A | no |", "intestazione della tabella")
+check(VerdictNames.apply("[Risposta A]: la risposta corretta è la (B), Risposta B.", names: names), "Gemini: la risposta corretta è la (B), Risposta B.", "scelta multipla nel formato attuale")
+check(VerdictNames.apply("[A]", names: [:]), "[A]", "senza partecipanti")
 check(JudgeUsed(["id": "", "label": " "]) == nil, true, "vuoto: nessun giudice")
 check(JudgeUsed(nil) == nil, true, "assente (discussioni vecchie)")
 check(JudgeUsed(NSNull()) == nil, true, "null")
