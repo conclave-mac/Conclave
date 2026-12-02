@@ -364,8 +364,6 @@
 "Voci GPT-OSS e Qwen" = "GPT-OSS and Qwen voices";
 "Voci del consiglio" = "Council voices";
 "Ridimensiona" = "Zoom";
-"aspetto tema chiaro scuro sistema carattere font lingua language accesso login avvio barra dei menu" = "appearance theme light dark system font typeface language accesso login startup menu bar aspetto tema chiaro scuro lingua";
-"chiave chiavi api provider gemini groq openrouter mistral cerebras openai gratis" = "key keys api provider gemini groq openrouter mistral cerebras openai free chiave chiavi gratis";
 "compresso" = "collapsed";
 "di sviluppo" = "development";
 "dibattito" = "debate";
@@ -385,8 +383,6 @@
 "problema: %@" = "problem: %@";
 "senza round" = "no rounds";
 "un modello di riserva" = "a fallback model";
-"versione progetto github cartella dati" = "version project github data folder versione progetto cartella dati";
-"voci consiglio catalogo claude famiglia prova riserva automatico" = "voices council catalog claude family test fallback automatic voci consiglio catalogo famiglia prova riserva automatico";
 "Mostra meno" = "Show less";
 "Mostra tutta la domanda" = "Show full question";
 "Cerca nelle discussioni (⌘F)" = "Search discussions (⌘F)";

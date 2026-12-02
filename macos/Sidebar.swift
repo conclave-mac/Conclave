@@ -252,6 +252,7 @@ struct SidebarView: View {
                     model.selected = id
                     if let id { model.onOpen?(id) }
                 })) {
+                    Section {
                     ForEach(model.items) { d in
                         DebateRow(debate: d, selected: model.multi.contains(d.id), hover: hover,
                                   renaming: model.renaming == d.id,
@@ -261,6 +262,11 @@ struct SidebarView: View {
                             // Selezione nel colore del marchio al posto dell'accento di sistema.
                             .listRowBackground(SidebarRowBackground(id: d.id, selected: model.multi.contains(d.id), hover: hover))
                             .background(SystemHighlightRemover(selected: model.multi.contains(d.id)))
+                    }
+                    } header: {
+                        // Un'unica intestazione, come "Recenti" di Claude: dice che sotto ci sono le discussioni
+                        // senza tornare ai gruppi per data (scelta dell'utente, 15 nov 2026).
+                        if !model.items.isEmpty { SidebarSectionHeader(title: L("Recenti")) }
                     }
                 }
                 // Solo le azioni più probabili, distruttive in fondo, niente scorciatoie. Doppio clic (e Invio

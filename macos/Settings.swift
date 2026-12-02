@@ -1079,20 +1079,6 @@ enum SettingsTab: Int, CaseIterable, Identifiable {
         }
     }
 
-    /// Parole che la ricerca della barra laterale riconosce.
-    var keywords: String {
-        switch self {
-        case .general: L("aspetto tema chiaro scuro sistema carattere font lingua language accesso login avvio barra dei menu")
-        case .keys: L("chiave chiavi api provider gemini groq openrouter mistral cerebras openai gratis")
-        case .models: L("voci consiglio catalogo claude famiglia prova riserva automatico")
-        case .about: L("versione progetto github cartella dati")
-        }
-    }
-
-    func matches(_ query: String) -> Bool {
-        let q = query.trimmingCharacters(in: .whitespaces).lowercased()
-        return q.isEmpty || title.lowercased().contains(q) || keywords.lowercased().contains(q)
-    }
 }
 
 /// Gruppi della barra laterale, nell'ordine in cui compaiono.
@@ -1128,19 +1114,14 @@ private struct OpaqueWhenReducedTransparency: ViewModifier {
 
 struct SettingsSidebar: View {
     @ObservedObject var nav: SettingsNav
-    @State private var query = ""
     /// Scheda sotto il puntatore: letta solo dai fondi delle righe (vedi `SidebarHover`).
     @State private var hover = SidebarHover<SettingsTab>()
 
     var body: some View {
         VStack(spacing: 0) {
-            BrandSearchField(text: $query, prompt: L("Cerca"))
-                .padding(.horizontal, 10)
-                .padding(.top, 4)
-                .padding(.bottom, 6)
             List(selection: Binding<SettingsTab?>(get: { nav.tab }, set: { if let t = $0 { nav.tab = t } })) {
                 ForEach(settingsGroups, id: \.title) { group in
-                    let tabs = group.tabs.filter { $0.matches(query) }
+                    let tabs = group.tabs
                     if !tabs.isEmpty {
                         Section {
                             ForEach(tabs) { t in
@@ -1165,9 +1146,6 @@ struct SettingsSidebar: View {
                             SidebarSectionHeader(title: group.title)
                         }
                     }
-                }
-                if !SettingsTab.allCases.contains(where: { $0.matches(query) }) {
-                    Text("Nessun risultato").foregroundStyle(Brand.secondaryText)
                 }
             }
             .listStyle(.sidebar)
