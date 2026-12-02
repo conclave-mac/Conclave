@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.10] - 2026-12-02
+
+### Added
+- In-app updates download in the background with a progress bar at the bottom of the sidebar (with a cancel button); nothing is installed until you choose Restart to Update. When the sidebar is hidden, a toolbar icon shows the update status.
+- Discussion history supports multiple selection (⌘-click, ⇧-click) and deleting several discussions at once.
+- The verdict explains the ↻ mark and has an Export button.
+
+### Changed
+- The follow-up composer matches the first one: options under the box, attach and send inside it.
+- Settings: tighter margins and a clearer key-guide panel; Fine is now Close.
+- Web search with Claude only enables the web tools, as the README now says.
+
 ## [0.5.9] - 2026-11-29
 
 ### Changed
@@ -302,7 +314,9 @@ versions.
 - Data folder `0700`, files `0600`; atomic writes for settings and health cache.
 - Claude CLI run without tools, MCP servers or user settings, and stopped on shutdown.
 
-[Unreleased]: https://github.com/conclave-mac/Conclave/compare/v0.5.8...HEAD
+[Unreleased]: https://github.com/conclave-mac/Conclave/compare/v0.5.10...HEAD
+[0.5.10]: https://github.com/conclave-mac/Conclave/releases/tag/v0.5.10
+[0.5.9]: https://github.com/conclave-mac/Conclave/releases/tag/v0.5.9
 [0.5.8]: https://github.com/conclave-mac/Conclave/releases/tag/v0.5.8
 [0.5.7]: https://github.com/conclave-mac/Conclave/releases/tag/v0.5.7
 [0.5.6]: https://github.com/conclave-mac/Conclave/releases/tag/v0.5.6
