@@ -1,14 +1,11 @@
 # Un DMG per architettura, Apple Silicon e Intel (Node è il 95% dell'app: un DMG universale
 # pesava il doppio).
-# - Tag v* (es. v0.1.0): controlli, DMG provati e GitHub Release con i DMG e i checksum. Una sola build per versione:
-#   la versione dentro l'app viene dal tag, quindi una build di main non si potrebbe riusare (i push su main e le PR
-#   li controlla ci.yml, senza DMG).
+# - La release vera la crea ci.yml (job "publish") quando package.json ha una versione senza release: riusa i DMG
+#   costruiti dalla CI dello stesso commit, senza ricostruirli. Questo workflow resta solo per l'avvio manuale.
 # - Avvio manuale (Actions ▸ Release ▸ Run workflow): DMG di prova come artifact, senza release.
 name: Release
 
 on:
-  push:
-    tags: ["v*"]
   workflow_dispatch:
 
 # Un avvio manuale nuovo annulla quello superato dello stesso ramo (le release non si annullano).
