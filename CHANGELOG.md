@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.11] - 2026-12-02
+
+### Changed
+- The history list has a "Recents" heading so it reads as a list of discussions.
+- Settings: the sidebar search field is gone (there are only four pages).
+
 ## [0.5.10] - 2026-12-02
 
 ### Added
@@ -314,7 +320,8 @@ versions.
 - Data folder `0700`, files `0600`; atomic writes for settings and health cache.
 - Claude CLI run without tools, MCP servers or user settings, and stopped on shutdown.
 
-[Unreleased]: https://github.com/conclave-mac/Conclave/compare/v0.5.10...HEAD
+[Unreleased]: https://github.com/conclave-mac/Conclave/compare/v0.5.11...HEAD
+[0.5.11]: https://github.com/conclave-mac/Conclave/releases/tag/v0.5.11
 [0.5.10]: https://github.com/conclave-mac/Conclave/releases/tag/v0.5.10
 [0.5.9]: https://github.com/conclave-mac/Conclave/releases/tag/v0.5.9
 [0.5.8]: https://github.com/conclave-mac/Conclave/releases/tag/v0.5.8
