@@ -17,7 +17,7 @@ providers you configure. No account, no server, no telemetry.
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![macOS 26+](https://img.shields.io/badge/macOS-26%2B-black)
 ![Apple Silicon and Intel](https://img.shields.io/badge/Apple%20Silicon%20%2B%20Intel-native-black)
-![Status: beta](https://img.shields.io/badge/status-beta%202-orange)
+![Status: beta](https://img.shields.io/badge/status-beta-orange)
 [![Release](https://github.com/conclave-mac/Conclave/actions/workflows/release.yml/badge.svg)](https://github.com/conclave-mac/Conclave/actions/workflows/release.yml)
 
 ![Composer](docs/screenshots/composer.png)
@@ -96,9 +96,10 @@ Node.js is bundled with the app; you do not need to install it.
 ### Updates
 
 Conclave checks the GitHub Releases API at every launch (or on demand from the app menu) and
-tells you when a newer version exists. If you choose **Install and Relaunch**, it downloads the DMG
-for your Mac, verifies it against `SHA256SUMS.txt` and the app's code signature, and replaces itself;
-otherwise it offers to open the release page. The check can be turned off in **Settings ▸ General**.
+tells you when a newer version exists. If you choose **Download Update**, it downloads the DMG for your
+Mac in the background (progress bar at the bottom of the sidebar), verifies it against `SHA256SUMS.txt`
+and the app's code signature, and then offers **Restart to Update**; nothing is installed until you
+ask (or quit the app). If the update cannot be installed in place, it offers to open the release page. The check can be turned off in **Settings ▸ General**.
 
 ## Setting up providers
 
@@ -121,7 +122,8 @@ Open **Settings** (the app opens it automatically when no key is configured):
 - **Models** — pick the voices that take part, test them, and browse each provider's catalog.
 
 **Claude** is used through the `claude` command-line tool that you have already installed and
-signed in to. Conclave runs the unmodified CLI on your Mac with tools disabled, an empty working
+signed in to. Conclave runs the unmodified CLI on your Mac with tools disabled (the only exception is the web
+search step, which allows just `WebSearch` and `WebFetch` when you turn it on), an empty working
 directory and `ANTHROPIC_API_KEY` removed from its environment (so it uses your subscription, not
 API billing). Conclave never sees or stores your Claude credentials. Use of your subscription this
 way is subject to [Anthropic's terms](https://code.claude.com/docs/en/legal-and-compliance) and
