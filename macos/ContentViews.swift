@@ -435,7 +435,7 @@ struct ComposerView: View {
             .pickerStyle(.inline)
             .labelsHidden()
         } label: {
-            Label(CouncilStore.roundsLabel(store.rounds), systemImage: "arrow.triangle.2.circlepath")
+            Label(String(format: L("Dibattito: %@"), CouncilStore.roundsLabel(store.rounds)), systemImage: "arrow.triangle.2.circlepath")
         }
         .tint(Brand.text)  // menu neutri come in Claude, non nell'accento
         .fixedSize()
@@ -1495,6 +1495,18 @@ private struct FollowupBar: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             box
+            // Sotto il riquadro come nella domanda iniziale: opzioni come menu leggeri, non pillole.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 14) { responderMenu; webToggle; Spacer(minLength: 0) }
+                VStack(alignment: .leading, spacing: 8) { responderMenu; webToggle }
+            }
+            .menuStyle(.button)
+            .buttonStyle(.borderless)
+            .menuIndicator(.visible)
+            .font(Brand.Fonts.body)
+            .foregroundStyle(Brand.secondaryText)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 4)
             VStack(alignment: .leading, spacing: 4) {
                 AttachmentWarnings(notice: store.followupNotice, items: store.followupAttachments)
                 if store.followupMode == "council" && store.councilModels(debate).count < 2 {
@@ -1551,27 +1563,11 @@ private struct FollowupBar: View {
                             overHelp: String(format: L("La domanda supera il limite di %@ caratteri: accorciala per inviarla."),
                                              formatCount(AttachmentLimits.maxQuestion)))
 
-            // Finestra stretta: "Chi risponde" su una riga propria, così nessuna etichetta si tronca.
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 12) {
-                    attachButton
-                    webToggle
-                    Spacer(minLength: 8)
-                    responderMenu
-                    sendControl
-                }
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(spacing: 12) {
-                        responderMenu
-                        Spacer(minLength: 0)
-                    }
-                    HStack(spacing: 12) {
-                        attachButton
-                        webToggle
-                        Spacer(minLength: 8)
-                        sendControl
-                    }
-                }
+            // Come nella domanda iniziale: allegato e invio a destra nel riquadro.
+            HStack(spacing: 12) {
+                Spacer(minLength: 0)
+                attachButton
+                sendControl
             }
             .font(Brand.Fonts.body)
             .foregroundStyle(Brand.secondaryText)
@@ -1660,26 +1656,14 @@ private struct FollowupBar: View {
             .pickerStyle(.inline)
             .labelsHidden()
         } label: {
-            // Pillola sobria: è un'opzione del campo, non deve competere con il pulsante d'invio.
-            HStack(spacing: 5) {
-                Image(systemName: council ? "person.3.fill" : "bolt.fill")
-                    .foregroundStyle(Brand.text)
-                Text(label)
-                    .foregroundStyle(Brand.text)
-                    .lineLimit(1)
-                Image(systemName: "chevron.down")
-                    .font(.system(size: 9))
-                    .foregroundStyle(Brand.secondaryText)
-            }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 5)
-            .background(Capsule().fill(Brand.hover))
-            .overlay(Capsule().strokeBorder(Brand.hairline, lineWidth: 1))
-            .contentShape(Capsule())
+            // Stessa forma dei menu sotto la domanda iniziale (Dibattito, Giudice).
+            Label(label, systemImage: council ? "person.3.fill" : "bolt.fill")
+                .lineLimit(1)
         }
         .menuStyle(.button)
-        .buttonStyle(.plain)
-        .menuIndicator(.hidden)
+        .buttonStyle(.borderless)
+        .menuIndicator(.visible)
+        .tint(Brand.text)
         .fixedSize()
         .disabled(running)
         .help(council

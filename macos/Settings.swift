@@ -546,7 +546,7 @@ struct SettingsPage<Content: View>: View {
             VStack(alignment: .leading, spacing: 32) {
                 content
             }
-            .padding(.horizontal, 32)
+            .padding(.horizontal, 20)
             .padding(.top, 16)
             .padding(.bottom, 28)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -811,15 +811,15 @@ struct ProviderKeyRow: View {
                 .accessibilityElement(children: .combine)
                 Spacer(minLength: 12)
                 status.fixedSize()
-                // Larghezza minima comune: gli stati restano in colonna anche con "Fine" o "Modifica…".
+                // Larghezza minima comune: gli stati restano in colonna anche con "Chiudi" o "Modifica…".
                 Button {
                     ui.guideOpen[guide.id] = !expanded
                 } label: {
-                    Text(expanded ? L("Fine") : hasKey ? L("Modifica…") : L("Aggiungi chiave…"))
+                    Text(expanded ? L("Chiudi") : hasKey ? L("Modifica…") : L("Aggiungi chiave…"))
                         .frame(minWidth: 112)
                 }
                 .fixedSize()
-                .accessibilityLabel(expanded ? L("Fine") : String(format: hasKey ? L("Modifica la chiave di %@") : L("Aggiungi la chiave di %@"), guide.name))
+                .accessibilityLabel(expanded ? L("Chiudi") : String(format: hasKey ? L("Modifica la chiave di %@") : L("Aggiungi la chiave di %@"), guide.name))
             }
             if expanded {
                 editor.padding(.top, 14)
@@ -914,7 +914,9 @@ struct ProviderKeyRow: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: Brand.Radius.card, style: .continuous).fill(Brand.hover))
+        // Superficie chiara con filetto (non il grigio dell'hover): i pulsanti disattivati restano leggibili.
+        .background(RoundedRectangle(cornerRadius: Brand.Radius.card, style: .continuous).fill(Brand.surface))
+        .overlay(RoundedRectangle(cornerRadius: Brand.Radius.card, style: .continuous).strokeBorder(Brand.hairline, lineWidth: 1))
     }
 }
 

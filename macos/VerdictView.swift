@@ -1,5 +1,5 @@
 // Risultato di un dibattito o di un turno del consiglio: verdetto del giudice con affidabilità, azioni
-// (copia e condividi: esporta e stampa stanno nella toolbar e nel menu File) e la sintesi del dibattito in fondo; segnaposto mentre il giudice scrive.
+// (copia, esporta e condividi; stampa nel menu File, ⌘P) e la sintesi del dibattito in fondo; segnaposto mentre il giudice scrive.
 
 import AppKit
 import SwiftUI
@@ -39,6 +39,12 @@ struct DebateResult: View {
                 Image(systemName: copied ? "checkmark" : "doc.on.doc")
                     .foregroundStyle(copied ? AnyShapeStyle(Brand.success) : AnyShapeStyle(Brand.secondaryText))
                     .contentTransition(.symbolEffect(.replace))
+            }
+            // Stessa azione di File ▸ Esporta come Markdown (⇧⌘E), passata dalla catena dei responder.
+            IconButton(L("Esporta come Markdown")) {
+                NSApp.sendAction(Selector(("exportDebate:")), to: nil, from: nil)
+            } icon: {
+                Image(systemName: "arrow.down.doc").foregroundStyle(Brand.secondaryText)
             }
             ShareLink(item: verdict, subject: Text(debate.displayTitle)) {
                 Image(systemName: "square.and.arrow.up")
@@ -238,7 +244,17 @@ struct DebateResult: View {
                 .frame(maxWidth: 720, alignment: .leading)
                 .padding(.horizontal, 22)
                 .padding(.top, 18)
-                .padding(.bottom, summary == nil ? 24 : 0)
+                .padding(.bottom, summary == nil && !text.contains("↻") ? 24 : 0)
+
+            // Il giudice mette "↻" davanti alla posizione di chi ha cambiato idea: senza legenda sarebbe un simbolo da interpretare.
+            if text.contains("↻") {
+                Text(L("↻ = ha cambiato posizione durante il dibattito"))
+                    .font(Brand.Fonts.small)
+                    .foregroundStyle(Brand.secondaryText)
+                    .padding(.horizontal, 22)
+                    .padding(.top, 8)
+                    .padding(.bottom, summary == nil ? 24 : 0)
+            }
 
             if let summary {
                 debateSummary(summary)
