@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.12] - 2026-12-02
+
+### Changed
+- A new version found at launch is announced in the sidebar, next to the Settings gear ("Update to x.y.z", with a dismiss button), instead of a window. The progress bar, Restart to Update and the "installs when finished" state use the same spot.
+- Releases are now published by CI from the DMGs it builds on main: about 3 minutes instead of 9.
+
 ## [0.5.11] - 2026-12-02
 
 ### Changed
@@ -320,7 +326,8 @@ versions.
 - Data folder `0700`, files `0600`; atomic writes for settings and health cache.
 - Claude CLI run without tools, MCP servers or user settings, and stopped on shutdown.
 
-[Unreleased]: https://github.com/conclave-mac/Conclave/compare/v0.5.11...HEAD
+[Unreleased]: https://github.com/conclave-mac/Conclave/compare/v0.5.12...HEAD
+[0.5.12]: https://github.com/conclave-mac/Conclave/releases/tag/v0.5.12
 [0.5.11]: https://github.com/conclave-mac/Conclave/releases/tag/v0.5.11
 [0.5.10]: https://github.com/conclave-mac/Conclave/releases/tag/v0.5.10
 [0.5.9]: https://github.com/conclave-mac/Conclave/releases/tag/v0.5.9
