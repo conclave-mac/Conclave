@@ -318,7 +318,6 @@ struct SidebarView: View {
             // testo si sovrapponeva all'ingranaggio; `safeAreaBar` disegnava invece una fascia bianca.
             VStack(spacing: 0) {
                 Divider()
-                UpdateBar(model: UpdateProgress.shared)
                 HStack(spacing: 8) {
                     Button { model.onSettings?() } label: {
                         Image(systemName: "gearshape")
@@ -330,6 +329,7 @@ struct SidebarView: View {
                     .help("Impostazioni (⌘,)")
                     .accessibilityLabel("Impostazioni")
                     Spacer(minLength: 0)
+                    UpdateBar(model: UpdateProgress.shared)
                 }
                 .foregroundStyle(Brand.text)
                 .padding(.horizontal, 14).padding(.vertical, 8)

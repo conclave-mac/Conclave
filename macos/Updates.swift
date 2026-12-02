@@ -86,9 +86,8 @@ enum UpdateCheck {
     }
 
     /// Controllo automatico (a ogni avvio) o richiesto dal menu.
-    /// Quello automatico non disturba mai: parla solo se c'è una versione nuova non saltata.
-    /// L'avviso automatico è un foglio sulla finestra principale, mai una finestra modale a sé:
-    /// non deve comparire sopra le Impostazioni del primo avvio o mentre si scrive altrove.
+    /// Quello automatico non disturba mai: se c'è una versione nuova non saltata la annuncia nella barra laterale
+    /// (riquadro "disponibile" con Scarica), senza finestre. Quello dal menu risponde sempre con un foglio.
     @MainActor
     static func run(manual: Bool, over window: NSWindow?) async {
         let d = UserDefaults.standard
@@ -104,7 +103,9 @@ enum UpdateCheck {
         }
         if !manual {
             // Mai durante le prove (COUNCIL_DATA) né con una build senza versione.
-            guard enabled, currentVersion != nil, (ProcessInfo.processInfo.environment["COUNCIL_DATA"] ?? "").isEmpty else { return }
+            // (con l'indirizzo di prova COUNCIL_UPDATE_API il controllo parte: serve a provare la barra).
+            let env = ProcessInfo.processInfo.environment
+            guard enabled, currentVersion != nil, (env["COUNCIL_DATA"] ?? "").isEmpty || (env["COUNCIL_UPDATE_API"] ?? "").isEmpty == false else { return }
             // Data del prossimo controllo delle versioni che controllavano una volta a settimana.
             d.removeObject(forKey: "UpdateCheckNext")
         }
@@ -114,13 +115,20 @@ enum UpdateCheck {
             if manual { inform(L("Impossibile controllare gli aggiornamenti"), error.localizedDescription) }
             return
         }
-        // Finestra principale non visibile o già con un foglio aperto: si riprova al prossimo avvio.
-        if !manual { guard let window, window.isVisible, window.attachedSheet == nil else { return } }
         guard let release, isNewer(release.version, than: current) else {
             if manual { inform(L("Conclave è aggiornato"), String(format: L("La versione %@ è la più recente."), current)) }
             return
         }
         if !manual, d.string(forKey: skippedKey) == release.version { return }
+
+        // Controllo automatico: l'annuncio sta nella barra laterale (dove poi c'è l'avanzamento), mai in una finestra.
+        if !manual {
+            let installable = Installer.canInstall(release)
+            UpdateProgress.shared.offer(version: release.version) {
+                if installable { Task { await Installer.install(release, over: NSApp.mainWindow ?? window) } } else { NSWorkspace.shared.open(release.page) }
+            }
+            return
+        }
 
         let alert = NSAlert()
         alert.messageText = String(format: L("È disponibile Conclave %@"), release.version)
@@ -687,7 +695,7 @@ private final class Downloader: NSObject, URLSessionDownloadDelegate, @unchecked
 final class UpdateProgress: ObservableObject {
     static let shared = UpdateProgress()
 
-    enum Phase: Equatable { case idle, downloading(String), ready(String), waiting(String) }
+    enum Phase: Equatable { case idle, available(String), downloading(String), ready(String), waiting(String) }
 
     @Published var phase = Phase.idle
     @Published var status = L("Download…")
@@ -695,6 +703,13 @@ final class UpdateProgress: ObservableObject {
     @Published var fraction: Double? = 0
     var onCancel: () -> Void = {}
     var onRestart: () -> Void = {}
+    var onDownload: () -> Void = {}
+
+    /// Versione nuova trovata dal controllo automatico: si annuncia nella barra laterale, senza finestre.
+    func offer(version: String, download: @escaping () -> Void) {
+        onDownload = download
+        phase = .available(version)
+    }
 
     func begin(version: String) {
         status = L("Download…")
@@ -703,42 +718,50 @@ final class UpdateProgress: ObservableObject {
     }
 }
 
-/// Riquadro in fondo alla barra laterale: avanzamento con ✕ durante il download, poi "Riavvia per aggiornare".
+/// Stato dell'aggiornamento nella riga dell'ingranaggio, a destra: compatto, una riga sola.
+/// Avviso (Scarica, ✕), download (barra sottile, ✕), pronto (Riavvia), in attesa (testo).
 struct UpdateBar: View {
     @ObservedObject var model: UpdateProgress
 
+    private func close(_ help: String, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) { Image(systemName: "xmark.circle.fill") }
+            .buttonStyle(.borderless).foregroundStyle(Brand.secondaryText)
+            .help(help).accessibilityLabel(help)
+    }
+
     var body: some View {
-        switch model.phase {
-        case .idle:
-            EmptyView()
-        case .downloading(let v):
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 6) {
-                    Text(String(format: L("Scarico Conclave %@"), v)).font(Brand.Fonts.small).foregroundStyle(Brand.text)
-                    Spacer(minLength: 0)
-                    Button { model.onCancel() } label: { Image(systemName: "xmark.circle.fill") }
-                        .buttonStyle(.borderless).foregroundStyle(Brand.secondaryText)
-                        .help(L("Annulla il download")).accessibilityLabel(L("Annulla il download"))
+        HStack(spacing: 8) {
+            switch model.phase {
+            case .idle:
+                EmptyView()
+            case .available(let v):
+                Button { model.onDownload() } label: {
+                    Label(String(format: L("Aggiorna a %@"), v), systemImage: "arrow.down.circle")
+                        .font(Brand.Fonts.small).foregroundStyle(Brand.accentText)
                 }
-                if let f = model.fraction {
-                    ProgressView(value: f).progressViewStyle(.linear)
-                } else {
-                    ProgressView().progressViewStyle(.linear)
+                .buttonStyle(.borderless)
+                .help(String(format: L("Conclave %@ è disponibile"), v))
+                close(L("Non ora")) { model.phase = .idle }
+            case .downloading(let v):
+                Group {
+                    if let f = model.fraction { ProgressView(value: f) } else { ProgressView() }
                 }
-                Text(model.status).font(Brand.Fonts.small).foregroundStyle(Brand.secondaryText)
+                .progressViewStyle(.linear).frame(width: 84)
+                .help(String(format: L("Scarico Conclave %@"), v) + " · " + model.status)
+                close(L("Annulla il download")) { model.onCancel() }
+            case .ready(let v):
+                Button { model.onRestart() } label: {
+                    Label(L("Riavvia per aggiornare"), systemImage: "arrow.triangle.2.circlepath")
+                        .font(Brand.Fonts.small).foregroundStyle(Brand.accentText)
+                }
+                .buttonStyle(.borderless)
+                .help(String(format: L("Conclave %@ è pronto"), v))
+            case .waiting(let v):
+                Label(L("Si installa al termine"), systemImage: "clock")
+                    .font(Brand.Fonts.small).foregroundStyle(Brand.secondaryText)
+                    .help(String(format: L("Conclave %@ si installerà al termine della discussione."), v))
             }
-            .padding(.horizontal, 14).padding(.vertical, 10)
-        case .ready(let v):
-            VStack(alignment: .leading, spacing: 6) {
-                Text(String(format: L("Conclave %@ è pronto"), v)).font(Brand.Fonts.small).foregroundStyle(Brand.text)
-                Button(L("Riavvia per aggiornare")) { model.onRestart() }
-                    .controlSize(.small)
-            }
-            .padding(.horizontal, 14).padding(.vertical, 10)
-        case .waiting(let v):
-            Text(String(format: L("Conclave %@ si installerà al termine della discussione."), v))
-                .font(Brand.Fonts.small).foregroundStyle(Brand.secondaryText)
-                .padding(.horizontal, 14).padding(.vertical, 10)
         }
+        .lineLimit(1)
     }
 }
