@@ -92,10 +92,8 @@ enum UpdateCheck {
     @MainActor
     static func run(manual: Bool, over window: NSWindow?) async {
         let d = UserDefaults.standard
-        if Installer.busy {
-            if manual { Installer.progressWindow?.makeKeyAndOrderFront(nil) }
-            return
-        }
+        // Download in corso o aggiornamento pronto: lo stato è già nella barra laterale.
+        if Installer.busy { return }
         if Installer.hasWaiting {
             if manual { inform(L("Aggiornamento pronto"), L("Si installerà al termine della discussione in corso.")) }
             return
@@ -131,7 +129,7 @@ enum UpdateCheck {
             + (notes.isEmpty ? "" : "\n\n" + (notes.count > 600 ? String(notes.prefix(600)) + "…" : notes))
         // Senza i file della release o senza permesso di scrittura si resta sulla pagina del download.
         let installable = Installer.canInstall(release)
-        alert.addButton(withTitle: installable ? L("Installa e riavvia") : L("Apri la pagina del download…"))
+        alert.addButton(withTitle: installable ? L("Scarica l'aggiornamento") : L("Apri la pagina del download…"))
         alert.addButton(withTitle: L("Più tardi"))
         alert.addButton(withTitle: L("Salta questa versione"))
         present(alert, over: window) { r in
@@ -205,7 +203,6 @@ enum UpdateCheck {
         }
 
         @MainActor static var busy = false
-        @MainActor static var progressWindow: NSWindow?
         /// Pronto da installare alla chiusura dell'app (lo script parte in `applicationWillTerminate`).
         @MainActor private static var staged: Staged?
         /// Pronto ma in attesa che finiscano le discussioni in corso.
@@ -238,35 +235,30 @@ enum UpdateCheck {
                 && fm.isWritableFile(atPath: app.path) && fm.isWritableFile(atPath: app.deletingLastPathComponent().path)
         }
 
+        /// Scarica e prepara l'aggiornamento in background, con l'avanzamento nella barra laterale (come Kiri):
+        /// a fine lavoro resta pronto (`deferred`) e si installa con "Riavvia per aggiornare" o alla chiusura.
         @MainActor
         static func install(_ r: Release, over window: NSWindow?) async {
-            // Già in preparazione (per esempio "Verifica aggiornamenti…" di nuovo): si mostra quella.
-            guard !busy else { progressWindow?.makeKeyAndOrderFront(nil); return }
+            guard !busy else { return }
             busy = true
-            let model = UpdateProgress(title: String(format: L("Aggiornamento a Conclave %@"), r.version))
+            let model = UpdateProgress.shared
+            model.begin(version: r.version)
             let w = UpdateWork()
             work = w
             let task = Task { try await prepare(r, model, w) }
             preparing = task
             model.onCancel = { task.cancel() }
-            showProgress(model, over: window)
             let result = await task.result
             preparing = nil
-            closeProgress(over: window)
             busy = false
             switch result {
             case .success(let s):
-                guard isBusy() else { return finish(s) }
-                let alert = NSAlert()
-                alert.messageText = L("Una discussione è in corso")
-                alert.informativeText = L("Per installare l'aggiornamento Conclave si chiude e si riapre, interrompendo la discussione in corso.")
-                alert.addButton(withTitle: L("Installa al termine"))
-                alert.addButton(withTitle: L("Installa ora"))
-                present(alert, over: window) { r in
-                    if r == .alertSecondButtonReturn { finish(s) } else { waiting = s }
-                }
+                deferred = s
+                model.onRestart = { restart(over: NSApp.mainWindow ?? window) }
+                model.phase = .ready(s.version)
             case .failure(let error):
                 work = nil
+                model.phase = .idle
                 if error is CancellationError || (error as? URLError)?.code == .cancelled { return }
                 let alert = NSAlert()
                 alert.messageText = L("Impossibile installare l'aggiornamento")
@@ -274,6 +266,30 @@ enum UpdateCheck {
                 alert.addButton(withTitle: L("Apri la pagina del download…"))
                 alert.addButton(withTitle: L("Chiudi"))
                 present(alert, over: window) { if $0 == .alertFirstButtonReturn { NSWorkspace.shared.open(r.page) } }
+            }
+        }
+
+        /// "Riavvia per aggiornare": subito, o dopo la discussione in corso se l'utente preferisce.
+        @MainActor
+        static func restart(over window: NSWindow?) {
+            guard let s = deferred else { return }
+            guard isBusy() else { deferred = nil; return finish(s) }
+            let alert = NSAlert()
+            alert.messageText = L("Una discussione è in corso")
+            alert.informativeText = L("Per installare l'aggiornamento Conclave si chiude e si riapre, interrompendo la discussione in corso.")
+            alert.addButton(withTitle: L("Installa al termine"))
+            alert.addButton(withTitle: L("Installa ora"))
+            alert.addButton(withTitle: L("Annulla"))
+            present(alert, over: window) { r in
+                guard deferred != nil else { return }
+                if r == .alertSecondButtonReturn { deferred = nil; finish(s) }
+                else if r == .alertFirstButtonReturn {
+                    deferred = nil
+                    waiting = s
+                    UpdateProgress.shared.phase = .waiting(s.version)
+                    // La discussione può essere finita mentre l'avviso era aperto.
+                    installIfWaiting()
+                }
             }
         }
 
@@ -297,6 +313,7 @@ enum UpdateCheck {
             guard let s = staged else { return }
             staged = nil
             deferred = s
+            UpdateProgress.shared.phase = .ready(s.version)
             UserDefaults.standard.removeObject(forKey: installingKey)
             // Dopo la risposta a applicationShouldTerminate, non dentro.
             Task { @MainActor in
@@ -479,35 +496,6 @@ enum UpdateCheck {
                     task.resume()
                 }
             } onCancel: { task.cancel() }
-        }
-
-        /// Finestra a sé, come quella di Sparkle, mai un foglio: con un foglio attaccato AppKit rifiuta
-        /// l'uscita (⌘Q e Dock) senza chiedere nulla al delegate, e l'app non si chiudeva durante il download.
-        @MainActor
-        private static func showProgress(_ model: UpdateProgress, over window: NSWindow?) {
-            let progress = NSWindow(contentViewController: NSHostingController(rootView: UpdateProgressView(model: model)))
-            progress.styleMask = [.titled]
-            // Titolo per il menu Finestra; nella finestra lo mostra già la vista.
-            progress.title = model.title
-            progress.titleVisibility = .hidden
-            progress.titlebarAppearsTransparent = true
-            progress.isReleasedWhenClosed = false
-            progressWindow = progress
-            if let window, window.isVisible {
-                // Al centro della finestra principale, verso l'alto come un avviso.
-                let f = window.frame, size = progress.frame.size
-                progress.setFrameOrigin(NSPoint(x: f.midX - size.width / 2, y: f.maxY - size.height - f.height * 0.25))
-            } else {
-                progress.center()
-            }
-            progress.makeKeyAndOrderFront(nil)
-        }
-
-        @MainActor
-        private static func closeProgress(over window: NSWindow?) {
-            guard let progress = progressWindow else { return }
-            progressWindow = nil
-            progress.orderOut(nil)
         }
 
         /// Poco dopo l'avvio: cartelle di aggiornamenti rimaste nei temporanei (app finita in crash
@@ -694,34 +682,63 @@ private final class Downloader: NSObject, URLSessionDownloadDelegate, @unchecked
     }
 }
 
+/// Stato dell'aggiornamento mostrato nella barra laterale (unico per l'app).
 @MainActor
 final class UpdateProgress: ObservableObject {
-    let title: String
+    static let shared = UpdateProgress()
+
+    enum Phase: Equatable { case idle, downloading(String), ready(String), waiting(String) }
+
+    @Published var phase = Phase.idle
     @Published var status = L("Download…")
     /// nil = avanzamento indeterminato (verifica).
     @Published var fraction: Double? = 0
     var onCancel: () -> Void = {}
-    init(title: String) { self.title = title }
+    var onRestart: () -> Void = {}
+
+    func begin(version: String) {
+        status = L("Download…")
+        fraction = 0
+        phase = .downloading(version)
+    }
 }
 
-struct UpdateProgressView: View {
+/// Riquadro in fondo alla barra laterale: avanzamento con ✕ durante il download, poi "Riavvia per aggiornare".
+struct UpdateBar: View {
     @ObservedObject var model: UpdateProgress
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(model.title).font(Brand.Fonts.section).foregroundStyle(Brand.text)
-            if let f = model.fraction {
-                ProgressView(value: f).progressViewStyle(.linear)
-            } else {
-                ProgressView().progressViewStyle(.linear)
+        switch model.phase {
+        case .idle:
+            EmptyView()
+        case .downloading(let v):
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 6) {
+                    Text(String(format: L("Scarico Conclave %@"), v)).font(Brand.Fonts.small).foregroundStyle(Brand.text)
+                    Spacer(minLength: 0)
+                    Button { model.onCancel() } label: { Image(systemName: "xmark.circle.fill") }
+                        .buttonStyle(.borderless).foregroundStyle(Brand.secondaryText)
+                        .help(L("Annulla il download")).accessibilityLabel(L("Annulla il download"))
+                }
+                if let f = model.fraction {
+                    ProgressView(value: f).progressViewStyle(.linear)
+                } else {
+                    ProgressView().progressViewStyle(.linear)
+                }
+                Text(model.status).font(Brand.Fonts.small).foregroundStyle(Brand.secondaryText)
             }
-            Text(model.status).font(Brand.Fonts.small).foregroundStyle(Brand.secondaryText)
-            HStack {
-                Spacer()
-                Button(L("Annulla")) { model.onCancel() }.keyboardShortcut(.cancelAction)
+            .padding(.horizontal, 14).padding(.vertical, 10)
+        case .ready(let v):
+            VStack(alignment: .leading, spacing: 6) {
+                Text(String(format: L("Conclave %@ è pronto"), v)).font(Brand.Fonts.small).foregroundStyle(Brand.text)
+                Button(L("Riavvia per aggiornare")) { model.onRestart() }
+                    .controlSize(.small)
             }
+            .padding(.horizontal, 14).padding(.vertical, 10)
+        case .waiting(let v):
+            Text(String(format: L("Conclave %@ si installerà al termine della discussione."), v))
+                .font(Brand.Fonts.small).foregroundStyle(Brand.secondaryText)
+                .padding(.horizontal, 14).padding(.vertical, 10)
         }
-        .padding(20)
-        .frame(width: 360)
     }
 }

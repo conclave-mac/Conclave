@@ -24,7 +24,10 @@ struct DebateSummary: Decodable, Identifiable, Equatable {
 final class SidebarModel: ObservableObject {
     @Published var items: [DebateSummary] = []
     @Published var query = ""
-    @Published var selected: Int?
+    @Published var selected: Int? { didSet { if multi != (selected.map { [$0] } ?? []) { multi = selected.map { [$0] } ?? [] } } }
+    /// Selezione della lista (⌘-clic e ⇧-clic): `selected` è la discussione aperta, `multi` tutte le righe evidenziate.
+    @Published var multi: Set<Int> = []
+    @Published var pendingDeleteMany: [DebateSummary] = []
     /// Discussione per cui è aperta la conferma di eliminazione.
     @Published var pendingDelete: DebateSummary?
     /// Discussione con il titolo in modifica (campo in linea nella riga, come nel Finder).
@@ -106,8 +109,27 @@ final class SidebarModel: ObservableObject {
 
     /// Chiede conferma per eliminare la discussione indicata (o quella selezionata).
     func requestDelete(_ id: Int? = nil) {
+        if id == nil, multi.count > 1 { requestDelete(many: multi); return }
         guard let id = id ?? selected, let d = items.first(where: { $0.id == id }) else { return }
         pendingDelete = d
+    }
+
+    /// Conferma per eliminare più discussioni insieme.
+    func requestDelete(many ids: Set<Int>) {
+        pendingDeleteMany = items.filter { ids.contains($0.id) }
+    }
+
+    func deleteMany(_ list: [DebateSummary]) {
+        Task {
+            for d in list {
+                if (try? await Engine.call(port(), "DELETE", "/api/debates/\(d.id)")) != nil {
+                    if selected == d.id { selected = nil }
+                    onDeleted?(d.id)
+                }
+            }
+            multi = multi.filter { id in !list.contains { $0.id == id } }
+            reload()
+        }
     }
 
     /// Apre il campo del titolo nella riga indicata (o in quella selezionata). Un campo già aperto su un'altra
@@ -219,28 +241,34 @@ struct SidebarView: View {
                 .padding(.horizontal, 10).padding(.top, 2).padding(.bottom, 4)
 
             ScrollViewReader { proxy in
-                List(selection: Binding(get: { model.selected }, set: { id in
+                List(selection: Binding(get: { model.multi }, set: { ids in
+                    // Più righe (⌘-clic, ⇧-clic): la discussione aperta non cambia.
+                    guard ids.count <= 1 else { model.multi = ids; return }
                     // La lista riassegna la stessa selezione quando si aggiorna: va aperta solo
                     // una discussione diversa, altrimenti quella in corso verrebbe ricaricata.
+                    let id = ids.first
+                    model.multi = ids
                     guard id != model.selected else { return }
                     model.selected = id
                     if let id { model.onOpen?(id) }
                 })) {
                     ForEach(model.items) { d in
-                        DebateRow(debate: d, selected: model.selected == d.id, hover: hover,
+                        DebateRow(debate: d, selected: model.multi.contains(d.id), hover: hover,
                                   renaming: model.renaming == d.id,
                                   onRename: { model.commitRename(d.id, $0) }, onCancelRename: model.cancelRename,
                                   onRenameEdit: { model.renameEdited(d.id, $0) }) { model.requestDelete(d.id) }
                             .tag(d.id)
                             // Selezione nel colore del marchio al posto dell'accento di sistema.
-                            .listRowBackground(SidebarRowBackground(id: d.id, selected: model.selected == d.id, hover: hover))
-                            .background(SystemHighlightRemover(selected: model.selected == d.id))
+                            .listRowBackground(SidebarRowBackground(id: d.id, selected: model.multi.contains(d.id), hover: hover))
+                            .background(SystemHighlightRemover(selected: model.multi.contains(d.id)))
                     }
                 }
                 // Solo le azioni più probabili, distruttive in fondo, niente scorciatoie. Doppio clic (e Invio
                 // sulla riga selezionata, come nel Finder) apre il campo del titolo.
                 .contextMenu(forSelectionType: Int.self) { ids in
-                    if ids.count == 1, let id = ids.first, let d = model.items.first(where: { $0.id == id }) {
+                    if ids.count > 1 {
+                        Button(String(format: L("Elimina %d discussioni"), ids.count), role: .destructive) { model.requestDelete(many: ids) }
+                    } else if ids.count == 1, let id = ids.first, let d = model.items.first(where: { $0.id == id }) {
                         Button("Rinomina…") { model.beginRename(id) }
                         if d.status == "done" {
                             Button("Esporta come Markdown…") { model.onExport?(id) }
@@ -284,6 +312,7 @@ struct SidebarView: View {
             // testo si sovrapponeva all'ingranaggio; `safeAreaBar` disegnava invece una fascia bianca.
             VStack(spacing: 0) {
                 Divider()
+                UpdateBar(model: UpdateProgress.shared)
                 HStack(spacing: 8) {
                     Button { model.onSettings?() } label: {
                         Image(systemName: "gearshape")
@@ -306,6 +335,14 @@ struct SidebarView: View {
             Button("Elimina", role: .destructive) { model.delete(d.id) }
             Button("Annulla", role: .cancel) {}
         } message: { _ in
+            Text("Non si può annullare.")
+        }
+        .confirmationDialog(String(format: L("Eliminare %d discussioni?"), model.pendingDeleteMany.count), isPresented: Binding(
+            get: { !model.pendingDeleteMany.isEmpty }, set: { if !$0 { model.pendingDeleteMany = [] } }
+        ), titleVisibility: .visible) {
+            Button("Elimina", role: .destructive) { model.deleteMany(model.pendingDeleteMany) }
+            Button("Annulla", role: .cancel) {}
+        } message: {
             Text("Non si può annullare.")
         }
         .alert(L("Impossibile rinominare la discussione"), isPresented: Binding(

@@ -729,7 +729,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NSM
         // della toolbar, nuova dimensione) rifarebbe il layout delle viste SwiftUI già montate.
         // Toolbar unificata: i pulsanti fluttuano su Liquid Glass sopra il contenuto.
         // Identificatore nuovo quando cambia la disposizione predefinita: quella salvata non vale più.
-        let toolbar = NSToolbar(identifier: "MainToolbar3")
+        let toolbar = NSToolbar(identifier: "MainToolbar4")
         toolbar.delegate = self
         toolbar.displayMode = .iconOnly
         // Impostazioni non è di default (HIG): si può aggiungere da Vista ▸ Personalizza la barra strumenti.
@@ -737,6 +737,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NSM
         toolbar.autosavesConfiguration = true
         window.toolbar = toolbar
         window.toolbarStyle = .unified
+        // Icona dell'aggiornamento: solo con la barra laterale chiusa (lì starebbe l'avanzamento).
+        // `$phase` emette prima del cambio: si usa il valore ricevuto, non quello letto dalla proprietà.
+        UpdateProgress.shared.$phase.sink { [weak self] p in self?.refreshUpdateItem(phase: p) }.store(in: &observers)
+        sidebarItem.publisher(for: \.isCollapsed).sink { [weak self] _ in self?.refreshUpdateItem(phase: UpdateProgress.shared.phase) }.store(in: &observers)
         window.setContentSize(NSSize(width: 1200, height: 800))
         window.center()
         window.setFrameAutosaveName("MainWindow")
@@ -1129,16 +1133,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NSM
     private static let settingsItem = NSToolbarItem.Identifier("settings")
     private static let copyItem = NSToolbarItem.Identifier("copyVerdict")
     private static let exportItem = NSToolbarItem.Identifier("export")
+    private static let updateItem = NSToolbarItem.Identifier("update")
 
-    // A destra solo le azioni della discussione: "Nuova discussione" e "Cerca" stanno in cima
-    // alla barra laterale (scelta dell'utente).
+    // "Nuova discussione" e "Cerca" stanno in cima alla barra laterale (scelta dell'utente). Copia ed
+    // Esporta stanno sulla scheda del verdetto (2 dic 2026: una sola sede); restano disponibili da
+    // Vista ▸ Personalizza la barra strumenti. A destra, nascosta, l'icona dell'aggiornamento.
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        [.toggleSidebar, .sidebarTrackingSeparator, .flexibleSpace, Self.copyItem, Self.exportItem]
+        [.toggleSidebar, .sidebarTrackingSeparator, .flexibleSpace, Self.updateItem]
     }
 
     func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
         [.toggleSidebar, .sidebarTrackingSeparator, .flexibleSpace, .space,
-         Self.copyItem, Self.exportItem, Self.newItem, Self.settingsItem]
+         Self.copyItem, Self.exportItem, Self.newItem, Self.settingsItem, Self.updateItem]
     }
 
     func toolbar(_ toolbar: NSToolbar, itemForItemIdentifier id: NSToolbarItem.Identifier, willBeInsertedIntoToolbar flag: Bool) -> NSToolbarItem? {
@@ -1167,6 +1173,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NSM
             symbol("square.and.arrow.up", L("Esporta come Markdown"))
             item.action = #selector(exportDebate(_:))
             item.isHidden = store.current == nil
+        case Self.updateItem:
+            item.label = L("Aggiornamento")
+            item.toolTip = L("Mostra lo stato dell'aggiornamento")
+            symbol("arrow.down.circle", L("Aggiornamento"))
+            item.action = #selector(showUpdate(_:))
+            item.isHidden = true
         case Self.settingsItem:
             item.label = L("Impostazioni")
             item.toolTip = L("Impostazioni (⌘,)")
@@ -1177,6 +1189,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NSM
         }
         item.target = self
         return item
+    }
+
+    /// L'icona compare solo con un aggiornamento in corso o pronto e la barra laterale chiusa.
+    private func refreshUpdateItem(phase: UpdateProgress.Phase) {
+        let show = phase != .idle && sidebarItem.isCollapsed
+        for item in window.toolbar?.items ?? [] where item.itemIdentifier == Self.updateItem { item.isHidden = !show }
+    }
+
+    @objc func showUpdate(_ sender: Any?) {
+        if sidebarItem.isCollapsed { split.toggleSidebar(nil) }
     }
 
     @objc func exportDebate(_ sender: Any?) {

@@ -522,7 +522,6 @@
 "Immagine" = "Image";
 "Errore: %@" = "Error: %@";
 "Allegato: %@, %@, %@" = "Attachment: %@, %@, %@";
-"Fine" = "Done";
 "Modifica…" = "Edit…";
 "Aggiungi chiave…" = "Add Key…";
 "Modifica la chiave di %@" = "Edit the %@ key";
@@ -551,7 +550,16 @@
 "Il file scaricato non corrisponde a quello pubblicato." = "The downloaded file does not match the published one.";
 "La firma della versione scaricata non è quella di Conclave." = "The downloaded version is not signed by Conclave.";
 "La versione scaricata non è quella attesa." = "The downloaded version is not the expected one.";
-"Aggiornamento a Conclave %@" = "Updating to Conclave %@";
+"Scarico Conclave %@" = "Downloading Conclave %@";
+"Dibattito: %@" = "Debate: %@";
+"↻ = ha cambiato posizione durante il dibattito" = "↻ = changed position during the debate";
+"Aggiornamento" = "Update";
+"Mostra lo stato dell'aggiornamento" = "Show Update Status";
+"Conclave %@ è pronto" = "Conclave %@ is ready";
+"Riavvia per aggiornare" = "Restart to Update";
+"Annulla il download" = "Cancel Download";
+"Conclave %@ si installerà al termine della discussione." = "Conclave %@ will install when the discussion ends.";
+"Scarica l'aggiornamento" = "Download Update";
 "Per installare l'aggiornamento Conclave si chiude e si riapre, interrompendo la discussione in corso." = "To install the update Conclave quits and reopens, interrupting the discussion in progress.";
 "Installa al termine" = "Install When Finished";
 "Installa ora" = "Install Now";
@@ -667,3 +675,5 @@
 "%@ (consigliata)" = "%@ (recommended)";
 "Per una famiglia di quattro persone conviene di più un'auto elettrica o una ibrida?" = "For a family of four, is an electric car or a hybrid the better choice?";
 "Guida al primo avvio…" = "Getting Started Guide…";
+"Elimina %d discussioni" = "Delete %d Discussions";
+"Eliminare %d discussioni?" = "Delete %d discussions?";
