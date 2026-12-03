@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.14] - 2026-12-03
+
+### Changed
+- Participant pills: selected ones have a stronger accent fill; unselected ones are empty with a monochrome provider icon, so they no longer look already chosen.
+
+### Fixed
+- The "Search the web" switch ignored mouse clicks (since 0.5.13): the capsule outline was swallowing them. Decorative outlines no longer take clicks anywhere in the app.
+- In a narrow window the welcome headline wraps instead of being truncated.
+- Selecting a participant no longer widens its pill or moves the others.
+- The composer no longer jumps when the web search note appears or disappears (for example when selecting Claude); with Claude taking part, the line now says who does the search.
+
 ## [0.5.13] - 2026-12-03
 
 ### Changed
@@ -337,7 +348,8 @@ versions.
 - Data folder `0700`, files `0600`; atomic writes for settings and health cache.
 - Claude CLI run without tools, MCP servers or user settings, and stopped on shutdown.
 
-[Unreleased]: https://github.com/conclave-mac/Conclave/compare/v0.5.13...HEAD
+[Unreleased]: https://github.com/conclave-mac/Conclave/compare/v0.5.14...HEAD
+[0.5.14]: https://github.com/conclave-mac/Conclave/releases/tag/v0.5.14
 [0.5.13]: https://github.com/conclave-mac/Conclave/releases/tag/v0.5.13
 [0.5.12]: https://github.com/conclave-mac/Conclave/releases/tag/v0.5.12
 [0.5.11]: https://github.com/conclave-mac/Conclave/releases/tag/v0.5.11
