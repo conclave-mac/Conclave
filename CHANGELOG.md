@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.13] - 2026-12-03
+
+### Changed
+- New look: blue accent, soft wave backgrounds in light and dark, a solid "New Discussion" button, a search field with its shortcut, and a labelled Settings button in the sidebar.
+- The composer shows each model's provider icon on its chip; debate, judge, roles and web search sit in capsules below it.
+- In a discussion, the follow-up field, attachment and send button share one row; status colors are more vivid.
+
+### Fixed
+- No more band of a different color at the top of the Settings sidebar.
+- The search field keeps its height when you click it.
+
 ## [0.5.12] - 2026-12-02
 
 ### Changed
@@ -326,7 +337,8 @@ versions.
 - Data folder `0700`, files `0600`; atomic writes for settings and health cache.
 - Claude CLI run without tools, MCP servers or user settings, and stopped on shutdown.
 
-[Unreleased]: https://github.com/conclave-mac/Conclave/compare/v0.5.12...HEAD
+[Unreleased]: https://github.com/conclave-mac/Conclave/compare/v0.5.13...HEAD
+[0.5.13]: https://github.com/conclave-mac/Conclave/releases/tag/v0.5.13
 [0.5.12]: https://github.com/conclave-mac/Conclave/releases/tag/v0.5.12
 [0.5.11]: https://github.com/conclave-mac/Conclave/releases/tag/v0.5.11
 [0.5.10]: https://github.com/conclave-mac/Conclave/releases/tag/v0.5.10
