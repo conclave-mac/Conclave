@@ -1150,6 +1150,9 @@ struct SettingsSidebar: View {
             }
             .listStyle(.sidebar)
             .tint(Brand.accent)
+            // La lista non deve toccare la barra del titolo: scorrendoci sotto, macOS 26 vi dipinge
+            // una fascia opaca (bianca nel chiaro) diversa dal resto della barra laterale.
+            .padding(.top, 1)
         }
     }
 }
@@ -1231,7 +1234,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         // Sfondo di marchio sotto tutta la finestra, come nella finestra principale.
         let root = NSViewController()
         root.view = NSView()
-        let backdrop = NSHostingView(rootView: BrandBackground())
+        let backdrop = NSHostingView(rootView: BrandBackground(pictured: false))
         root.addChild(split)
         for v in [backdrop, split.view] as [NSView] {
             v.translatesAutoresizingMaskIntoConstraints = false

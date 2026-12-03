@@ -46,6 +46,7 @@ struct DebateResult: View {
             } icon: {
                 Image(systemName: "arrow.down.doc").foregroundStyle(Brand.secondaryText)
             }
+            Divider().frame(height: 18).padding(.horizontal, 4).accessibilityHidden(true)
             ShareLink(item: verdict, subject: Text(debate.displayTitle)) {
                 Image(systemName: "square.and.arrow.up")
                     .font(.system(size: 14))
@@ -154,8 +155,8 @@ struct DebateResult: View {
     @ViewBuilder private func confidenceBadge(_ confidence: String?) -> some View {
         if let c = CouncilStore.confidenceText(confidence) {
             StatusBadge(text: c,
-                        symbol: confidence == "alta" ? "checkmark.shield.fill"
-                            : confidence == "media" ? "exclamationmark.shield.fill" : "xmark.shield.fill",
+                        symbol: confidence == "alta" ? "checkmark.circle.fill"
+                            : confidence == "media" ? "exclamationmark.circle.fill" : "xmark.circle.fill",
                         tint: confidence == "alta" ? Brand.olive : confidence == "media" ? Brand.amberWarm : Brand.rose)
                 .fixedSize()
                 .help(L("Quanto il giudice ritiene affidabile la risposta: accordo tra i modelli, solidità degli argomenti e punti da verificare."))

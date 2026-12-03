@@ -51,6 +51,12 @@ for lp in "$ROOT"/macos/l10n/*.lproj; do
   cp -R "$lp" "$APP/Contents/Resources/"
 done
 
+echo "→ Sfondo"
+cp "$ROOT/macos/Background.jpg" "$APP/Contents/Resources/"
+cp "$ROOT/macos/BackgroundDark.jpg" "$APP/Contents/Resources/"
+mkdir -p "$APP/Contents/Resources/ProviderIcons"
+cp "$ROOT"/macos/ProviderIcons/*.svg "$APP/Contents/Resources/ProviderIcons/"
+
 echo "→ Copia del motore"
 cp -R "$ROOT/src" "$APP/Contents/Resources/server/"
 cp "$ROOT/models.json" "$ROOT/.env.example" "$ROOT/package.json" "$APP/Contents/Resources/server/"

@@ -407,6 +407,8 @@ struct BrandSearchField: View {
     let prompt: String
     var focus: FocusState<Bool>.Binding?
     var onEscapeEmpty: (() -> Void)?
+    /// Altezza fissa della variante della barra laterale principale (angoli 12 e bordo, come la riga a riposo).
+    var height: CGFloat?
     @FocusState private var ownFocus: Bool
 
     var body: some View {
@@ -432,9 +434,13 @@ struct BrandSearchField: View {
         }
         .font(Brand.Fonts.body)
         .foregroundStyle(Brand.text)
-        .padding(.horizontal, 8).padding(.vertical, 7)
-        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Brand.hover))
+        .padding(.horizontal, height == nil ? 8 : 10).padding(.vertical, height == nil ? 7 : 0)
+        .frame(height: height)
+        .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(height == nil ? Brand.hover : Brand.chipFill))
+        .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(height == nil ? .clear : Brand.hairline, lineWidth: 1))
     }
+
+    private var radius: CGFloat { height == nil ? 8 : 12 }
 
     @ViewBuilder private var field: some View {
         if let focus {

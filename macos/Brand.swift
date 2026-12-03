@@ -7,18 +7,18 @@ import AppKit
 import SwiftUI
 
 enum Brand {
-    /// Colore d'accento dell'app (pulsanti principali, selezioni del marchio): azzurro
-    /// polvere, tenue ma leggibile su chiaro e su scuro.
+    /// Colore d'accento dell'app (pulsanti principali, selezioni del marchio): blu vivo,
+    /// più chiaro nello scuro (3 dic 2026, scelta dell'utente).
     static let accent = Color(nsColor: NSColor(name: "BrandAccent") { a in
         a.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 0x9d / 255, green: 0xbb / 255, blue: 0xec / 255, alpha: 1)
-            : NSColor(srgbRed: 0x52 / 255, green: 0x7e / 255, blue: 0xcc / 255, alpha: 1)
+            ? NSColor(srgbRed: 0x8a / 255, green: 0xae / 255, blue: 0xff / 255, alpha: 1)
+            : NSColor(srgbRed: 0x2f / 255, green: 0x6b / 255, blue: 0xf0 / 255, alpha: 1)
     })
 
     /// L'accento usato come **testo** (link del Markdown e pulsanti a link): più scuro in chiaro, dove
     /// `accent` arriva solo a ~3,4:1. ≥ 4,5:1 su tutti i fondi, ≥ 7:1 con "Aumenta contrasto"
     /// (tests/unit/contrast.test.mjs). Per riempimenti, bordi e spunte resta `accent`.
-    static let accentText = status("BrandAccentText", light: 0x4469A9, lightMore: 0x324D7C, dark: 0x9DBBEC, darkMore: 0xBCD1F2)
+    static let accentText = status("BrandAccentText", light: 0x2456C8, lightMore: 0x1B3F94, dark: 0x9DBBEC, darkMore: 0xBCD1F2)
 
     // Colori di stato, pastello e in tinta col logo (mai i verdi/rossi accesi di sistema).
     /// Riuscito, funziona, gratuito.
@@ -43,43 +43,51 @@ enum Brand {
         })
     }
 
-    /// Fondo del contenuto: carta calda in chiaro, grafite calda in scuro.
+    /// Fondo del contenuto: bianco freddo in chiaro, grafite blu in scuro.
     static let canvas = Color(nsColor: NSColor(name: "BrandCanvas") { a in
         a.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 0x1f / 255, green: 0x1e / 255, blue: 0x1c / 255, alpha: 1)
-            : NSColor(srgbRed: 0xf8 / 255, green: 0xf5 / 255, blue: 0xef / 255, alpha: 1)
+            ? NSColor(srgbRed: 0x1b / 255, green: 0x1c / 255, blue: 0x22 / 255, alpha: 1)
+            : NSColor(srgbRed: 0xfa / 255, green: 0xf9 / 255, blue: 0xfc / 255, alpha: 1)
     })
 
-    /// Velo caldo delle barre laterali sopra il vetro di sistema: un tono appena più scuro del fondo.
+    /// Velo freddo delle barre laterali sopra il vetro di sistema: un tono appena più scuro del fondo.
     /// Opaco con "Riduci trasparenza" o "Aumenta contrasto" (il vetro sotto non deve trasparire).
     static let sidebarTint = Color(nsColor: NSColor(name: "BrandSidebarTint") { a in
         let solid = DisplayOptions.opaque
         return a.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 0x19 / 255, green: 0x18 / 255, blue: 0x16 / 255, alpha: solid ? 1 : 0.85)
-            : NSColor(srgbRed: 0xf0 / 255, green: 0xeb / 255, blue: 0xe2 / 255, alpha: solid ? 1 : 0.9)
+            ? NSColor(srgbRed: 0x15 / 255, green: 0x16 / 255, blue: 0x1b / 255, alpha: solid ? 1 : 0.85)
+            : NSColor(srgbRed: 0xf0 / 255, green: 0xf0 / 255, blue: 0xf6 / 255, alpha: solid ? 1 : 0.9)
     })
 
     /// Lo stesso velo sempre opaco: fondo che la barra laterale si mette da sola quando "Riduci
     /// trasparenza" si accende ad app aperta (SwiftUI non rilegge `sidebarTint` per quel cambio).
     static let sidebarTintOpaque = Color(nsColor: NSColor(name: "BrandSidebarTintOpaque") { a in
         a.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 0x19 / 255, green: 0x18 / 255, blue: 0x16 / 255, alpha: 1)
-            : NSColor(srgbRed: 0xf0 / 255, green: 0xeb / 255, blue: 0xe2 / 255, alpha: 1)
+            ? NSColor(srgbRed: 0x15 / 255, green: 0x16 / 255, blue: 0x1b / 255, alpha: 1)
+            : NSColor(srgbRed: 0xf0 / 255, green: 0xf0 / 255, blue: 0xf6 / 255, alpha: 1)
     })
 
     /// Superficie dei riquadri (composer, card, verdetto) sopra il fondo.
     static let surface = Color(nsColor: NSColor(name: "BrandSurface") { a in
         a.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 0x2a / 255, green: 0x28 / 255, blue: 0x25 / 255, alpha: 1)
-            : NSColor(srgbRed: 0xff / 255, green: 0xfe / 255, blue: 0xfb / 255, alpha: 1)
+            ? NSColor(srgbRed: 0x26 / 255, green: 0x28 / 255, blue: 0x30 / 255, alpha: 1)
+            : NSColor(srgbRed: 0xff / 255, green: 0xff / 255, blue: 0xff / 255, alpha: 1)
     })
 
-    /// Fondo della riga selezionata (barra laterale, elenchi): marrone caldo tenue, intonato al fondo.
+    /// Fondo della riga selezionata (barra laterale, elenchi): blu tenue.
     static let selection = Color(nsColor: NSColor(name: "BrandSelection") { a in
         a.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 0xe8 / 255, green: 0xd8 / 255, blue: 0xc4 / 255, alpha: 0.14)
-            : NSColor(srgbRed: 0x6b / 255, green: 0x4a / 255, blue: 0x2b / 255, alpha: 0.12)
+            ? NSColor(srgbRed: 0x7f / 255, green: 0xa6 / 255, blue: 0xff / 255, alpha: 0.14)
+            : NSColor(srgbRed: 0x2f / 255, green: 0x6b / 255, blue: 0xf0 / 255, alpha: 0.12)
     })
+
+    /// Riempimento del pulsante principale (Nuova discussione, invio): sfumatura blu, testo bianco ≥ 4,5:1.
+    static let primaryFill = LinearGradient(colors: [Color(.sRGB, red: 0x3b / 255, green: 0x63 / 255, blue: 0xe6 / 255),
+                                                     Color(.sRGB, red: 0x08 / 255, green: 0x6f / 255, blue: 0xcc / 255)],
+                                            startPoint: .leading, endPoint: .trailing)
+
+    /// Capsule dei menu sotto la domanda: superficie semitrasparente, lascia trasparire lo sfondo.
+    static let pillFill = surface.opacity(0.55)
 
     /// Testo della chat e della barra laterale: nero al 90% (#000000e6), bianco al 90% nello scuro.
     static let text = Color(nsColor: NSColor(name: "BrandText") { a in
@@ -116,23 +124,26 @@ enum Brand {
             : NSColor(white: 0, alpha: more ? 0.66 : 0.55)
     })
 
-    /// Colori caldi della chat (argilla, ambra, oliva, rosa antico, come la palette di Claude): stati,
-    /// partecipanti e verdetto. Tenui, mai su testo lungo; versioni più chiare nello scuro.
+    /// Colori vivi della chat (arancio, ambra, verde, rosso; mockup del 3 dic 2026): stati,
+    /// partecipanti e verdetto. Solo per simboli e fondi tenui, mai per il testo; più chiari nello scuro.
     private static func warm(_ name: String, _ light: UInt32, _ dark: UInt32) -> Color {
         func c(_ v: UInt32) -> NSColor {
             NSColor(srgbRed: CGFloat(v >> 16 & 0xff) / 255, green: CGFloat(v >> 8 & 0xff) / 255, blue: CGFloat(v & 0xff) / 255, alpha: 1)
         }
         return Color(nsColor: NSColor(name: name) { a in a.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? c(dark) : c(light) })
     }
-    static let clay = warm("BrandClay", 0xC96442, 0xE08A6A)
+    /// Aloni dello sfondo e del logo.
+    static let peach = warm("BrandPeach", 0xFFA36B, 0xE08A6A)
+    static let sky = warm("BrandSky", 0x7EA2FF, 0x5B7FE0)
+    static let clay = warm("BrandClay", 0xF26A21, 0xFF9660)
     /// Colori del logo, uguali all'icona: inchiostro (chiaro sullo scuro), argilla e punto verde acqua fissi.
     /// Il punto è verde acqua (complementare dell'argilla) dal 28 nov 2026: l'oro di prima si confondeva con la c interna.
     static let logoInk = warm("BrandLogoInk", 0x1F1E1C, 0xEDE8DF)
     static let logoClay = warm("BrandLogoClay", 0xC96442, 0xC96442)
     static let logoDot = warm("BrandLogoDot", 0x2A9D8F, 0x2A9D8F)
-    static let amberWarm = warm("BrandAmberWarm", 0xB97A1E, 0xE3B062)
-    static let olive = warm("BrandOlive", 0x6B7F3A, 0xA9BA70)
-    static let rose = warm("BrandRose", 0xB5524A, 0xDB8A82)
+    static let amberWarm = warm("BrandAmberWarm", 0xD98A0B, 0xF0BC5E)
+    static let olive = warm("BrandOlive", 0x43A32B, 0x86D06C)
+    static let rose = warm("BrandRose", 0xE0434A, 0xF58A8E)
 
     /// Colore del partecipante dalla sua lettera anonima (A, B, C…): sempre lo stesso per la stessa lettera.
     static func participant(_ letter: String) -> Color {
@@ -152,8 +163,10 @@ enum Brand {
         static let smallMedium = Font.system(size: 12, weight: .medium)
         static let smallSemibold = Font.system(size: 12, weight: .semibold)
         /// Saluto del composer: l'unico testo più grande del titolo di pagina.
-        static let hero = Font.system(size: 34, weight: .semibold)
-        /// Testo in evidenza a 15 pt senza grassetto: campi della domanda e frase sotto il saluto.
+        static let hero = Font.system(size: 44, weight: .bold)
+        /// Frase sotto il saluto e domanda del composer iniziale.
+        static let subtitle = Font.system(size: 18)
+        /// Testo in evidenza a 15 pt senza grassetto: campo della domanda di seguito.
         static let lead = Font.system(size: 15)
 
         // Gli stessi livelli ingranditi dallo zoom del testo (Vista ▸ ⌘+ ⌘-): a zoom 1 sono identici.
@@ -176,13 +189,13 @@ enum Brand {
     /// Fondo tenue del verdetto: superficie appena tinta dell'accento.
     static let verdictSurface = Color(nsColor: NSColor(name: "BrandVerdictSurface") { a in
         a.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 0x2e / 255, green: 0x2b / 255, blue: 0x27 / 255, alpha: 1)
-            : NSColor(srgbRed: 0xfd / 255, green: 0xfb / 255, blue: 0xf6 / 255, alpha: 1)
+            ? NSColor(srgbRed: 0x29 / 255, green: 0x2c / 255, blue: 0x37 / 255, alpha: 1)
+            : NSColor(srgbRed: 0xf7 / 255, green: 0xf8 / 255, blue: 0xfe / 255, alpha: 1)
     })
 
     // Raggi comuni (pt).
     enum Radius {
-        static let control: CGFloat = 8, card: CGFloat = 12, panel: CGFloat = 16, composer: CGFloat = 20
+        static let control: CGFloat = 8, card: CGFloat = 12, panel: CGFloat = 20, composer: CGFloat = 24
     }
 
     /// Bordo sottile dei riquadri.
@@ -245,19 +258,34 @@ struct CouncilLogo: View {
     }
 }
 
-/// Sfondo dell'app: carta calda con due aloni molto tenui, argilla e ambra.
-/// Statico (nessuna animazione) e senza vetro: resta nel livello del contenuto.
+/// Sfondo dell'app: in chiaro l'immagine a onde scelta dall'utente (macos/Background.jpg); nello scuro (e se
+/// l'immagine manca) aloni pesca e blu con tre onde disegnate. Con "Aumenta contrasto" niente immagine né
+/// onde ("Riduci trasparenza" non c'entra: qui non c'è vetro). Statico (nessuna animazione) e senza vetro: resta nel livello del contenuto.
 struct BrandBackground: View {
+    /// false nelle Impostazioni: testo fitto, nel chiaro bastano gli aloni.
+    var pictured = true
     @Environment(\.colorScheme) private var scheme
+    private static let lightPicture = picture("Background")
+    private static let darkPicture = picture("BackgroundDark")
+    private static func picture(_ name: String) -> NSImage? {
+        Bundle.main.url(forResource: name, withExtension: "jpg").flatMap(NSImage.init(contentsOf:))
+    }
 
     var body: some View {
-        let o = scheme == .dark ? 0.07 : 0.08
+        let o = pictured ? 0.22 : 0.10
         GeometryReader { g in
             let r = max(g.size.width, g.size.height)
             ZStack {
                 Brand.canvas
-                RadialGradient(colors: [Brand.clay.opacity(o), .clear], center: UnitPoint(x: 0.85, y: 0), startRadius: 0, endRadius: r * 0.6)
-                RadialGradient(colors: [Brand.amberWarm.opacity(o * 0.8), .clear], center: UnitPoint(x: 0, y: 1), startRadius: 0, endRadius: r * 0.5)
+                if pictured, !DisplayOptions.increaseContrast,
+                   let picture = scheme == .dark ? Self.darkPicture : Self.lightPicture {
+                    Image(nsImage: picture).resizable().scaledToFill()
+                        .frame(width: g.size.width, height: g.size.height).clipped()
+                } else if scheme == .light {
+                    // Nello scuro senza immagine resta il fondo pieno, senza aloni (scelta dell'utente, 3 dic 2026).
+                    RadialGradient(colors: [Brand.peach.opacity(o), .clear], center: UnitPoint(x: 0.92, y: 0), startRadius: 0, endRadius: r * 0.55)
+                    RadialGradient(colors: [Brand.sky.opacity(o), .clear], center: UnitPoint(x: 0.1, y: 1.05), startRadius: 0, endRadius: r * 0.6)
+                }
             }
         }
         .ignoresSafeArea()

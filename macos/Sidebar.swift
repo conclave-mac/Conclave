@@ -234,11 +234,10 @@ struct SidebarView: View {
 
     private var content: some View {
         VStack(spacing: 0) {
-            SidebarActionRow(title: L("Nuova discussione"), systemImage: "square.and.pencil",
-                             help: L("Inizia una nuova discussione (⌘N)")) { model.onNew?() }
+            NewDiscussionButton { model.onNew?() }
                 .padding(.horizontal, 10).padding(.top, 6)
             SidebarSearchRow(model: model)
-                .padding(.horizontal, 10).padding(.top, 2).padding(.bottom, 4)
+                .padding(.horizontal, 10).padding(.top, 8).padding(.bottom, 8)
 
             ScrollViewReader { proxy in
                 List(selection: Binding(get: { model.multi }, set: { ids in
@@ -319,20 +318,13 @@ struct SidebarView: View {
             VStack(spacing: 0) {
                 Divider()
                 HStack(spacing: 8) {
-                    Button { model.onSettings?() } label: {
-                        Image(systemName: "gearshape")
-                            .font(metrics.body)
-                            .frame(width: metrics.value(26), height: metrics.value(26))
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.borderless)
-                    .help("Impostazioni (⌘,)")
-                    .accessibilityLabel("Impostazioni")
+                    SidebarActionRow(title: L("Impostazioni"), systemImage: "gearshape",
+                                     help: L("Impostazioni (⌘,)"), fillWidth: false) { model.onSettings?() }
                     Spacer(minLength: 0)
                     UpdateBar(model: UpdateProgress.shared)
                 }
                 .foregroundStyle(Brand.text)
-                .padding(.horizontal, 14).padding(.vertical, 8)
+                .padding(.horizontal, 10).padding(.vertical, 8)
             }
         }
         .confirmationDialog(deleteTitle, isPresented: Binding(
@@ -411,10 +403,12 @@ struct SidebarSectionHeader: View {
 struct SidebarSearchRow: View {
     @ObservedObject var model: SidebarModel
     @FocusState private var focused: Bool
+    @Environment(\.sidebarRowSize) private var rowSize
 
     var body: some View {
         if model.searching {
-            BrandSearchField(text: $model.query, prompt: L("Cerca"), focus: $focused, onEscapeEmpty: model.endSearch)
+            BrandSearchField(text: $model.query, prompt: L("Cerca…"), focus: $focused, onEscapeEmpty: model.endSearch,
+                             height: SidebarMetrics(rowSize).value(36))
                 .onChange(of: model.query) { model.queryChanged() }
                 // Il fuoco va dato quando il campo è già nella finestra: in onAppear andrebbe perso.
                 .task(id: model.searchFocusRequest) {
@@ -423,9 +417,67 @@ struct SidebarSearchRow: View {
                 }
                 .onChange(of: focused) { if !focused && model.query.isEmpty { model.endSearch() } }
         } else {
-            SidebarActionRow(title: L("Cerca"), systemImage: "magnifyingglass",
-                             help: L("Cerca nelle discussioni (⌘F)")) { model.focusSearch() }
+            SearchPlaceholderButton { model.focusSearch() }
         }
+    }
+}
+
+/// Pulsante principale in cima alla barra laterale.
+struct NewDiscussionButton: View {
+    let action: () -> Void
+    @State private var hovering = false
+    @Environment(\.sidebarRowSize) private var rowSize
+
+    var body: some View {
+        let m = SidebarMetrics(rowSize)
+        return Button(action: action) {
+            Label(L("Nuova discussione"), systemImage: "square.and.pencil")
+                .font(.system(size: m.bodySize, weight: .medium))
+                .foregroundStyle(.white)
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, minHeight: m.value(40))
+                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Brand.primaryFill))
+                .brightness(hovering ? 0.06 : 0)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .help(L("Inizia una nuova discussione (⌘N)"))
+    }
+}
+
+/// "Cerca" a riposo: ha già l'aspetto di un campo, con la scorciatoia; al clic diventa il campo vero.
+struct SearchPlaceholderButton: View {
+    let action: () -> Void
+    @State private var hovering = false
+    @Environment(\.sidebarRowSize) private var rowSize
+
+    var body: some View {
+        let m = SidebarMetrics(rowSize)
+        return Button(action: action) {
+            HStack(spacing: 8) {
+                Image(systemName: "magnifyingglass").frame(width: 18).accessibilityHidden(true)
+                Text(L("Cerca…")).foregroundStyle(Brand.secondaryText)
+                Spacer(minLength: 0)
+                Text(verbatim: "⌘F")
+                    .font(m.small)
+                    .foregroundStyle(Brand.secondaryText)
+                    .padding(.horizontal, 6).padding(.vertical, 2)
+                    .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Brand.chipFill))
+                    .accessibilityHidden(true)
+            }
+            .font(m.body)
+            .foregroundStyle(Brand.text)
+            .padding(.horizontal, 10)
+            .frame(height: m.value(36))
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(hovering ? Brand.hover : Brand.chipFill))
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Brand.hairline, lineWidth: 1))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .help(L("Cerca nelle discussioni (⌘F)"))
+        .accessibilityLabel(L("Cerca"))
     }
 }
 
@@ -434,6 +486,7 @@ struct SidebarActionRow: View {
     let title: String
     let systemImage: String
     let help: String
+    var fillWidth = true
     let action: () -> Void
     @State private var hovering = false
     @Environment(\.sidebarRowSize) private var rowSize
@@ -445,8 +498,8 @@ struct SidebarActionRow: View {
                 Image(systemName: systemImage)
                     .frame(width: m.value(18))
                     .accessibilityHidden(true)
-                Text(title)
-                Spacer(minLength: 0)
+                Text(title).lineLimit(1)
+                if fillWidth { Spacer(minLength: 0) }
             }
             // Testo e icona come le righe della cronologia (14 pt con la dimensione Media), stesso colore.
             .font(m.body)
@@ -505,6 +558,11 @@ struct DebateRow: View {
     }
 
     private var row: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+        Image(systemName: "bubble.left")
+            .font(metrics.small)
+            .foregroundStyle(Brand.text)
+            .frame(width: metrics.value(18))
         VStack(alignment: .leading, spacing: 1) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(debate.displayTitle)
@@ -542,8 +600,9 @@ struct DebateRow: View {
                     .lineLimit(1)
             }
         }
-        // Con il margine della lista dà righe a passo 34 pt (dimensione Media), come Claude.
-        .padding(.vertical, 1)
+        }
+        // Con il margine della lista dà righe a passo 36 pt (dimensione Media).
+        .padding(.vertical, 2)
         .contentShape(Rectangle())
         .help(debate.question)
         .onHover { inside in
@@ -624,6 +683,9 @@ struct SidebarRowBackground<ID: Hashable>: View {
     var body: some View {
         RoundedRectangle(cornerRadius: 8, style: .continuous)
             .fill(selected ? Brand.selection : hover.id == id ? Brand.hover : .clear)
+            .overlay(alignment: .leading) {
+                if selected { Capsule().fill(Brand.accent).frame(width: 3).padding(.vertical, 4) }
+            }
             .padding(.horizontal, 10)
             // L'hover segue subito il puntatore: nessuna animazione ereditata da un aggiornamento animato.
             .transaction { $0.animation = nil }

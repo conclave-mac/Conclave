@@ -148,6 +148,11 @@ struct DebateHeader: View {
         role == "devil" ? L("Avvocato del diavolo") : L("Verificatore di fatti")
     }
 
+    /// Nell'intestazione ogni voce sta da sola: iniziale maiuscola ("Senza round", "Durata 12 s").
+    private static func capitalized(_ m: (symbol: String, text: String)) -> (symbol: String, text: String) {
+        (m.symbol, m.text.prefix(1).uppercased() + m.text.dropFirst())
+    }
+
     private static let headerDate: DateFormatter = {
         let f = DateFormatter()
         f.locale = AppLanguage.locale
@@ -159,8 +164,8 @@ struct DebateHeader: View {
     /// Data, poi round, giudice e durata (es. "7 nov 2026, 10:24", "3 round", "giudice Claude Sonnet", "durata 1 min 34 s").
     private var headerMeta: [(symbol: String, text: String)] {
         let rest = store.metaItems(debate)
-        guard let s = debate.startedAt else { return rest }
-        return [(symbol: "calendar", text: Self.headerDate.string(from: s))] + rest
+        guard let s = debate.startedAt else { return rest.map(Self.capitalized) }
+        return [(symbol: "calendar", text: Self.headerDate.string(from: s))] + rest.map(Self.capitalized)
     }
 
     /// Esito del dibattito in una capsula: simbolo e testo, mai solo colore.

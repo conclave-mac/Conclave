@@ -143,16 +143,16 @@ private struct SendButton: View {
     var body: some View {
         Button(action: action) {
             ZStack {
-                Circle().fill(enabled ? AnyShapeStyle(Brand.accent) : AnyShapeStyle(Brand.pressedFill))
+                Circle().fill(Brand.primaryFill).opacity(enabled ? 1 : 0.4)
                 if busy {
                     ProgressView().controlSize(.small)
                 } else {
                     Image(systemName: "arrow.up")
                         .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(enabled ? AnyShapeStyle(.white) : AnyShapeStyle(Brand.tertiaryText))
+                        .foregroundStyle(.white)
                 }
             }
-            .frame(width: 32, height: 32)
+            .frame(width: 40, height: 40)
             .contentShape(Circle())
         }
         .buttonStyle(.plain)
@@ -182,15 +182,45 @@ private struct SubmitOnReturn: ViewModifier {
     }
 }
 
+private var attachHelp: String {
+    String(format: L("Allega PDF, file di testo o immagini (al massimo %d). Puoi anche trascinarli qui o incollarli."),
+           AttachmentLimits.maxFiles)
+}
+
+/// Pulsante-icona rotondo del composer iniziale.
+private struct CircleButton: View {
+    let label: String
+    let symbol: String
+    let help: String
+    let size: CGFloat
+    let action: () -> Void
+    @State private var hovering = false
+    @Environment(\.isEnabled) private var isEnabled
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 15))
+                .foregroundStyle(isEnabled ? Brand.secondaryText : Brand.tertiaryText)
+                .frame(width: size, height: size)
+                .background(Circle().fill(hovering && isEnabled ? Brand.hover : Brand.chipFill))
+                .overlay(Circle().strokeBorder(Brand.hairline, lineWidth: 1))
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .help(help)
+        .accessibilityLabel(label)
+    }
+}
+
 /// Graffetta: sceglie i file da allegare (al massimo `AttachmentLimits.maxFiles`).
 private struct AttachButton: View {
     let count: Int
     let add: ([URL]) -> Void
 
     var body: some View {
-        IconButton(L("Allega file…"), symbol: "paperclip",
-                   help: String(format: L("Allega PDF, file di testo o immagini (al massimo %d). Puoi anche trascinarli qui o incollarli."),
-                                AttachmentLimits.maxFiles)) {
+        IconButton(L("Allega file…"), symbol: "paperclip", help: attachHelp) {
             chooseAttachments(add)
         }
         .disabled(count >= AttachmentLimits.maxFiles)
@@ -253,6 +283,7 @@ private extension View {
 // MARK: - Composer
 
 struct ComposerView: View {
+    @Environment(\.colorScheme) private var colorScheme
     @ObservedObject var store: CouncilStore
     var openSettings: () -> Void
     var openModels: () -> Void
@@ -286,7 +317,7 @@ struct ComposerView: View {
                         optionsRow.padding(.horizontal, 6)
                         messages.padding(.horizontal, 6)
                     }
-                    .frame(maxWidth: 720)
+                    .frame(maxWidth: 920)
 
                     Spacer(minLength: 48)
                 }
@@ -307,12 +338,14 @@ struct ComposerView: View {
 
     private var welcome: some View {
         VStack(spacing: 12) {
-            CouncilLogo(size: 48)
+            CouncilLogo(size: 90)
+                .padding(.bottom, 4)
             Text(greeting)
                 .font(Brand.Fonts.hero)
+                .multilineTextAlignment(.center)
                 .accessibilityAddTraits(.isHeader)
             Text("Fai una domanda: più AI ne discutono e un giudice decide.")
-                .font(Brand.Fonts.lead)
+                .font(Brand.Fonts.subtitle)
                 .foregroundStyle(Brand.secondaryText)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
@@ -325,8 +358,8 @@ struct ComposerView: View {
         VStack(alignment: .leading, spacing: 14) {
             TextField("Domanda", text: $store.question, prompt: Text("Cosa vuoi chiedere al consiglio?"), axis: .vertical)
                 .textFieldStyle(.plain)
-                .font(Brand.Fonts.lead)
-                .lineLimit(3...12)
+                .font(Brand.Fonts.subtitle)
+                .lineLimit(2...12)
                 .lineSpacing(2)
                 .focused($focused)
                 .modifier(SubmitOnReturn { Task { await store.start() } })
@@ -342,57 +375,79 @@ struct ComposerView: View {
 
             Rectangle().fill(Brand.hairline).frame(height: 1).accessibilityHidden(true)
 
-            Text(L("Partecipano"))
-                .font(Brand.Fonts.smallSemibold)
-                .foregroundStyle(Brand.secondaryText)
-                .padding(.bottom, -6)
-                .accessibilityHidden(true)
-
-            HStack(alignment: .bottom, spacing: 12) {
-                FlowLayout(spacing: 6, lineSpacing: 6) {
-                    IconButton(L("Aggiungi modelli…"), symbol: "plus",
-                               help: store.lockedCount > 0
-                                   ? (store.lockedCount == 1 ? L("Aggiungi modelli: 1 voce richiede una chiave API")
-                                      : String(format: L("Aggiungi modelli: %d voci richiedono una chiave API"), store.lockedCount))
-                                   : L("Aggiungi modelli (scheda Modelli delle Impostazioni)"),
-                               action: openModels)
-                    ForEach(store.voices) { v in
-                        Toggle(store.displayName(v), isOn: Binding(get: { store.selected.contains(v.id) },
-                                                                    set: { _ in store.toggle(v.id) }))
-                            .toggleStyle(VoiceChipStyle(problem: v.problem, provider: v.provider,
-                                                        role: store.selected.contains(v.id) && store.rounds >= 1 ? store.roles[v.id] : nil))
-                            .contextMenu {
-                                Picker(L("Ruolo nel round di critica"), selection: roleBinding(v.id)) {
-                                    Text(L("Nessun ruolo")).tag("")
-                                    Text(L("Avvocato del diavolo")).tag("devil")
-                                    Text(L("Verificatore di fatti")).tag("checker")
-                                }
-                                .pickerStyle(.inline)
-                            }
-                            // Stesse azioni del clic destro, raggiungibili con VoiceOver e Accesso completo da tastiera.
-                            .accessibilityAction(named: L("Assegna il ruolo: avvocato del diavolo")) { store.setRole("devil", for: v.id) }
-                            .accessibilityAction(named: L("Assegna il ruolo: verificatore di fatti")) { store.setRole("checker", for: v.id) }
-                            .accessibilityAction(named: L("Togli il ruolo")) { store.setRole(nil, for: v.id) }
-                    }
+            // Finestra larga: tutto su una riga. Stretta: l'etichetta sopra le chip, che vanno a capo a tutta
+            // larghezza, e graffetta e invio sotto a destra.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 10) {
+                    participantsLabel.frame(height: 40)
+                    participantChips.frame(maxWidth: .infinity, alignment: .leading)
+                    composerButtons
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityElement(children: .contain)
-                .accessibilityLabel(L("Partecipano"))
-
-                AttachButton(count: store.attachments.count) { store.addAttachments($0) }
-
-                SendButton(enabled: store.canStart, busy: store.starting, label: L("Avvia il dibattito"),
-                           help: store.questionTooLong
-                               ? String(format: L("La domanda supera il limite di %@ caratteri: accorciala per avviare il dibattito."), formatCount(AttachmentLimits.maxQuestion))
-                               : store.attachmentProblem ?? L("Avvia il dibattito (↩)")) {
-                    Task { await store.start() }
+                VStack(alignment: .leading, spacing: 6) {
+                    participantsLabel
+                    participantChips
+                    HStack(spacing: 10) { Spacer(minLength: 0); composerButtons }
                 }
             }
         }
-        .padding(.horizontal, 18)
-        .padding(.top, 16)
-        .padding(.bottom, 14)
+        .padding(.horizontal, 22)
+        .padding(.top, 20)
+        .padding(.bottom, 16)
         .composerSurface(focused: focused, dropTargeted: $dropTargeted) { store.addAttachments($0) }
+    }
+
+    private var participantsLabel: some View {
+        Text(L("Partecipano"))
+            .font(Brand.Fonts.bodyMedium)
+            .foregroundStyle(Brand.secondaryText)
+            .fixedSize()
+            .accessibilityHidden(true)
+    }
+
+    private var participantChips: some View {
+        FlowLayout(spacing: 6, lineSpacing: 6) {
+            CircleButton(label: L("Aggiungi modelli…"), symbol: "plus",
+                       help: store.lockedCount > 0
+                           ? (store.lockedCount == 1 ? L("Aggiungi modelli: 1 voce richiede una chiave API")
+                              : String(format: L("Aggiungi modelli: %d voci richiedono una chiave API"), store.lockedCount))
+                           : L("Aggiungi modelli (scheda Modelli delle Impostazioni)"),
+                       size: 32, action: openModels)
+            ForEach(store.voices) { v in
+                Toggle(store.displayName(v), isOn: Binding(get: { store.selected.contains(v.id) },
+                                                            set: { _ in store.toggle(v.id) }))
+                    .toggleStyle(VoiceChipStyle(iconKey: v.id + " " + v.model, problem: v.problem, provider: v.provider,
+                                                role: store.selected.contains(v.id) && store.rounds >= 1 ? store.roles[v.id] : nil))
+                    .contextMenu {
+                        Picker(L("Ruolo nel round di critica"), selection: roleBinding(v.id)) {
+                            Text(L("Nessun ruolo")).tag("")
+                            Text(L("Avvocato del diavolo")).tag("devil")
+                            Text(L("Verificatore di fatti")).tag("checker")
+                        }
+                        .pickerStyle(.inline)
+                    }
+                    // Stesse azioni del clic destro, raggiungibili con VoiceOver e Accesso completo da tastiera.
+                    .accessibilityAction(named: L("Assegna il ruolo: avvocato del diavolo")) { store.setRole("devil", for: v.id) }
+                    .accessibilityAction(named: L("Assegna il ruolo: verificatore di fatti")) { store.setRole("checker", for: v.id) }
+                    .accessibilityAction(named: L("Togli il ruolo")) { store.setRole(nil, for: v.id) }
+            }
+        }
+        .padding(.vertical, 4)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(L("Partecipano"))
+
+    }
+
+    @ViewBuilder private var composerButtons: some View {
+        CircleButton(label: L("Allega file…"), symbol: "paperclip",
+                     help: attachHelp, size: 40) { chooseAttachments { store.addAttachments($0) } }
+            .disabled(store.attachments.count >= AttachmentLimits.maxFiles)
+
+        SendButton(enabled: store.canStart, busy: store.starting, label: L("Avvia il dibattito"),
+                   help: store.questionTooLong
+                       ? String(format: L("La domanda supera il limite di %@ caratteri: accorciala per avviare il dibattito."), formatCount(AttachmentLimits.maxQuestion))
+                       : store.attachmentProblem ?? L("Avvia il dibattito (↩)")) {
+            Task { await store.start() }
+        }
     }
 
     // MARK: Opzioni sotto il riquadro: menu leggeri e stima
@@ -404,22 +459,22 @@ struct ComposerView: View {
     private var optionsRow: some View {
         VStack(alignment: .leading, spacing: 8) {
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 14) { roundsMenu; judgeMenu; rolesMenu; webToggle }
+                HStack(spacing: 10) { roundsMenu; judgeMenu; rolesMenu; webToggle }
                 VStack(alignment: .leading, spacing: 8) {
-                    HStack(spacing: 14) { roundsMenu; judgeMenu; rolesMenu }
+                    HStack(spacing: 10) { roundsMenu; judgeMenu; rolesMenu }
                     webToggle
                 }
                 VStack(alignment: .leading, spacing: 8) {
-                    HStack(spacing: 14) { roundsMenu; judgeMenu }
-                    HStack(spacing: 14) { rolesMenu; webToggle }
+                    HStack(spacing: 10) { roundsMenu; judgeMenu }
+                    HStack(spacing: 10) { rolesMenu; webToggle }
                 }
             }
             estimate
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .menuStyle(.button)
-        .buttonStyle(.borderless)
-        .menuIndicator(.visible)
+        .buttonStyle(PillStyle())
+        .menuIndicator(.hidden)
         .font(Brand.Fonts.body)
         .foregroundStyle(Brand.secondaryText)
         .fixedSize(horizontal: false, vertical: true)
@@ -461,7 +516,7 @@ struct ComposerView: View {
             .pickerStyle(.inline)
             .labelsHidden()
         } label: {
-            Label(String(format: L("Giudice: %@"), store.judgeLabel), systemImage: "checkmark.seal")
+            Label(String(format: L("Giudice: %@"), store.judgeLabel), systemImage: "building.columns")
         }
         .tint(Brand.text)  // menu neutri come in Claude, non nell'accento
         .fixedSize()
@@ -504,11 +559,15 @@ struct ComposerView: View {
         // Senza modelli che cercano sul web l'interruttore resta spento (la scelta salvata non cambia).
         // Senza Claude e senza GPT-OSS su Groq resta visibile ma spento, con il motivo nel tooltip e sotto il
         // riquadro: nasconderlo lo farebbe sparire e ricomparire cambiando il giudice, senza dire perché.
-        Toggle(isOn: Binding(get: { store.webSearchActive }, set: { store.webSearch = $0 })) {
+        return Toggle(isOn: Binding(get: { store.webSearchActive }, set: { store.webSearch = $0 })) {
             Label(L("Cerca sul web"), systemImage: "globe")
         }
         .toggleStyle(.switch)
-        .controlSize(.mini)
+        .controlSize(.small)
+        .padding(.leading, 12).padding(.trailing, 6)
+        .frame(height: 30)
+        .background(Capsule().fill(Brand.pillFill))
+        .overlay(Capsule().strokeBorder(Brand.hairline, lineWidth: 1))
         .fixedSize()
         .disabled(!store.composerWebSearchAvailable)
         .help(store.webSearchHelp)
@@ -521,7 +580,7 @@ struct ComposerView: View {
     private var estimate: some View {
         Label(store.canEstimate ? String(format: L("%d chiamate + 1 verdetto"), store.estimatedCalls)
                 + (store.estimatedTime.map { " · " + $0 } ?? "") : " ",
-              systemImage: "arrow.left.arrow.right")
+              systemImage: "clock")
             .monospacedDigit()
             .lineLimit(1)
             .truncationMode(.tail)
@@ -598,9 +657,35 @@ struct ComposerView: View {
     }
 }
 
+/// Capsula chiara dei menu sotto il riquadro della domanda.
+private struct PillStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View { PillBody(configuration: configuration) }
+
+    struct PillBody: View {
+        let configuration: ButtonStyleConfiguration
+        @State private var hover = false
+
+        var body: some View {
+            HStack(spacing: 8) {
+                configuration.label.labelStyle(.titleAndIcon)
+                Image(systemName: "chevron.down").font(.system(size: 10, weight: .semibold)).accessibilityHidden(true)
+            }
+                .foregroundStyle(Brand.text)
+                .padding(.horizontal, 12)
+                .frame(height: 30)
+                .background(Capsule().fill(Brand.pillFill))
+                .overlay(Capsule().fill(configuration.isPressed ? Brand.pressedFill : hover ? Brand.hover : .clear).allowsHitTesting(false))
+                .overlay(Capsule().strokeBorder(Brand.hairline, lineWidth: 1))
+                .contentShape(Capsule())
+                .onHover { hover = $0 }
+        }
+    }
+}
+
 /// Partecipante: chip compatta attivabile. Stato con colore del marchio **e** segno di spunta;
 /// per VoiceOver resta un interruttore con tratto "selezionato".
 private struct VoiceChipStyle: ToggleStyle {
+    let iconKey: String
     let problem: String?
     let provider: String
     var role: String? = nil
@@ -621,6 +706,7 @@ private struct VoiceChipStyle: ToggleStyle {
                     Image(systemName: "checkmark").font(.system(size: 10, weight: .bold))
                         .foregroundStyle(Brand.accent)
                 }
+                ProviderIcon(key: iconKey)
                 configuration.label
                     .lineLimit(1)
                     .truncationMode(.tail)
@@ -633,14 +719,14 @@ private struct VoiceChipStyle: ToggleStyle {
                         .imageScale(.small)
                 }
             }
-            .font(Brand.Fonts.body)
+            .font(Brand.Fonts.smallMedium)
             // Testo selezionato in `Brand.text` (l'accento come testo restava a 3,7:1): lo stato lo
             // dicono spunta e bordo d'accento, non il solo colore.
             .foregroundStyle(on ? AnyShapeStyle(Brand.text) : AnyShapeStyle(Brand.secondaryText))
             .padding(.horizontal, 10)
-            .frame(height: 26)
-            .background(Capsule().fill(on ? Brand.accent.opacity(0.10) : Brand.chipFill))
-            .overlay(Capsule().strokeBorder(on ? Brand.accent : Brand.hairline, lineWidth: 1))
+            .frame(height: 32)
+            .background(Capsule().fill(on ? Brand.accent.opacity(0.05) : Brand.chipFill))
+            .overlay(Capsule().strokeBorder(on ? Brand.accent.opacity(0.55) : Brand.hairline, lineWidth: 1))
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
@@ -1541,19 +1627,28 @@ private struct FollowupBar: View {
 
     private var box: some View {
         VStack(alignment: .leading, spacing: 10) {
-            // Mai disabilitato: come nella chat di Claude si può scrivere mentre arriva la risposta,
-            // si blocca solo l'invio (`canSendFollowup`). Un `TextField(axis: .vertical)` disabilitato e poi
-            // riabilitato restava con il cursore ma non accettava più il testo.
-            TextField("Domanda di seguito", text: $store.followup,
-                      prompt: Text("Chiedi ancora qualcosa su questa discussione…"),
-                      axis: .vertical)
-                .textFieldStyle(.plain)
-                .font(Brand.Fonts.lead)
-                .lineLimit(1...8)
-                .lineSpacing(2)
-                .focused($focused)
-                .modifier(SubmitOnReturn { Task { await store.sendFollowup() } })
-                .accessibilityLabel(L("Domanda di seguito"))
+            // Campo, allegato e invio sulla stessa riga; crescendo il testo, i pulsanti restano in basso.
+            HStack(alignment: .bottom, spacing: 12) {
+                // Mai disabilitato: come nella chat di Claude si può scrivere mentre arriva la risposta,
+                // si blocca solo l'invio (`canSendFollowup`). Un `TextField(axis: .vertical)` disabilitato e poi
+                // riabilitato restava con il cursore ma non accettava più il testo.
+                TextField("Domanda di seguito", text: $store.followup,
+                          prompt: Text("Chiedi ancora qualcosa su questa discussione…"),
+                          axis: .vertical)
+                    .textFieldStyle(.plain)
+                    .font(Brand.Fonts.lead)
+                    .lineLimit(1...8)
+                    .lineSpacing(2)
+                    .focused($focused)
+                    .modifier(SubmitOnReturn { Task { await store.sendFollowup() } })
+                    .accessibilityLabel(L("Domanda di seguito"))
+                    .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
+                HStack(spacing: 12) {
+                    attachButton
+                    sendControl
+                }
+                .frame(height: 40)
+            }
 
             if !store.followupAttachments.isEmpty {
                 AttachmentChips(items: store.followupAttachments) { store.removeAttachment($0, from: .followup) }
@@ -1562,19 +1657,10 @@ private struct FollowupBar: View {
             QuestionCounter(length: store.followupLength,
                             overHelp: String(format: L("La domanda supera il limite di %@ caratteri: accorciala per inviarla."),
                                              formatCount(AttachmentLimits.maxQuestion)))
-
-            // Come nella domanda iniziale: allegato e invio a destra nel riquadro.
-            HStack(spacing: 12) {
-                Spacer(minLength: 0)
-                attachButton
-                sendControl
-            }
-            .font(Brand.Fonts.body)
-            .foregroundStyle(Brand.secondaryText)
         }
-        .padding(.horizontal, 16)
-        .padding(.top, 14)
-        .padding(.bottom, 10)
+        .padding(.leading, 20)
+        .padding(.trailing, 12)
+        .padding(.vertical, 12)
         .composerSurface(focused: focused, dropTargeted: $dropTargeted) { store.addAttachments($0, to: .followup) }
     }
 
@@ -1589,7 +1675,7 @@ private struct FollowupBar: View {
             Label(L("Cerca sul web"), systemImage: "globe")
         }
         .toggleStyle(.switch)
-        .controlSize(.mini)
+        .controlSize(.small)
         .fixedSize()
         .disabled(!store.webSearchAvailable || running)
         .help(webHelp)
@@ -1607,7 +1693,7 @@ private struct FollowupBar: View {
                         .font(.system(size: 12))
                         .foregroundStyle(Brand.surface)
                 }
-                .frame(width: 32, height: 32)
+                .frame(width: 40, height: 40)
                 .contentShape(Circle())
             }
             .buttonStyle(.plain)
@@ -1731,6 +1817,8 @@ private struct StepMarker: View {
     @ViewBuilder private var mark: some View {
         if let i = CouncilStore.phaseOrder.firstIndex(of: phaseID), i > 0 {
             Text(verbatim: "\(i)")
+                // Il numero è testo: sempre nel colore del testo (l'arancio su fondo chiaro non basta).
+                .foregroundStyle(Brand.text)
         } else {
             Image(systemName: phaseID == "research" ? "globe" : "text.bubble")
                 .font(.system(size: 12))
@@ -1941,8 +2029,8 @@ struct StatusBadge: View {
                 .symbolEffect(.pulse, isActive: pulse)
         }
         .font(Brand.Fonts.small)
-        .padding(.horizontal, 9)
-        .padding(.vertical, 4)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
         // Fondo appena tinto del colore (caldo) dello stato.
         .background(Capsule().fill(tint.opacity(0.12)))
     }
@@ -1956,18 +2044,18 @@ struct ParticipantTag: View {
     var body: some View {
         HStack(spacing: 5) {
             Text(letter)
-                .font(Brand.Fonts.smallMedium)
+                .font(Brand.Fonts.smallSemibold)
                 .foregroundStyle(Brand.text)
-                .frame(width: 17, height: 17)
-                .background(Circle().fill(Brand.participant(letter).opacity(0.24)))
+                .frame(width: 21, height: 21)
+                .background(Circle().fill(Brand.participant(letter).opacity(0.32)))
             Text(label)
                 .font(Brand.Fonts.small)
                 .foregroundStyle(Brand.secondaryText)
                 .lineLimit(1)
         }
         .padding(.leading, 3)
-        .padding(.trailing, 8)
-        .frame(height: 22)
+        .padding(.trailing, 12)
+        .frame(height: 28)
         .background(Capsule().fill(Brand.hover.opacity(0.7)))
         .overlay(Capsule().strokeBorder(Brand.hairline, lineWidth: 1))
     }
