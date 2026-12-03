@@ -1483,7 +1483,7 @@ struct EngineStatusView: View {
                     }
                     .frame(maxWidth: 560, alignment: .leading)
                     .background(Brand.hover, in: RoundedRectangle(cornerRadius: Brand.Radius.control, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: Brand.Radius.control, style: .continuous).strokeBorder(Brand.hairline, lineWidth: 1))
+                    .overlay(RoundedRectangle(cornerRadius: Brand.Radius.control, style: .continuous).strokeBorder(Brand.hairline, lineWidth: 1).allowsHitTesting(false))
                 }
                 HStack(spacing: 10) {
                     Button("Mostra registro del motore…") { model.onShowLog?() }

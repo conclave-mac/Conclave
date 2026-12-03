@@ -287,7 +287,7 @@ struct AttachmentChip: View {
         .padding(.vertical, 5)
         .background(RoundedRectangle(cornerRadius: Brand.Radius.control, style: .continuous).fill(Brand.hover))
         .overlay(RoundedRectangle(cornerRadius: Brand.Radius.control, style: .continuous)
-            .strokeBorder(item.error != nil ? Brand.danger.opacity(0.5) : item.truncated ? Brand.warning.opacity(0.6) : Brand.hairline, lineWidth: 1))
+            .strokeBorder(item.error != nil ? Brand.danger.opacity(0.5) : item.truncated ? Brand.warning.opacity(0.6) : Brand.hairline, lineWidth: 1).allowsHitTesting(false))
         .help(item.truncated
               ? String(format: L("Il file era più lungo di %@ caratteri: è stato troncato."), formatCount(AttachmentLimits.maxChars))
               : item.error ?? item.kind.label)
@@ -349,7 +349,7 @@ struct AttachmentTag: View {
         .padding(.horizontal, 8)
         .frame(height: 22)
         .background(Capsule().fill(Brand.hover))
-        .overlay(Capsule().strokeBorder(Brand.hairline, lineWidth: 1))
+        .overlay(Capsule().strokeBorder(Brand.hairline, lineWidth: 1).allowsHitTesting(false))
         .help(meta.name + " — " + meta.kind.label)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(String(format: L("Allegato: %@, %@, %@"), meta.name, meta.kind.label, charsText(meta.chars)))

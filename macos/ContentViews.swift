@@ -42,7 +42,7 @@ struct SurfaceBox: ViewModifier {
     func body(content: Content) -> some View {
         content
             .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(Brand.surface))
-            .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(stroke, lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(stroke, lineWidth: 1).allowsHitTesting(false))
             .shadow(color: .black.opacity(shadow ? 0.08 : 0), radius: 14, y: 4)
     }
 }
@@ -204,7 +204,7 @@ private struct CircleButton: View {
                 .foregroundStyle(isEnabled ? Brand.secondaryText : Brand.tertiaryText)
                 .frame(width: size, height: size)
                 .background(Circle().fill(hovering && isEnabled ? Brand.hover : Brand.chipFill))
-                .overlay(Circle().strokeBorder(Brand.hairline, lineWidth: 1))
+                .overlay(Circle().strokeBorder(Brand.hairline, lineWidth: 1).allowsHitTesting(false))
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
@@ -343,6 +343,8 @@ struct ComposerView: View {
             Text(greeting)
                 .font(Brand.Fonts.hero)
                 .multilineTextAlignment(.center)
+                // In una finestra stretta il saluto va a capo, mai troncato.
+                .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
             Text("Fai una domanda: più AI ne discutono e un giudice decide.")
                 .font(Brand.Fonts.subtitle)
@@ -567,7 +569,7 @@ struct ComposerView: View {
         .padding(.leading, 12).padding(.trailing, 6)
         .frame(height: 30)
         .background(Capsule().fill(Brand.pillFill))
-        .overlay(Capsule().strokeBorder(Brand.hairline, lineWidth: 1))
+        .overlay(Capsule().strokeBorder(Brand.hairline, lineWidth: 1).allowsHitTesting(false))
         .fixedSize()
         .disabled(!store.composerWebSearchAvailable)
         .help(store.webSearchHelp)
@@ -606,12 +608,19 @@ struct ComposerView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            // Claude né voce né giudice: chi cercherà sul web (o perché la ricerca è spenta).
-            if let note = store.webSearchNote {
-                Label(note, systemImage: "globe")
-                    .foregroundStyle(Brand.secondaryText)
+            // Chi cercherà sul web (o perché non si può). La riga è sempre riservata: comparendo e
+            // sparendo (scegliendo Claude, accendendo la ricerca) spostava il composer, centrato in verticale.
+            // L'altezza è quella del messaggio più lungo, che in una finestra stretta va su due righe.
+            ZStack(alignment: .topLeading) {
+                Label(L("Senza Claude la ricerca sul web non è disponibile: scegli Claude come partecipante o come giudice."), systemImage: "globe")
                     .fixedSize(horizontal: false, vertical: true)
+                    .hidden()
+                if let note = store.webSearchNote {
+                    Label(note, systemImage: "globe")
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
+            .foregroundStyle(Brand.secondaryText)
 
             // Problemi dei modelli: simbolo + testo sempre visibile, con l'azione per risolverli
             if !troubled.isEmpty {
@@ -675,7 +684,7 @@ private struct PillStyle: ButtonStyle {
                 .frame(height: 30)
                 .background(Capsule().fill(Brand.pillFill))
                 .overlay(Capsule().fill(configuration.isPressed ? Brand.pressedFill : hover ? Brand.hover : .clear).allowsHitTesting(false))
-                .overlay(Capsule().strokeBorder(Brand.hairline, lineWidth: 1))
+                .overlay(Capsule().strokeBorder(Brand.hairline, lineWidth: 1).allowsHitTesting(false))
                 .contentShape(Capsule())
                 .onHover { hover = $0 }
         }
@@ -700,13 +709,18 @@ private struct VoiceChipStyle: ToggleStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         let on = configuration.isOn
-        return Button { configuration.isOn.toggle() } label: {
+        func content(checked: Bool) -> some View {
             HStack(spacing: 4) {
-                if on {
+                if checked {
                     Image(systemName: "checkmark").font(.system(size: 10, weight: .bold))
                         .foregroundStyle(Brand.accent)
+                        .frame(width: 12)
                 }
+                // Spenta, il logo diventa una sagoma nel colore secondario: a colori sembrava già scelta
+                // (in grigio attenuato, nello scuro, i loghi scuri sparivano).
                 ProviderIcon(key: iconKey)
+                    .opacity(on ? 1 : 0)
+                    .overlay { if !on { Brand.secondaryText.mask { ProviderIcon(key: iconKey) } } }
                 configuration.label
                     .lineLimit(1)
                     .truncationMode(.tail)
@@ -719,14 +733,22 @@ private struct VoiceChipStyle: ToggleStyle {
                         .imageScale(.small)
                 }
             }
+        }
+        return Button { configuration.isOn.toggle() } label: {
+            // La larghezza è sempre quella con la spunta: scegliendo, la pillola non si allarga e le
+            // altre non si spostano; senza spunta il contenuto resta centrato.
+            ZStack {
+                content(checked: true).hidden()
+                content(checked: on)
+            }
             .font(Brand.Fonts.smallMedium)
             // Testo selezionato in `Brand.text` (l'accento come testo restava a 3,7:1): lo stato lo
             // dicono spunta e bordo d'accento, non il solo colore.
             .foregroundStyle(on ? AnyShapeStyle(Brand.text) : AnyShapeStyle(Brand.secondaryText))
             .padding(.horizontal, 10)
             .frame(height: 32)
-            .background(Capsule().fill(on ? Brand.accent.opacity(0.05) : Brand.chipFill))
-            .overlay(Capsule().strokeBorder(on ? Brand.accent.opacity(0.55) : Brand.hairline, lineWidth: 1))
+            .background(Capsule().fill(on ? Brand.accent.opacity(0.16) : Color.clear))
+            .overlay(Capsule().strokeBorder(on ? Brand.accent.opacity(0.7) : Brand.hairline, lineWidth: 1).allowsHitTesting(false))
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
@@ -2057,7 +2079,7 @@ struct ParticipantTag: View {
         .padding(.trailing, 12)
         .frame(height: 28)
         .background(Capsule().fill(Brand.hover.opacity(0.7)))
-        .overlay(Capsule().strokeBorder(Brand.hairline, lineWidth: 1))
+        .overlay(Capsule().strokeBorder(Brand.hairline, lineWidth: 1).allowsHitTesting(false))
     }
 }
 

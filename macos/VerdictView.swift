@@ -267,7 +267,7 @@ struct DebateResult: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: Brand.Radius.panel, style: .continuous).fill(Brand.verdictSurface))
         .clipShape(RoundedRectangle(cornerRadius: Brand.Radius.panel, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: Brand.Radius.panel, style: .continuous).strokeBorder(Brand.hairline, lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: Brand.Radius.panel, style: .continuous).strokeBorder(Brand.hairline, lineWidth: 1).allowsHitTesting(false))
         .shadow(color: .black.opacity(0.07), radius: 18, y: 6)
     }
 }

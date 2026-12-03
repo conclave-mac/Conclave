@@ -189,7 +189,7 @@ private struct MarkdownBlockView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Brand.hover, in: RoundedRectangle(cornerRadius: Brand.Radius.control, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: Brand.Radius.control, style: .continuous).strokeBorder(Brand.hairline, lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: Brand.Radius.control, style: .continuous).strokeBorder(Brand.hairline, lineWidth: 1).allowsHitTesting(false))
 
         case .rule:
             Rectangle().fill(Brand.hairline).frame(height: 1).padding(.vertical, 6)
@@ -359,7 +359,7 @@ private struct MarkdownTableView: View {
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: Brand.Radius.control, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: Brand.Radius.control, style: .continuous).strokeBorder(Brand.hairline, lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: Brand.Radius.control, style: .continuous).strokeBorder(Brand.hairline, lineWidth: 1).allowsHitTesting(false))
     }
 
     /// Righe alternate (token Brand) solo per tabelle lunghe, dove aiutano a seguire la riga.

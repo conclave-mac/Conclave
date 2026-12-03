@@ -437,7 +437,7 @@ struct BrandSearchField: View {
         .padding(.horizontal, height == nil ? 8 : 10).padding(.vertical, height == nil ? 7 : 0)
         .frame(height: height)
         .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(height == nil ? Brand.hover : Brand.chipFill))
-        .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(height == nil ? .clear : Brand.hairline, lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(height == nil ? .clear : Brand.hairline, lineWidth: 1).allowsHitTesting(false))
     }
 
     private var radius: CGFloat { height == nil ? 8 : 12 }

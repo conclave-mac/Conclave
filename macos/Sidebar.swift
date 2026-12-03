@@ -471,7 +471,7 @@ struct SearchPlaceholderButton: View {
             .padding(.horizontal, 10)
             .frame(height: m.value(36))
             .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(hovering ? Brand.hover : Brand.chipFill))
-            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Brand.hairline, lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Brand.hairline, lineWidth: 1).allowsHitTesting(false))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

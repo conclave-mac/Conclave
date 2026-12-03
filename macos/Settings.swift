@@ -916,7 +916,7 @@ struct ProviderKeyRow: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         // Superficie chiara con filetto (non il grigio dell'hover): i pulsanti disattivati restano leggibili.
         .background(RoundedRectangle(cornerRadius: Brand.Radius.card, style: .continuous).fill(Brand.surface))
-        .overlay(RoundedRectangle(cornerRadius: Brand.Radius.card, style: .continuous).strokeBorder(Brand.hairline, lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: Brand.Radius.card, style: .continuous).strokeBorder(Brand.hairline, lineWidth: 1).allowsHitTesting(false))
     }
 }
 

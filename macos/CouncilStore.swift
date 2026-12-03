@@ -404,10 +404,12 @@ final class CouncilStore: ObservableObject {
             + " " + String(format: L("La ricerca la fa %@"), via) + "."
     }
 
-    /// Riga sotto il composer quando Claude non c'è: chi cercherà sul web, o perché non si può.
+    /// Riga sotto il composer: chi cercherà sul web, o perché non si può.
     /// Solo se l'utente vuole la ricerca (scelta salvata accesa); il tooltip dell'interruttore lo dice sempre.
     var webSearchNote: String? {
-        guard webSearch, webSearchAvailable, !claudeInComposer else { return nil }
+        guard webSearch, webSearchAvailable else { return nil }
+        // Con Claude scelto ma non disponibile (limite del piano) cerca la riserva: il nome lo dice il motore.
+        if claudeInComposer { return composerResearcher.map { String(format: L("La ricerca la fa %@"), $0) + "." } }
         guard let via = webSearchViaWithoutClaude else {
             return L("Senza Claude la ricerca sul web non è disponibile: scegli Claude come partecipante o come giudice.")
         }
