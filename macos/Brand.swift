@@ -1,6 +1,6 @@
 // Identità visiva di Krites: colori del marchio, logo nativo e sfondo dell'app.
-// Il logo riprende l'icona (AppIcon.icon): una c dentro una c, con il verdetto al centro
-// (metodo di Paula Scher: la lettera come immagine).
+// Il logo è l'icona (AppIcon.icon): un sigillo di ceralacca arancio con l'impronta blu, la sentenza che chiude
+// il dibattito. Geometria e colori vengono da scripts/icon/generate.mjs (BrandLogoGeometry.swift).
 // Tutte le viste usano questi token, mai colori scritti a mano.
 
 import AppKit
@@ -136,11 +136,12 @@ enum Brand {
     static let peach = warm("BrandPeach", 0xFFA36B, 0xE08A6A)
     static let sky = warm("BrandSky", 0x7EA2FF, 0x5B7FE0)
     static let clay = warm("BrandClay", 0xF26A21, 0xFF9660)
-    /// Colori del logo, uguali all'icona (6 dic 2026, scelta dell'utente): c esterna blu notte (quasi bianca
-    /// sullo scuro), c interna blu chiaro e punto arancio fissi.
-    static let logoOuter = warm("BrandLogoOuter", 0x2848B8, 0xE8EDFF)
-    static let logoInner = warm("BrandLogoInner", 0x5B8CFF, 0x5B8CFF)
-    static let logoDot = warm("BrandLogoDot", 0xF26A21, 0xF26A21)
+    /// Colori del logo, uguali alle varianti Default e Dark di AppIcon.icon (generati, 6 dic 2026): cera arancio,
+    /// impronta blu, tile con gradiente chiarissimo (nello scuro tinta unita del marchio).
+    static let logoWax = warm("BrandLogoWax", LogoGeometry.waxLight, LogoGeometry.waxDark)
+    static let logoImprint = warm("BrandLogoImprint", LogoGeometry.imprintLight, LogoGeometry.imprintDark)
+    static let logoTileTop = warm("BrandLogoTileTop", LogoGeometry.tileTop, LogoGeometry.tileDark)
+    static let logoTileBottom = warm("BrandLogoTileBottom", LogoGeometry.tileBottom, LogoGeometry.tileDark)
     static let amberWarm = warm("BrandAmberWarm", 0xD98A0B, 0xF0BC5E)
     static let olive = warm("BrandOlive", 0x43A32B, 0x86D06C)
     static let rose = warm("BrandRose", 0xE0434A, 0xF58A8E)
@@ -234,26 +235,25 @@ enum DisplayOptions {
     static var opaque: Bool { increaseContrast || reduceTransparency }
 }
 
-/// Logo del consiglio disegnato in SwiftUI (nitido a ogni dimensione, segue chiaro/scuro).
+/// Logo di Krites disegnato in SwiftUI (nitido a ogni dimensione, segue chiaro/scuro): il sigillo dell'icona,
+/// identico ai render Default e Dark di AppIcon.icon. Con `tile` anche il fondo e la maschera dell'icona
+/// (onboarding, Informazioni); senza, solo il sigillo sullo sfondo dell'app (schermata principale, scelta
+/// dell'utente del 6 dic 2026).
 struct CouncilLogo: View {
     var size: CGFloat = 40
+    var tile = true
 
     var body: some View {
-        // Stesse coordinate dei livelli di AppIcon.icon (griglia 1024): c esterna, c interna e punto,
-        // estremità tonde; aperture a destra tra 40° e 320°. Centro spostato a destra
-        // (540) per compensare otticamente l'apertura della c.
-        Canvas { ctx, s in
-            let u = s.width / 1024
-            let center = CGPoint(x: 540 * u, y: 512 * u)
-            for (r, color) in [(328.0, Brand.logoOuter), (195.0, Brand.logoInner)] {
-                var c = Path()
-                c.addArc(center: center, radius: r * u, startAngle: .degrees(40), endAngle: .degrees(320), clockwise: false)
-                ctx.stroke(c, with: .color(color), style: StrokeStyle(lineWidth: 98 * u, lineCap: .round))
+        // Forme generate (BrandLogoGeometry.swift) sulla griglia 1024 dei livelli dell'icona; nessun effetto.
+        ZStack {
+            if tile {
+                LinearGradient(colors: [Brand.logoTileTop, Brand.logoTileBottom], startPoint: .top, endPoint: .bottom)
             }
-            let d = 72 * u
-            ctx.fill(Path(ellipseIn: CGRect(x: center.x - d, y: center.y - d, width: d * 2, height: d * 2)), with: .color(Brand.logoDot))
+            LogoWaxShape().fill(Brand.logoWax, style: FillStyle(eoFill: true))
+            LogoImprintShape().fill(Brand.logoImprint)
         }
         .frame(width: size, height: size)
+        .clipShape(RoundedRectangle(cornerRadius: tile ? size * LogoGeometry.tileCornerRadius / LogoGeometry.canvas : 0, style: .continuous))
         .accessibilityHidden(true)
     }
 }
