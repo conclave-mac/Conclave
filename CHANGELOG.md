@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-06
+
 ### Changed
 - New app icon and logo for Krites: an orange wax seal with a blue imprint, the verdict that closes the debate. It follows the system Dark, Clear and Tinted icon styles.
 
@@ -389,27 +391,30 @@ versions.
 - Data folder `0700`, files `0600`; atomic writes for settings and health cache.
 - Claude CLI run without tools, MCP servers or user settings, and stopped on shutdown.
 
-[Unreleased]: https://github.com/conclave-mac/Conclave/compare/v0.5.15...HEAD
-[0.5.15]: https://github.com/conclave-mac/Conclave/releases/tag/v0.5.15
-[0.5.14]: https://github.com/conclave-mac/Conclave/releases/tag/v0.5.14
-[0.5.13]: https://github.com/conclave-mac/Conclave/releases/tag/v0.5.13
-[0.5.12]: https://github.com/conclave-mac/Conclave/releases/tag/v0.5.12
-[0.5.11]: https://github.com/conclave-mac/Conclave/releases/tag/v0.5.11
-[0.5.10]: https://github.com/conclave-mac/Conclave/releases/tag/v0.5.10
-[0.5.9]: https://github.com/conclave-mac/Conclave/releases/tag/v0.5.9
-[0.5.8]: https://github.com/conclave-mac/Conclave/releases/tag/v0.5.8
-[0.5.7]: https://github.com/conclave-mac/Conclave/releases/tag/v0.5.7
-[0.5.6]: https://github.com/conclave-mac/Conclave/releases/tag/v0.5.6
-[0.5.5]: https://github.com/conclave-mac/Conclave/releases/tag/v0.5.5
-[0.5.4]: https://github.com/conclave-mac/Conclave/releases/tag/v0.5.4
-[0.5.3]: https://github.com/conclave-mac/Conclave/releases/tag/v0.5.3
-[0.5.2]: https://github.com/conclave-mac/Conclave/releases/tag/v0.5.2
-[0.5.1]: https://github.com/conclave-mac/Conclave/releases/tag/v0.5.1
-[0.5.0]: https://github.com/conclave-mac/Conclave/releases/tag/v0.5.0
-[0.4.1]: https://github.com/conclave-mac/Conclave/releases/tag/v0.4.1
-[0.4.0]: https://github.com/conclave-mac/Conclave/releases/tag/v0.4.0
-[0.3.1]: https://github.com/conclave-mac/Conclave/releases/tag/v0.3.1
-[0.3.0]: https://github.com/conclave-mac/Conclave/releases/tag/v0.3.0
-[0.2.1]: https://github.com/conclave-mac/Conclave/releases/tag/v0.2.1
-[0.2.0]: https://github.com/conclave-mac/Conclave/releases/tag/v0.2.0
-[0.1.0]: https://github.com/conclave-mac/Conclave/releases/tag/v0.1.0
+[Unreleased]: https://github.com/krites-mac/Krites/compare/v0.6.1...HEAD
+[0.6.1]: https://github.com/krites-mac/Krites/releases/tag/v0.6.1
+[0.6.0]: https://github.com/krites-mac/Krites/releases/tag/v0.6.0
+[0.5.16]: https://github.com/krites-mac/Krites/releases/tag/v0.5.16
+[0.5.15]: https://github.com/krites-mac/Krites/releases/tag/v0.5.15
+[0.5.14]: https://github.com/krites-mac/Krites/releases/tag/v0.5.14
+[0.5.13]: https://github.com/krites-mac/Krites/releases/tag/v0.5.13
+[0.5.12]: https://github.com/krites-mac/Krites/releases/tag/v0.5.12
+[0.5.11]: https://github.com/krites-mac/Krites/releases/tag/v0.5.11
+[0.5.10]: https://github.com/krites-mac/Krites/releases/tag/v0.5.10
+[0.5.9]: https://github.com/krites-mac/Krites/releases/tag/v0.5.9
+[0.5.8]: https://github.com/krites-mac/Krites/releases/tag/v0.5.8
+[0.5.7]: https://github.com/krites-mac/Krites/releases/tag/v0.5.7
+[0.5.6]: https://github.com/krites-mac/Krites/releases/tag/v0.5.6
+[0.5.5]: https://github.com/krites-mac/Krites/releases/tag/v0.5.5
+[0.5.4]: https://github.com/krites-mac/Krites/releases/tag/v0.5.4
+[0.5.3]: https://github.com/krites-mac/Krites/releases/tag/v0.5.3
+[0.5.2]: https://github.com/krites-mac/Krites/releases/tag/v0.5.2
+[0.5.1]: https://github.com/krites-mac/Krites/releases/tag/v0.5.1
+[0.5.0]: https://github.com/krites-mac/Krites/releases/tag/v0.5.0
+[0.4.1]: https://github.com/krites-mac/Krites/releases/tag/v0.4.1
+[0.4.0]: https://github.com/krites-mac/Krites/releases/tag/v0.4.0
+[0.3.1]: https://github.com/krites-mac/Krites/releases/tag/v0.3.1
+[0.3.0]: https://github.com/krites-mac/Krites/releases/tag/v0.3.0
+[0.2.1]: https://github.com/krites-mac/Krites/releases/tag/v0.2.1
+[0.2.0]: https://github.com/krites-mac/Krites/releases/tag/v0.2.0
+[0.1.0]: https://github.com/krites-mac/Krites/releases/tag/v0.1.0
