@@ -1279,6 +1279,12 @@ final class CouncilStore: ObservableObject {
             let ready = followupAttachments.filter { !$0.loading }
             drafts[old] = followup.isEmpty && ready.isEmpty ? nil : (followup, ready)
         }
+        // La ricerca accesa da "Verifica questi punti" vale solo per quella bozza: cambiando discussione torna
+        // alla preferenza salvata (altrimenti resterebbe accesa per la bozza di un'altra discussione).
+        if followupWebSearchIsTemporary {
+            followupWebSearchIsTemporary = false
+            setTemporaryFollowupWebSearch(defaults.bool(forKey: "council.followupWebSearch"))
+        }
         let next = id.flatMap { drafts[$0] }
         followup = next?.text ?? ""
         followupAttachments = next?.attachments ?? []
