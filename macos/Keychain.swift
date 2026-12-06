@@ -26,7 +26,7 @@ struct Keychain {
     /// Portachiavi da usare (solo per le prove); nil = quello predefinito dell'utente.
     var keychain: String? = nil
 
-    static let conclave = Keychain(service: "io.github.peppolone.conclave")
+    static let app = Keychain(service: "io.github.peppolone.conclave")
 
     /// `security` termina con 44 quando la voce non c'è.
     private static let notFoundExit: Int32 = 44

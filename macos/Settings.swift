@@ -171,7 +171,7 @@ enum KeyStore {
 
     /// nil se la voce non esiste ancora.
     private static func stored() throws -> [String: String]? {
-        if let text = try Keychain.conclave.read(account) {
+        if let text = try Keychain.app.read(account) {
             let keys = try decode(text, account)
             // Una volta: la voce scritta col nome precedente prende l'etichetta "Krites – API keys"
             // (quella citata in Impostazioni). Se non riesce, si riprova al prossimo avvio.
@@ -181,12 +181,12 @@ enum KeyStore {
             }
             return keys
         }
-        guard let text = try Keychain.conclave.legacyRead(legacyAccount) else { return nil }
+        guard let text = try Keychain.app.legacyRead(legacyAccount) else { return nil }
         let keys = try decode(text, legacyAccount)
         try store(keys)
         // Una build diversa da quella che l'ha creata di solito non può cancellarla: resta in
         // Accesso Portachiavi, inutilizzata.
-        _ = Keychain.conclave.legacyDelete(legacyAccount)
+        _ = Keychain.app.legacyDelete(legacyAccount)
         return keys
     }
 
@@ -194,7 +194,7 @@ enum KeyStore {
         let kept = keys.filter { !$0.value.isEmpty }
         let data = try JSONSerialization.data(withJSONObject: kept, options: [.sortedKeys])
         do {
-            try Keychain.conclave.write(account, String(decoding: data, as: UTF8.self), label: "Krites – API keys")
+            try Keychain.app.write(account, String(decoding: data, as: UTF8.self), label: "Krites – API keys")
         } catch {
             // La scrittura può aver cambiato la voce prima di fallire: la prossima richiesta la rilegge.
             lock.withLock { cache = nil }

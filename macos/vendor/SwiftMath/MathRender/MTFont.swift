@@ -28,7 +28,7 @@ public class MTFont {
     /// `MTFont(fontWithName:)` does not load the complete math font, it only has about half the glyphs of the full math font.
     /// In particular it does not have the math italic characters which breaks our variable rendering.
     /// So we first load a CGFont from the file and then convert it to a CTFont.
-    /// Conclave: returns nil (instead of crashing) when a font file is missing or unreadable.
+    /// Krites: returns nil (instead of crashing) when a font file is missing or unreadable.
     convenience init?(fontWithName name: String, size:CGFloat) {
         self.init()
         guard let directory = MTFont.fontDirectory,
@@ -42,7 +42,7 @@ public class MTFont {
         self.mathTable = MTFontMathTable(withFont: self, mathTable: plist)
     }
 
-    /// Conclave: folder holding the math font (in the app: Contents/Resources/MathFonts).
+    /// Krites: folder holding the math font (in the app: Contents/Resources/MathFonts).
     public static var fontDirectory: URL? = Bundle.main.resourceURL?.appendingPathComponent("MathFonts", isDirectory: true)
 
     /** Returns a copy of this font but with a different size. */
