@@ -554,6 +554,9 @@ struct SettingsPage<Content: View>: View {
             .font(Brand.Fonts.body)
             .foregroundStyle(Brand.text)
         }
+        // Pulsanti nativi in Liquid Glass a capsula, come "Nuova discussione" nella barra laterale.
+        .buttonStyle(.glass)
+        .buttonBorderShape(.capsule)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(title)
@@ -1004,6 +1007,7 @@ struct SettingsView: View {
                         do { try await model.save(); ui.keysError = nil; close() } catch { ui.keysError = error.localizedDescription }
                     }
                 }
+                .buttonStyle(.glassProminent)
                 .keyboardShortcut(.defaultAction)
                 .disabled(!model.dirty || model.saving)
             }

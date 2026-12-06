@@ -1528,7 +1528,7 @@ struct EngineStatusView: View {
                 HStack(spacing: 10) {
                     Button("Mostra registro del motore…") { model.onShowLog?() }
                     Button("Riprova") { model.onRetry?() }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.glassProminent)
                         .keyboardShortcut(.defaultAction)
                 }
                 .controlSize(.large)

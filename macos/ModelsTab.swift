@@ -490,6 +490,7 @@ struct ModelsTab: View {
                         ui.modelsSaving = false
                     }
                 }
+                .buttonStyle(.glassProminent)
                 .keyboardShortcut(.defaultAction)
                 .disabled(!model.dirty || ui.modelsSaving)
             }
@@ -741,7 +742,8 @@ struct ModelsTab: View {
                 }
             } else {
                 Button("Prova") { model.probe(item) }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(.glass)
+                    .buttonBorderShape(.capsule)
                     .controlSize(.small)
                     .fixedSize()
                     .help("Manda una richiesta minima per vedere se risponde con il tuo account")

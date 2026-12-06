@@ -67,7 +67,8 @@ struct DebateResult: View {
         } label: {
             Label(L("Verifica questi punti"), systemImage: "checklist")
         }
-        .buttonStyle(.bordered)
+        .buttonStyle(.glass)
+        .buttonBorderShape(.capsule)
         .help(L("Prepara la domanda di seguito nel campo in basso: la controlli e la invii tu."))
     }
 
