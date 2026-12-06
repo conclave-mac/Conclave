@@ -425,23 +425,22 @@ struct SidebarSearchRow: View {
 /// Pulsante principale in cima alla barra laterale.
 struct NewDiscussionButton: View {
     let action: () -> Void
-    @State private var hovering = false
     @Environment(\.sidebarRowSize) private var rowSize
 
     var body: some View {
         let m = SidebarMetrics(rowSize)
+        // Pulsante nativo in Liquid Glass (macOS 26): stato premuto, hover, fuoco da tastiera e
+        // "Aumenta contrasto" li gestisce il sistema; il blu del marchio resta come tinta.
         return Button(action: action) {
             Label(L("Nuova discussione"), systemImage: "square.and.pencil")
                 .font(.system(size: m.bodySize, weight: .medium))
-                .foregroundStyle(.white)
                 .lineLimit(1)
-                .frame(maxWidth: .infinity, minHeight: m.value(40))
-                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Brand.primaryFill))
-                .brightness(hovering ? 0.06 : 0)
-                .contentShape(Rectangle())
+                .frame(maxWidth: .infinity, minHeight: m.value(24))
         }
-        .buttonStyle(.plain)
-        .onHover { hovering = $0 }
+        .buttonStyle(.glassProminent)
+        .buttonBorderShape(.capsule)
+        .controlSize(.large)
+        .tint(Color(.sRGB, red: 0x25 / 255, green: 0x63 / 255, blue: 0xe0 / 255))
         .help(L("Inizia una nuova discussione (⌘N)"))
     }
 }
@@ -470,8 +469,8 @@ struct SearchPlaceholderButton: View {
             .foregroundStyle(Brand.text)
             .padding(.horizontal, 10)
             .frame(height: m.value(36))
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(hovering ? Brand.hover : Brand.chipFill))
-            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Brand.hairline, lineWidth: 1).allowsHitTesting(false))
+            .background(Capsule().fill(hovering ? Brand.hover : Brand.chipFill))
+            .overlay(Capsule().strokeBorder(Brand.hairline, lineWidth: 1).allowsHitTesting(false))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
