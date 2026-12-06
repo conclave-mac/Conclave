@@ -1,15 +1,17 @@
 <p align="center">
-  <img src="docs/screenshots/icon.png" alt="Conclave app icon" width="128" height="128">
+  <img src="docs/screenshots/icon.png" alt="Krites app icon" width="128" height="128">
 </p>
 
-<h1 align="center">Conclave</h1>
+<h1 align="center">Krites</h1>
 
 **An LLM council for your Mac.** Claude, Gemini, GPT-OSS, Qwen and other models debate your
 question in rounds — independent answers, anonymous cross-critique, revision, final position —
 and a judge writes the verdict. A native SwiftUI app, **free with free API keys** (Gemini, Groq,
 OpenRouter) or with your Claude subscription.
 
-**[⬇ Download the latest DMG](https://github.com/conclave-mac/Conclave/releases/latest)** · macOS 26+ · Apple Silicon and Intel
+**[⬇ Download the latest DMG](https://github.com/krites-mac/Krites/releases/latest)** · [Website](https://krites-mac.github.io) · macOS 26+ · Apple Silicon and Intel
+
+*Krites* (κριτής) is Greek for "judge". The app was called Conclave until version 0.5.16.
 
 Everything runs on your Mac: the app bundles a small local engine and talks only to the model
 providers you configure. No account, no server, no telemetry.
@@ -18,21 +20,21 @@ providers you configure. No account, no server, no telemetry.
 ![macOS 26+](https://img.shields.io/badge/macOS-26%2B-black)
 ![Apple Silicon and Intel](https://img.shields.io/badge/Apple%20Silicon%20%2B%20Intel-native-black)
 ![Status: beta](https://img.shields.io/badge/status-beta-orange)
-[![Release](https://github.com/conclave-mac/Conclave/actions/workflows/release.yml/badge.svg)](https://github.com/conclave-mac/Conclave/actions/workflows/release.yml)
+[![Release](https://github.com/krites-mac/Krites/actions/workflows/release.yml/badge.svg)](https://github.com/krites-mac/Krites/actions/workflows/release.yml)
 
 ![Composer](docs/screenshots/composer.png)
 ![A finished debate with the verdict](docs/screenshots/debate.png)
 
 > [!NOTE]
 > **Beta — work in progress.** Expect rough edges; feedback is welcome in
-> [Issues](https://github.com/conclave-mac/Conclave/issues).
+> [Issues](https://github.com/krites-mac/Krites/issues).
 
 ## Why a council?
 
-A single model answers confidently even when it is wrong. In Conclave the answers are anonymous
+A single model answers confidently even when it is wrong. In Krites the answers are anonymous
 (Answer A, B, C…), so models critique arguments rather than brands, a random member plays devil's
 advocate, and the judge weighs evidence instead of counting votes. Compared with web-based
-LLM-council projects, Conclave is a native Mac app with history, follow-up questions, automatic
+LLM-council projects, Krites is a native Mac app with history, follow-up questions, automatic
 fallbacks when a free model is slow or retired, and no server to run.
 
 ## Features
@@ -69,9 +71,9 @@ Node.js is bundled with the app; you do not need to install it.
 ## Installation
 
 1. Download the DMG for your Mac and `SHA256SUMS.txt` from
-   [Releases](https://github.com/conclave-mac/Conclave/releases):
-   - `Conclave-<version>-apple-silicon.dmg` for M1 and later;
-   - `Conclave-<version>-intel.dmg` for Intel Macs.
+   [Releases](https://github.com/krites-mac/Krites/releases):
+   - `Krites-<version>-apple-silicon.dmg` for M1 and later;
+   - `Krites-<version>-intel.dmg` for Intel Macs.
 
    Not sure? Apple menu ▸ **About This Mac**: a **Chip** line means Apple Silicon, a **Processor**
    line means Intel.
@@ -81,21 +83,21 @@ Node.js is bundled with the app; you do not need to install it.
    cd ~/Downloads && shasum -a 256 -c --ignore-missing SHA256SUMS.txt
    ```
 
-3. Open the DMG and drag **Conclave** to **Applications**.
-4. **First launch.** Conclave is signed with a self-signed project certificate and is **not
+3. Open the DMG and drag **Krites** to **Applications**.
+4. **First launch.** Krites is signed with a self-signed project certificate and is **not
    notarized** (there is no paid Apple Developer account behind it), so Gatekeeper blocks it the
    first time. Open the app once, then go to **System Settings ▸ Privacy & Security** and click
    **Open Anyway**. Alternatively, from Terminal:
 
    ```bash
-   xattr -dr com.apple.quarantine /Applications/Conclave.app
+   xattr -dr com.apple.quarantine /Applications/Krites.app
    ```
 
    Only do this for a build you downloaded from this repository's Releases page.
 
 ### Updates
 
-Conclave checks the GitHub Releases API at every launch (or on demand from the app menu) and
+Krites checks the GitHub Releases API at every launch (or on demand from the app menu) and
 tells you when a newer version exists. If you choose **Download Update**, it downloads the DMG for your
 Mac in the background (progress bar at the bottom of the sidebar), verifies it against `SHA256SUMS.txt`
 and the app's code signature, and then offers **Restart to Update**; nothing is installed until you
@@ -122,10 +124,10 @@ Open **Settings** (the app opens it automatically when no key is configured):
 - **Models** — pick the voices that take part, test them, and browse each provider's catalog.
 
 **Claude** is used through the `claude` command-line tool that you have already installed and
-signed in to. Conclave runs the unmodified CLI on your Mac with tools disabled (the only exception is the web
+signed in to. Krites runs the unmodified CLI on your Mac with tools disabled (the only exception is the web
 search step, which allows just `WebSearch` and `WebFetch` when you turn it on), an empty working
 directory and `ANTHROPIC_API_KEY` removed from its environment (so it uses your subscription, not
-API billing). Conclave never sees or stores your Claude credentials. Use of your subscription this
+API billing). Krites never sees or stores your Claude credentials. Use of your subscription this
 way is subject to [Anthropic's terms](https://code.claude.com/docs/en/legal-and-compliance) and
 to your plan's usage limits.
 
@@ -148,7 +150,7 @@ one participant is left, the rounds are skipped and the app says so.
 - **Your questions are sent to the providers you choose**, and only to them. Read their terms:
   some free tiers (for example Google AI Studio and some OpenRouter `:free` models) may use your
   prompts to improve their models.
-- **No telemetry.** The only network request Conclave makes on its own is the update check at launch
+- **No telemetry.** The only network request Krites makes on its own is the update check at launch
   to `api.github.com`, which you can disable.
 - **API keys** are stored in the macOS Keychain (generic passwords, service
   `io.github.peppolone.conclave`). The app passes them to the local engine through its standard
@@ -158,7 +160,7 @@ one participant is left, the rounds are skipped and the app says so.
   choose **Always Allow**.
 - **Local engine** listens only on `127.0.0.1` on a random port and rejects any request without a
   per-session token generated by the app at launch.
-- **Data** lives in `~/Library/Application Support/Conclave/` (folder mode `0700`, files `0600`):
+- **Data** lives in `~/Library/Application Support/Krites/` (folder mode `0700`, files `0600`):
   the SQLite database of debates (`data/council.db`), `selection.json` (chosen models),
   `health.json` (cached model checks) and `server.log`. Delete the folder to remove everything;
   remove the keys with Keychain Access.
@@ -171,12 +173,12 @@ Requirements: macOS 26, Xcode (the build uses `swiftc` and `actool` to compile t
 catalog), Node.js 24.
 
 ```bash
-git clone https://github.com/conclave-mac/Conclave.git
-cd conclave
+git clone https://github.com/krites-mac/Krites.git
+cd Krites
 npm ci
 npm run typecheck     # TypeScript type check, must report 0 errors
 npm run test:chaos    # engine stress suite with a mock provider (~2 minutes, no real keys)
-npm run app           # builds dist/Conclave.app
+npm run app           # builds dist/Krites.app
 npm run app:install   # builds and copies it to /Applications (quit the app first)
 ```
 
@@ -205,5 +207,5 @@ Two parts that talk only over local HTTP (JSON API + Server-Sent Events):
 ## License
 
 [MIT](LICENSE). Math formulas are typeset with [SwiftMath](https://github.com/mgriebling/SwiftMath)
-(MIT, vendored in `macos/vendor/SwiftMath`) and the Latin Modern Math font (GUST Font License). Conclave is an independent project, not affiliated with Anthropic, Google, OpenAI
+(MIT, vendored in `macos/vendor/SwiftMath`) and the Latin Modern Math font (GUST Font License). Krites is an independent project, not affiliated with Anthropic, Google, OpenAI
 or any other model provider.

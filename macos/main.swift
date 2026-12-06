@@ -1,4 +1,4 @@
-// Conclave — app nativa macOS.
+// Krites — app nativa macOS.
 // Avvia il motore Node incluso nel bundle e ne mostra l'interfaccia in una finestra nativa.
 
 import AppKit
@@ -19,10 +19,11 @@ enum Paths {
             return dir
         }
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        var dir = base.appendingPathComponent("Conclave", isDirectory: true)
-        // Se il passaggio dal vecchio nome non è riuscito a spostarla, si resta sulla cartella vecchia.
-        let legacy = base.appendingPathComponent("AI Council", isDirectory: true)
-        if !FileManager.default.fileExists(atPath: dir.path), FileManager.default.fileExists(atPath: legacy.path) { dir = legacy }
+        var dir = base.appendingPathComponent("Krites", isDirectory: true)
+        // Se il passaggio dai vecchi nomi non è riuscito a spostarla, si resta sulla cartella vecchia.
+        if !FileManager.default.fileExists(atPath: dir.path),
+           let legacy = LegacyMigration.oldFolders.map({ base.appendingPathComponent($0, isDirectory: true) })
+               .first(where: { FileManager.default.fileExists(atPath: $0.path) }) { dir = legacy }
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         return dir
     }()
@@ -201,10 +202,13 @@ enum MainRunLoop {
 
 // MARK: - Passaggio dal vecchio nome
 
-/// Una sola volta, prima di tutto: l'app si chiamava "AI Council" (bundle id `local.peppe.aicouncil`).
-/// Porta le preferenze dal vecchio dominio e sposta la cartella dati con chiavi e cronologia.
+/// Una sola volta, prima di tutto: l'app si chiamava "AI Council" (bundle id `local.peppe.aicouncil`),
+/// poi "Conclave" (stesso bundle id di oggi, `io.github.peppolone.conclave`, rimasto per non perdere
+/// preferenze e chiavi). Porta le preferenze dal vecchio dominio e sposta la cartella dati.
 enum LegacyMigration {
     private static let doneKey = "migratedFromAICouncil"
+    /// Cartelle dati dei nomi precedenti, dalla più recente.
+    static let oldFolders = ["Conclave", "AI Council"]
 
     static func run() {
         let d = UserDefaults.standard
@@ -220,11 +224,18 @@ enum LegacyMigration {
         guard (ProcessInfo.processInfo.environment["COUNCIL_DATA"] ?? "").isEmpty else { return }
         let fm = FileManager.default
         let base = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        let old = base.appendingPathComponent("AI Council", isDirectory: true)
-        let new = base.appendingPathComponent("Conclave", isDirectory: true)
+        let new = base.appendingPathComponent("Krites", isDirectory: true)
+        guard !fm.fileExists(atPath: new.path),
+              let old = oldFolders.map({ base.appendingPathComponent($0, isDirectory: true) })
+                  .first(where: { fm.fileExists(atPath: $0.path) }) else { return }
         // Mai sotto i piedi della vecchia app ancora aperta: il suo motore scrive in quella cartella.
-        guard NSRunningApplication.runningApplications(withBundleIdentifier: "local.peppe.aicouncil").isEmpty else { return }
-        if fm.fileExists(atPath: old.path), !fm.fileExists(atPath: new.path) { try? fm.moveItem(at: old, to: new) }
+        // "Conclave.app" ha lo stesso bundle id di questa: conta ogni altra istanza.
+        let me = ProcessInfo.processInfo.processIdentifier
+        let others = NSRunningApplication.runningApplications(withBundleIdentifier: "local.peppe.aicouncil")
+            + NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "")
+                .filter { $0.processIdentifier != me }
+        guard others.isEmpty else { return }
+        try? fm.moveItem(at: old, to: new)
     }
 }
 
@@ -503,7 +514,7 @@ final class ServerController {
         }
         p.terminate()
         guard exited.wait(timeout: .now() + stopGrace) == .timedOut else { return }
-        NSLog("Conclave: il motore non si è chiuso entro %.0f s, lo si termina con SIGKILL", stopGrace)
+        NSLog("Krites: il motore non si è chiuso entro %.0f s, lo si termina con SIGKILL", stopGrace)
         // Prima i figli (processi `claude -p`): senza lo `shutdown` del motore continuerebbero a consumare l'abbonamento.
         let children = Process()
         children.executableURL = URL(fileURLWithPath: "/usr/bin/pkill")
@@ -783,8 +794,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NSS
         guard statusItem == nil else { return }
         let s = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         s.button?.image = Self.menuBarImage
-        s.button?.setAccessibilityLabel("Conclave")
-        s.button?.toolTip = "Conclave"
+        s.button?.setAccessibilityLabel("Krites")
+        s.button?.toolTip = "Krites"
         let menu = NSMenu()
         menu.delegate = self
         s.menu = menu
@@ -819,7 +830,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NSS
         guard menu === statusItem?.menu else { return }
         menu.removeAllItems()
         menu.addItem(item(L("Nuova discussione"), #selector(newDebateFromMenuBar(_:)), ""))
-        menu.addItem(item(L("Mostra Conclave"), #selector(showMainWindow(_:)), ""))
+        menu.addItem(item(L("Mostra Krites"), #selector(showMainWindow(_:)), ""))
         // Con una ricerca attiva la lista della barra laterale è filtrata: niente recenti parziali.
         let recent = sidebar.query.trimmingCharacters(in: .whitespaces).isEmpty ? sidebar.items.prefix(5) : []
         if !recent.isEmpty {
@@ -835,7 +846,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NSS
         }
         menu.addItem(.separator())
         menu.addItem(item(L("Impostazioni…"), #selector(openSettings(_:)), ""))
-        menu.addItem(item(L("Esci da Conclave"), #selector(quit(_:)), ""))
+        menu.addItem(item(L("Esci da Krites"), #selector(quit(_:)), ""))
     }
 
     @objc func showMainWindow(_ sender: Any?) {
@@ -905,7 +916,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NSS
         // L'errore sta nella pagina, con le azioni per uscirne (Riprova, registro): niente foglio sopra.
         engineStatus.state = .failed(message)
         NSAccessibility.post(element: window as Any, notification: .announcementRequested,
-                             userInfo: [.announcement: L("Conclave non riesce a funzionare"),
+                             userInfo: [.announcement: L("Krites non riesce a funzionare"),
                                         .priority: NSAccessibilityPriorityLevel.high.rawValue])
     }
 
@@ -915,7 +926,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NSS
         let main = NSMenu()
 
         let app = NSMenu()
-        app.addItem(withTitle: L("Informazioni su Conclave"), action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        app.addItem(withTitle: L("Informazioni su Krites"), action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
         app.addItem(item(L("Controlla aggiornamenti…"), #selector(checkForUpdates(_:)), ""))
         app.addItem(.separator())
         app.addItem(item(L("Impostazioni…"), #selector(openSettings(_:)), ","))
@@ -923,12 +934,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NSS
         app.addItem(item(L("Riavvia motore"), #selector(restartServer(_:)), "r", [.command, .shift]))
         app.addItem(.separator())
         // Niente menu Servizi (scelta dell'utente).
-        app.addItem(withTitle: L("Nascondi Conclave"), action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        app.addItem(withTitle: L("Nascondi Krites"), action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
         app.addItem(withTitle: L("Nascondi altre"), action: #selector(NSApplication.hideOtherApplications(_:)), keyEquivalent: "h")
             .keyEquivalentModifierMask = [.command, .option]
         app.addItem(withTitle: L("Mostra tutte"), action: #selector(NSApplication.unhideAllApplications(_:)), keyEquivalent: "")
         app.addItem(.separator())
-        app.addItem(item(L("Esci da Conclave"), #selector(quit(_:)), "q"))
+        app.addItem(item(L("Esci da Krites"), #selector(quit(_:)), "q"))
 
         // Nomi e posizioni delle voci come in Note e Mail (letti dai loro MainMenu.nib).
         let file = NSMenu(title: L("File"))
@@ -996,13 +1007,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NSS
         NSApp.windowsMenu = win
 
         let help = NSMenu(title: L("Aiuto"))
-        help.addItem(item(L("Aiuto di Conclave"), #selector(showHelp(_:)), "?"))
+        help.addItem(item(L("Aiuto di Krites"), #selector(showHelp(_:)), "?"))
         help.addItem(item(L("Guida al primo avvio…"), #selector(showOnboarding(_:)), ""))
         help.addItem(.separator())
         help.addItem(item(L("Mostra registro del motore"), #selector(openLog(_:)), ""))
         NSApp.helpMenu = help
 
-        for (title, menu) in [("Conclave", app), (L("File"), file), (L("Modifica"), edit), (L("Vista"), view),
+        for (title, menu) in [("Krites", app), (L("File"), file), (L("Modifica"), edit), (L("Vista"), view),
                               (L("Discussione"), debate), (L("Finestra"), win), (L("Aiuto"), help)] {
             let top = NSMenuItem(title: title, action: nil, keyEquivalent: "")
             top.submenu = menu
@@ -1383,7 +1394,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NSS
         if let w = helpWindow { w.makeKeyAndOrderFront(nil); return }
         let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 480, height: 420),
                          styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
-        w.title = L("Aiuto di Conclave")
+        w.title = L("Aiuto di Krites")
         w.isReleasedWhenClosed = false
         w.contentView = NSHostingView(rootView: HelpView())
         w.minSize = NSSize(width: 380, height: 300)
@@ -1442,7 +1453,7 @@ struct HelpView: View {
         (L("Avviare una discussione"), L("Scrivi la domanda, scegli almeno due partecipanti, i round e il giudice, poi premi ↩ o Avvia.")),
         (L("Chiavi API"), L("Claude funziona se hai Claude Code con un abbonamento Claude. Per gli altri modelli aggiungi una chiave gratuita di Gemini, Groq o OpenRouter in Impostazioni (⌘,).")),
         (L("Cronologia"), L("Le discussioni restano nella barra laterale. Cerca con ⌘F, elimina con ⌫ o con il clic destro.")),
-        (L("Se qualcosa non va"), L("Usa Conclave ▸ Riavvia motore (⇧⌘R) oppure Aiuto ▸ Mostra registro del motore.")),
+        (L("Se qualcosa non va"), L("Usa Krites ▸ Riavvia motore (⇧⌘R) oppure Aiuto ▸ Mostra registro del motore.")),
     ]
 
     var body: some View {
@@ -1496,7 +1507,7 @@ struct EngineStatusView: View {
                     .font(.system(size: 28))
                     .foregroundStyle(Brand.warning)
                     .accessibilityHidden(true)
-                Text("Conclave non riesce a funzionare")
+                Text("Krites non riesce a funzionare")
                     .font(Brand.Fonts.pageTitle)
                     .foregroundStyle(Brand.text)
                     .accessibilityAddTraits(.isHeader)

@@ -15,7 +15,7 @@ const dmgPath = process.argv[3] && process.argv[3] !== "-" ? process.argv[3] : n
 const version = process.argv[4] ?? "99.0.0";
 const rate = Number(process.argv[5] ?? 1024) * 1024; // byte al secondo
 const dmg = dmgPath ? readFileSync(dmgPath) : randomBytes(60 * 1024 * 1024);
-const name = `Conclave-${version}-${arch() === "arm64" ? "apple-silicon" : "intel"}.dmg`;
+const name = `Krites-${version}-${arch() === "arm64" ? "apple-silicon" : "intel"}.dmg`;
 const sums = `${createHash("sha256").update(dmg).digest("hex")}  ${name}\n`;
 const base = `http://127.0.0.1:${port}`;
 

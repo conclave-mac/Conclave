@@ -22,8 +22,8 @@
 "1 risposta" = "1 answer";
 "1 voce nel consiglio" = "1 voice in the council";
 "A pagamento" = "Paid";
-"Conclave non riesce a funzionare" = "Conclave can’t run";
-"Conclave si apre da solo quando accedi al Mac." = "Conclave opens automatically when you log in to your Mac.";
+"Krites non riesce a funzionare" = "Krites can’t run";
+"Krites si apre da solo quando accedi al Mac." = "Krites opens automatically when you log in to your Mac.";
 "Abbonamento Claude" = "Claude Subscription";
 "Abbonamento Claude (Claude Code)" = "Claude subscription (Claude Code)";
 "Aggiorna stato" = "Refresh Status";
@@ -38,7 +38,7 @@
 "Aggiungi modelli…" = "Add Models…";
 "Aggiungi una voce" = "Add a voice";
 "Aiuto" = "Help";
-"Aiuto di Conclave" = "Conclave Help";
+"Aiuto di Krites" = "Krites Help";
 "All'apertura l'app prova ogni voce; se un modello non risponde o è stato ritirato, passa a un'altra variante della stessa famiglia." = "At launch the app tests every voice; if a model doesn’t respond or has been retired, it switches to another variant of the same family.";
 "Altri modelli" = "Other Models";
 "Altri provider" = "Other providers";
@@ -133,7 +133,7 @@
 "Eliminare la discussione?" = "Delete the discussion?";
 "Errore" = "Error";
 "Esci" = "Quit";
-"Esci da Conclave" = "Quit Conclave";
+"Esci da Krites" = "Quit Krites";
 "Espandi la fase" = "Expand the phase";
 "Espandi tutti" = "Expand All";
 "Espandi tutti i round (⌥⌘→)" = "Expand all rounds (⌥⌘→)";
@@ -168,7 +168,7 @@
 "I modelli rispondono in parallelo, poi %@ emette il verdetto." = "The models answer in parallel, then %@ delivers the verdict.";
 "I modelli rispondono, si criticano a vicenda per %d round, poi %@ emette il verdetto." = "The models answer, critique each other for %d rounds, then %@ delivers the verdict.";
 "I modelli “Gratis” non costano nulla: con “Mostra solo modelli gratuiti” attivo vedi solo quelli. “Consigliato” è una stima basata su versione, data e dimensione del modello; usa “Prova” per sapere se un modello risponde davvero con il tuo account." = "“Free” models cost nothing: with “Show only free models” on, you see only those. “Recommended” is an estimate based on the model’s version, date and size; use “Test” to find out whether a model really responds with your account.";
-"Icona di Conclave in alto a destra: nuova discussione, discussioni recenti e finestra principale. Chiudendo la finestra l'app resta attiva." = "Conclave icon at the top right: new discussion, recent discussions and main window. Closing the window keeps the app running.";
+"Icona di Krites in alto a destra: nuova discussione, discussioni recenti e finestra principale. Chiudendo la finestra l'app resta attiva." = "Krites icon at the top right: new discussion, recent discussions and main window. Closing the window keeps the app running.";
 "Il dibattito continua senza questo modello." = "The debate continues without this model.";
 "Il giudice legge le posizioni finali e scrive il verdetto." = "The judge reads the final positions and writes the verdict.";
 "Il giudice sta scrivendo il verdetto…" = "The judge is writing the verdict…";
@@ -185,7 +185,7 @@
 "In corso" = "In progress";
 "In corso — %@" = "In Progress — %@";
 "In uso: %@" = "In use: %@";
-"In “API Keys” clicca “Create API Key” e dagli un nome, per esempio “Conclave”." = "In “API Keys” click “Create API Key” and give it a name, for example “Conclave”.";
+"In “API Keys” clicca “Create API Key” e dagli un nome, per esempio “Krites”." = "In “API Keys” click “Create API Key” and give it a name, for example “Krites”.";
 "In “API Keys” clicca “Create new key”, copia la chiave e incollala qui sopra." = "In “API Keys” click “Create new key”, copy the key and paste it above.";
 "In “API Keys” crea una nuova chiave e copiala (inizia con “csk-”)." = "In “API Keys” create a new key and copy it (it starts with “csk-”).";
 "In “API keys” clicca “Create new secret key”." = "In “API keys” click “Create new secret key”.";
@@ -194,7 +194,7 @@
 "Incolla la chiave" = "Paste the key";
 "Incollala qui sopra, poi scegli i modelli nel pannello “Modelli”." = "Paste it above, then choose the models in the “Models” pane.";
 "Informazioni" = "About";
-"Informazioni su Conclave" = "About Conclave";
+"Informazioni su Krites" = "About Krites";
 "Inizia una nuova discussione (⌘N)" = "Start a new discussion (⌘N)";
 "Interrompi" = "Stop";
 "Interrompi (⌘.). Le risposte già arrivate restano salvate." = "Stop (⌘.). Answers already received stay saved.";
@@ -203,8 +203,8 @@
 "Interrotto: il motore è stato riavviato" = "Stopped: the engine was restarted";
 "L'app usa solo i modelli gratuiti, quelli con “:free” nel nome. Senza credito le richieste al giorno sono poche e alcuni modelli sono lenti." = "The app only uses free models, the ones with “:free” in their name. Without credit there are few requests per day and some models are slow.";
 "La chiave funziona." = "The key works.";
-"La nuova lingua si applica al riavvio di Conclave." = "The new language takes effect when Conclave restarts.";
-"Le chiavi restano solo su questo Mac, nel Portachiavi di macOS (voce “Conclave – API keys” in Accesso Portachiavi)." = "Keys stay only on this Mac, in the macOS Keychain (item “Conclave – API keys” in Keychain Access).";
+"La nuova lingua si applica al riavvio di Krites." = "The new language takes effect when Krites restarts.";
+"Le chiavi restano solo su questo Mac, nel Portachiavi di macOS (voce “Krites – API keys” in Accesso Portachiavi)." = "Keys stay only on this Mac, in the macOS Keychain (item “Krites – API keys” in Keychain Access).";
 "Portachiavi, voce %@: %@" = "Keychain, item %@: %@";
 "Le discussioni avviate compaiono qui." = "Discussions you start appear here.";
 "Le discussioni restano nella barra laterale. Cerca con ⌘F, elimina con ⌫ o con il clic destro." = "Discussions stay in the sidebar. Search with ⌘F, delete with ⌫ or by right-clicking.";
@@ -221,7 +221,7 @@
 "Modello" = "Model";
 "Modifica" = "Edit";
 "Mostra" = "Show";
-"Mostra Conclave" = "Show Conclave";
+"Mostra Krites" = "Show Krites";
 "Mostra altri provider" = "Show other providers";
 "Mostra barra laterale" = "Show Sidebar";
 "Mostra i %d modelli" = "Show the %d models";
@@ -235,7 +235,7 @@
 "Motore non attivo" = "Engine Not Running";
 "Motore non pronto" = "Engine Not Ready";
 "Nascondi" = "Hide";
-"Nascondi Conclave" = "Hide Conclave";
+"Nascondi Krites" = "Hide Krites";
 "Nascondi altre" = "Hide Others";
 "Nascondi barra laterale" = "Hide Sidebar";
 "Nascondi la chiave" = "Hide the key";
@@ -287,7 +287,7 @@
 "Prova in corso" = "Testing";
 "Prova la chiave con una richiesta vera ai modelli del consiglio" = "Test the key with a real request to the council models";
 "Provider" = "Provider";
-"Puoi usare Conclave gratis" = "You can use Conclave for free";
+"Puoi usare Krites gratis" = "You can use Krites for free";
 "Quota esaurita" = "Quota exhausted";
 "Quote gratuite basse: Gemini Flash circa 20 richieste al giorno (un dibattito ne usa 4), Flash Lite circa 500, Gemma circa 14.000. Finita una quota l'app passa da sola al modello successivo. Nel piano gratuito Google può usare i dati per migliorare i suoi modelli: non inserire informazioni riservate." = "Low free quotas: Gemini Flash about 20 requests a day (a debate uses 4), Flash Lite about 500, Gemma about 14,000. When a quota runs out, the app switches to the next model on its own. On the free plan Google may use your data to improve its models: don’t enter confidential information.";
 "Recenti" = "Recent";
@@ -341,7 +341,7 @@
 "Togli %@ dal consiglio" = "Remove %@ from the council";
 "Trova" = "Find";
 "Un'alternativa a Groq per gli stessi modelli open." = "An alternative to Groq for the same open models.";
-"Usa Conclave ▸ Riavvia motore (⇧⌘R) oppure Aiuto ▸ Mostra registro del motore." = "Use Conclave ▸ Restart Engine (⇧⌘R) or Help ▸ Show Engine Log.";
+"Usa Krites ▸ Riavvia motore (⇧⌘R) oppure Aiuto ▸ Mostra registro del motore." = "Use Krites ▸ Restart Engine (⇧⌘R) or Help ▸ Show Engine Log.";
 "Utile come voce europea in più nel consiglio." = "Useful as an extra European voice in the council.";
 "Vai a: %@" = "Go to: %@";
 "Vai in fondo" = "Scroll to Bottom";
@@ -396,11 +396,11 @@
 "Dimensioni reali" = "Actual Size";
 "Aggiornamenti" = "Updates";
 "Controlla gli aggiornamenti" = "Check for updates";
-"A ogni avvio Conclave chiede a GitHub se c'è una versione nuova e ti avvisa. Non installa nulla senza il tuo consenso e non invia dati." = "Every time it starts, Conclave asks GitHub whether a new version exists and lets you know. It never installs anything without your consent and sends no data.";
+"A ogni avvio Krites chiede a GitHub se c'è una versione nuova e ti avvisa. Non installa nulla senza il tuo consenso e non invia dati." = "Every time it starts, Krites asks GitHub whether a new version exists and lets you know. It never installs anything without your consent and sends no data.";
 "Impossibile controllare gli aggiornamenti" = "Unable to check for updates";
-"Conclave è aggiornato" = "Conclave is up to date";
+"Krites è aggiornato" = "Krites is up to date";
 "La versione %@ è la più recente." = "Version %@ is the latest.";
-"È disponibile Conclave %@" = "Conclave %@ is available";
+"È disponibile Krites %@" = "Krites %@ is available";
 "Hai la versione %@." = "You have version %@.";
 "Scarica" = "Download";
 "Più tardi" = "Later";
@@ -539,24 +539,24 @@
 "Apri su GitHub…" = "Open on GitHub…";
 "Mostra registro del motore…" = "Show Engine Log…";
 "Installa e riavvia" = "Install and Relaunch";
-"Conclave %@ non è stato installato" = "Conclave %@ was not installed";
+"Krites %@ non è stato installato" = "Krites %@ was not installed";
 "Non è stato possibile sostituire l'app. Puoi scaricare la versione nuova dalla pagina del download." = "The app could not be replaced. You can download the new version from the download page.";
 "La release non contiene i file per questo Mac." = "The release does not include the files for this Mac.";
 "Download non riuscito (HTTP %d)." = "Download failed (HTTP %d).";
 "Il file scaricato non corrisponde a quello pubblicato." = "The downloaded file does not match the published one.";
-"La firma della versione scaricata non è quella di Conclave." = "The downloaded version is not signed by Conclave.";
+"La firma della versione scaricata non è quella di Krites." = "The downloaded version is not signed by Krites.";
 "La versione scaricata non è quella attesa." = "The downloaded version is not the expected one.";
-"Scarico Conclave %@" = "Downloading Conclave %@";
+"Scarico Krites %@" = "Downloading Krites %@";
 "Dibattito: %@" = "Debate: %@";
 "↻ = ha cambiato posizione durante il dibattito" = "↻ = changed position during the debate";
 "Aggiornamento" = "Update";
 "Mostra lo stato dell'aggiornamento" = "Show Update Status";
-"Conclave %@ è pronto" = "Conclave %@ is ready";
+"Krites %@ è pronto" = "Krites %@ is ready";
 "Riavvia per aggiornare" = "Restart to Update";
 "Annulla il download" = "Cancel Download";
-"Conclave %@ si installerà al termine della discussione." = "Conclave %@ will install when the discussion ends.";
+"Krites %@ si installerà al termine della discussione." = "Krites %@ will install when the discussion ends.";
 "Scarica l'aggiornamento" = "Download Update";
-"Per installare l'aggiornamento Conclave si chiude e si riapre, interrompendo la discussione in corso." = "To install the update Conclave quits and reopens, interrupting the discussion in progress.";
+"Per installare l'aggiornamento Krites si chiude e si riapre, interrompendo la discussione in corso." = "To install the update Krites quits and reopens, interrupting the discussion in progress.";
 "Installa al termine" = "Install When Finished";
 "Installa ora" = "Install Now";
 "Impossibile installare l'aggiornamento" = "Unable to install the update";
@@ -565,7 +565,7 @@
 "Aggiornamento pronto" = "Update ready";
 "Si installerà al termine della discussione in corso." = "It will be installed when the discussion in progress finishes.";
 "Aggiornamento rimandato" = "Update postponed";
-"Conclave %@ si installerà quando chiudi l'app." = "Conclave %@ will be installed when you quit the app.";
+"Krites %@ si installerà quando chiudi l'app." = "Krites %@ will be installed when you quit the app.";
 
 "Ruolo nel round di critica" = "Role in the critique round";
 "Nessun ruolo" = "No role";
@@ -641,10 +641,10 @@
 "Titolo della discussione" = "Discussion title";
 
 /* Primo avvio guidato */
-"Benvenuto in Conclave" = "Welcome to Conclave";
+"Benvenuto in Krites" = "Welcome to Krites";
 "Passo %d di %d" = "Step %d of %d";
 "Claude, con il tuo abbonamento" = "Claude, with your subscription";
-"Conclave mette a confronto più modelli AI sulla stessa domanda; alla fine un giudice scrive il verdetto. Claude partecipa tramite Claude Code e il tuo abbonamento Claude, senza chiavi." = "Conclave puts several AI models side by side on the same question; at the end a judge writes the verdict. Claude takes part through Claude Code and your Claude subscription, with no keys.";
+"Krites mette a confronto più modelli AI sulla stessa domanda; alla fine un giudice scrive il verdetto. Claude partecipa tramite Claude Code e il tuo abbonamento Claude, senza chiavi." = "Krites puts several AI models side by side on the same question; at the end a judge writes the verdict. Claude takes part through Claude Code and your Claude subscription, with no keys.";
 "Cerco Claude Code…" = "Looking for Claude Code…";
 "Claude trovato ✓" = "Claude found ✓";
 "Claude Code è installato e collegato: Claude può partecipare e fare da giudice." = "Claude Code is installed and signed in: Claude can take part and act as the judge.";
@@ -675,7 +675,7 @@
 "Guida al primo avvio…" = "Getting Started Guide…";
 "Elimina %d discussioni" = "Delete %d Discussions";
 "Eliminare %d discussioni?" = "Delete %d discussions?";
-"Conclave %@ è disponibile" = "Conclave %@ is available";
+"Krites %@ è disponibile" = "Krites %@ is available";
 "Non ora" = "Not Now";
 "Aggiorna a %@" = "Update to %@";
 "Si installa al termine" = "Installs when finished";

@@ -429,9 +429,9 @@ async function attempt(p: Provider, model: string, key: string, req: ChatRequest
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${key}`,
-          // Intestazioni facoltative richieste da OpenRouter per identificare l'app.
-          "HTTP-Referer": "http://localhost",
-          "X-Title": "Conclave",
+          // Intestazioni facoltative di OpenRouter per identificare l'app (e mostrarla nelle sue classifiche).
+          "HTTP-Referer": "https://krites-mac.github.io",
+          "X-Title": "Krites",
         },
         body: JSON.stringify({
           model,

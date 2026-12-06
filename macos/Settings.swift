@@ -38,7 +38,7 @@ let providerGuides: [ProviderGuide] = [
         url: URL(string: "https://console.groq.com/keys")!,
         steps: [
             L("Apri la console Groq e registrati (va bene anche l'account Google)."),
-            L("In “API Keys” clicca “Create API Key” e dagli un nome, per esempio “Conclave”."),
+            L("In “API Keys” clicca “Create API Key” e dagli un nome, per esempio “Krites”."),
             L("Copia subito la chiave (inizia con “gsk_”, Groq la mostra una sola volta) e incollala qui sopra."),
         ],
         note: L("Ha limiti al minuto: con molti modelli insieme l'app aspetta e riprova da sola.")),
@@ -171,7 +171,16 @@ enum KeyStore {
 
     /// nil se la voce non esiste ancora.
     private static func stored() throws -> [String: String]? {
-        if let text = try Keychain.conclave.read(account) { return try decode(text, account) }
+        if let text = try Keychain.conclave.read(account) {
+            let keys = try decode(text, account)
+            // Una volta: la voce scritta col nome precedente prende l'etichetta "Krites – API keys"
+            // (quella citata in Impostazioni). Se non riesce, si riprova al prossimo avvio.
+            let relabeled = "keychainLabelKrites"
+            if !UserDefaults.standard.bool(forKey: relabeled), (try? store(keys)) != nil {
+                UserDefaults.standard.set(true, forKey: relabeled)
+            }
+            return keys
+        }
         guard let text = try Keychain.conclave.legacyRead(legacyAccount) else { return nil }
         let keys = try decode(text, legacyAccount)
         try store(keys)
@@ -185,7 +194,7 @@ enum KeyStore {
         let kept = keys.filter { !$0.value.isEmpty }
         let data = try JSONSerialization.data(withJSONObject: kept, options: [.sortedKeys])
         do {
-            try Keychain.conclave.write(account, String(decoding: data, as: UTF8.self), label: "Conclave – API keys")
+            try Keychain.conclave.write(account, String(decoding: data, as: UTF8.self), label: "Krites – API keys")
         } catch {
             // La scrittura può aver cambiato la voce prima di fallire: la prossima richiesta la rilegge.
             lock.withLock { cache = nil }
@@ -220,7 +229,7 @@ enum KeyStore {
         guard usesKeychain else { return env }
         let keys: [String: String]
         do { keys = try cachedStored() }
-        catch { NSLog("Conclave: %@", error.localizedDescription); keys = [:] }
+        catch { NSLog("Krites: %@", error.localizedDescription); keys = [:] }
         var out: [String: String] = [:]
         for name in names { out[name] = keys[name] ?? env[name] }
         return out
@@ -242,7 +251,7 @@ enum KeyStore {
     static func engineKeys() -> [String: String] {
         guard usesKeychain else { return [:] }
         do { return try cachedStored() }
-        catch { NSLog("Conclave: chiavi non lette dal Portachiavi: %@", error.localizedDescription); return [:] }
+        catch { NSLog("Krites: chiavi non lette dal Portachiavi: %@", error.localizedDescription); return [:] }
     }
 
     /// Una sola volta (e di nuovo se qualcuno rimette chiavi nel `.env`): sposta le variabili
@@ -258,7 +267,7 @@ enum KeyStore {
             try store(keys)
             try EnvFile.remove(where: isSecret)
         } catch {
-            NSLog("Conclave: chiavi non spostate nel Portachiavi, il file .env resta invariato: %@", error.localizedDescription)
+            NSLog("Krites: chiavi non spostate nel Portachiavi, il file .env resta invariato: %@", error.localizedDescription)
         }
     }
 }
@@ -690,7 +699,7 @@ struct GeneralPage: View {
     private var loginDetail: String {
         if let loginError = ui.loginError { return loginError }
         if LoginItem.needsApproval { return L("Da approvare in Impostazioni di Sistema ▸ Generali ▸ Elementi di login.") }
-        return L("Conclave si apre da solo quando accedi al Mac.")
+        return L("Krites si apre da solo quando accedi al Mac.")
     }
 
     var body: some View {
@@ -718,7 +727,7 @@ struct GeneralPage: View {
                     .fixedSize()
                 }
                 if language != AppLanguage.launched {
-                    SettingsRow(L("La nuova lingua si applica al riavvio di Conclave.")) {
+                    SettingsRow(L("La nuova lingua si applica al riavvio di Krites.")) {
                         Button(L("Riavvia ora")) { AppLanguage.relaunch() }
                     }
                 }
@@ -730,7 +739,7 @@ struct GeneralPage: View {
                         .labelsHidden()
                 }
                 SettingsRow(L("Mostra nella barra dei menu"),
-                            detail: L("Icona di Conclave in alto a destra: nuova discussione, discussioni recenti e finestra principale. Chiudendo la finestra l'app resta attiva.")) {
+                            detail: L("Icona di Krites in alto a destra: nuova discussione, discussioni recenti e finestra principale. Chiudendo la finestra l'app resta attiva.")) {
                     Toggle(L("Mostra nella barra dei menu"), isOn: $menuBar)
                         .toggleStyle(.switch)
                         .labelsHidden()
@@ -738,7 +747,7 @@ struct GeneralPage: View {
             }
             SettingsSection(L("Aggiornamenti")) {
                 SettingsRow(L("Controlla gli aggiornamenti"),
-                            detail: L("A ogni avvio Conclave chiede a GitHub se c'è una versione nuova e ti avvisa. Non installa nulla senza il tuo consenso e non invia dati.")) {
+                            detail: L("A ogni avvio Krites chiede a GitHub se c'è una versione nuova e ti avvisa. Non installa nulla senza il tuo consenso e non invia dati.")) {
                     Toggle(L("Controlla gli aggiornamenti"), isOn: $updates)
                         .toggleStyle(.switch)
                         .labelsHidden()
@@ -980,7 +989,7 @@ struct SettingsView: View {
                 }
 
                 Label {
-                    Text("Le chiavi restano solo su questo Mac, nel Portachiavi di macOS (voce “Conclave – API keys” in Accesso Portachiavi).")
+                    Text("Le chiavi restano solo su questo Mac, nel Portachiavi di macOS (voce “Krites – API keys” in Accesso Portachiavi).")
                         .fixedSize(horizontal: false, vertical: true)
                 } icon: {
                     Image(systemName: "lock")
@@ -1017,7 +1026,7 @@ struct SettingsView: View {
 
 // MARK: - Pagina Informazioni
 
-let projectURL = URL(string: "https://github.com/conclave-mac/Conclave")!
+let projectURL = URL(string: "https://github.com/krites-mac/Krites")!
 
 struct AboutPage: View {
     private var version: String {
@@ -1032,7 +1041,7 @@ struct AboutPage: View {
             HStack(spacing: 16) {
                 CouncilLogo(size: 64)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Conclave").font(Brand.Fonts.section)
+                    Text("Krites").font(Brand.Fonts.section)
                     Text(String(format: L("Versione %@"), version)).foregroundStyle(Brand.secondaryText).textSelection(.enabled)
                 }
             }
@@ -1089,7 +1098,7 @@ enum SettingsTab: Int, CaseIterable, Identifiable {
 private let settingsGroups: [(title: String, tabs: [SettingsTab])] = [
     (L("Preferenze"), [.general]),
     (L("Consiglio"), [.keys, .models]),
-    ("Conclave", [.about]),
+    ("Krites", [.about]),
 ]
 
 /// Pagina scelta; ricorda l'ultima aperta.

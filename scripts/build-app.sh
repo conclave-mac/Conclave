@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Compila l'app nativa "Conclave.app" in dist/.
+# Compila l'app nativa "Krites.app" in dist/.
 # Uso: npm run app            (solo build)
 #      npm run app:install    (build + copia in /Applications)
 # Variabili per le versioni distribuite (vedi .github/workflows/release.yml):
@@ -7,14 +7,14 @@
 #                       (predefinita: quella di questo Mac)
 #   VERSION=1.2.3       versione dell'app (predefinita: quella di package.json)
 #   NODE_BIN=<file>      binario di Node da includere, con le stesse architetture (scripts/fetch-node.sh)
-#   OUT_DIR=<cartella>   dove creare Conclave.app (predefinita: dist/)
+#   OUT_DIR=<cartella>   dove creare Krites.app (predefinita: dist/)
 #   SIGNING_P12=<file>   certificato di firma del progetto (predefinito ~/.config/conclave/signing.p12)
 #   SIGNING_P12_PASSWORD password del .p12 (predefinita: ~/.config/conclave/signing.pass)
 #                       Senza certificato la firma è ad-hoc (in CI è un errore, salvo ALLOW_ADHOC=1).
 set -euo pipefail
 
 ROOT="${0:A:h:h}"
-APP="${OUT_DIR:-$ROOT/dist}/Conclave.app"
+APP="${OUT_DIR:-$ROOT/dist}/Krites.app"
 ARCHS=(${=ARCHS:-$(uname -m)})
 VERSION="${VERSION:-$(node -p 'require(process.argv[1]).version' "$ROOT/package.json")}"
 BUILD="${BUILD_NUMBER:-1}"
@@ -38,10 +38,10 @@ for a in "${ARCHS[@]}"; do
   xcrun swiftc -O -j"$JOBS" -target "$a-apple-macos26.0" -module-name SwiftMath -parse-as-library -emit-library -static \
     -emit-module -emit-module-path "$TMP/$a/SwiftMath.swiftmodule" "${MATH_SOURCES[@]}" -o "$TMP/$a/libSwiftMath.a"
   xcrun swiftc -O -j"$JOBS" -target "$a-apple-macos26.0" "${SOURCES[@]}" -I "$TMP/$a" -L "$TMP/$a" -lSwiftMath \
-    -o "$TMP/Conclave-$a" -framework AppKit
-  SLICES+=("$TMP/Conclave-$a")
+    -o "$TMP/Krites-$a" -framework AppKit
+  SLICES+=("$TMP/Krites-$a")
 done
-lipo -create "${SLICES[@]}" -output "$APP/Contents/MacOS/Conclave"
+lipo -create "${SLICES[@]}" -output "$APP/Contents/MacOS/Krites"
 
 if [[ -n "${NODE_BIN:-}" ]]; then
   echo "→ Node incluso"
@@ -89,11 +89,11 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleName</key><string>Conclave</string>
-  <key>CFBundleDisplayName</key><string>Conclave</string>
+  <key>CFBundleName</key><string>Krites</string>
+  <key>CFBundleDisplayName</key><string>Krites</string>
   <key>CFBundleIdentifier</key><string>io.github.peppolone.conclave</string>
   <key>NSHumanReadableCopyright</key><string>© 2026 peppolone — MIT License</string>
-  <key>CFBundleExecutable</key><string>Conclave</string>
+  <key>CFBundleExecutable</key><string>Krites</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundleIconName</key><string>AppIcon</string>
   <key>NSAccentColorName</key><string>AccentColor</string>
@@ -147,11 +147,11 @@ fi
 
 if [[ "${1:-}" == "--install" ]]; then
   echo "→ Installazione in /Applications"
-  rm -rf "/Applications/Conclave.app"
+  rm -rf "/Applications/Krites.app"
   # L'app si chiamava "AI Council": la vecchia copia ripartirebbe all'accesso con una cartella dati vuota.
   rm -rf "/Applications/AI Council.app"
   cp -R "$APP" /Applications/
-  echo "✓ Installata: /Applications/Conclave.app"
+  echo "✓ Installata: /Applications/Krites.app"
 else
   echo "✓ Pronta: $APP"
 fi

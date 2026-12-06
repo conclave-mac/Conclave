@@ -20,7 +20,7 @@ jobs:
   dmg:
     runs-on: macos-26
     # I fork non usano i runner macOS per questo workflow.
-    if: github.repository_owner == 'conclave-mac'
+    if: github.repository_owner == 'krites-mac'
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -61,8 +61,8 @@ jobs:
             scripts/fetch-node.sh "$a" "$RUNNER_TEMP/node/node-$a"
             ARCHS="$a" NODE_BIN="$RUNNER_TEMP/node/node-$a" OUT_DIR="dist/$a" zsh scripts/build-app.sh
           done
-          scripts/make-dmg.sh dist/arm64/Conclave.app "out/Conclave-$VERSION-apple-silicon.dmg"
-          scripts/make-dmg.sh dist/x86_64/Conclave.app "out/Conclave-$VERSION-intel.dmg"
+          scripts/make-dmg.sh dist/arm64/Krites.app "out/Krites-$VERSION-apple-silicon.dmg"
+          scripts/make-dmg.sh dist/x86_64/Krites.app "out/Krites-$VERSION-intel.dmg"
           (cd out && shasum -a 256 *.dmg > SHA256SUMS.txt && cat SHA256SUMS.txt)
           ls -l out
 
@@ -83,8 +83,8 @@ jobs:
             echo "$1"
             local MNT="$(mktemp -d)"
             hdiutil attach -nobrowse -readonly -mountpoint "$MNT" "out/$1" >/dev/null
-            local APP="$MNT/Conclave.app"
-            for b in Conclave node; do
+            local APP="$MNT/Krites.app"
+            for b in Krites node; do
               local got="$(lipo -archs "$APP/Contents/MacOS/$b" | tr ' ' '\n' | sort | xargs)"
               [[ "$got" == "$2" ]] || { echo "  $b: architetture '$got', attese '$2'"; return 1; }
             done
@@ -97,18 +97,18 @@ jobs:
             done
             hdiutil detach "$MNT" >/dev/null
           }
-          check "Conclave-$VERSION-apple-silicon.dmg" "arm64"
-          check "Conclave-$VERSION-intel.dmg" "x86_64"
+          check "Krites-$VERSION-apple-silicon.dmg" "arm64"
+          check "Krites-$VERSION-intel.dmg" "x86_64"
 
       # archive: false → si scarica direttamente il .dmg, senza zip (un solo file per caricamento).
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          path: out/Conclave-${{ env.VERSION }}-apple-silicon.dmg
+          path: out/Krites-${{ env.VERSION }}-apple-silicon.dmg
           archive: false
           if-no-files-found: error
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          path: out/Conclave-${{ env.VERSION }}-intel.dmg
+          path: out/Krites-${{ env.VERSION }}-intel.dmg
           archive: false
           if-no-files-found: error
 
@@ -121,4 +121,4 @@ jobs:
           # dell'app); --generate-notes senza PR dava solo la riga "Full Changelog".
           awk -v v="$VERSION" '/^## \[/ { p = index($0, "## [" v "]") == 1; next } p' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
           if grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md"; then notes=(--notes-file "$RUNNER_TEMP/notes.md"); else notes=(--generate-notes); fi
-          gh release create "$GITHUB_REF_NAME" out/* --title "Conclave $VERSION" "${notes[@]}" --verify-tag
+          gh release create "$GITHUB_REF_NAME" out/* --title "Krites $VERSION" "${notes[@]}" --verify-tag

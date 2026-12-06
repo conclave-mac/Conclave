@@ -6,5 +6,5 @@ cd "$(dirname "$0")/../.."
 SOURCES=(macos/MarkdownParser.swift macos/MathText.swift macos/PureText.swift tests/swift/main.swift)
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
-xcrun swiftc -module-name ConclaveTests "${SOURCES[@]}" -o "$TMP/tests"
+xcrun swiftc -module-name KritesTests "${SOURCES[@]}" -o "$TMP/tests"
 "$TMP/tests"

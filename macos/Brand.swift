@@ -1,4 +1,4 @@
-// Identità visiva di Conclave: colori del marchio, logo nativo e sfondo dell'app.
+// Identità visiva di Krites: colori del marchio, logo nativo e sfondo dell'app.
 // Il logo riprende l'icona (AppIcon.icon): una c dentro una c, con il verdetto al centro
 // (metodo di Paula Scher: la lettera come immagine).
 // Tutte le viste usano questi token, mai colori scritti a mano.

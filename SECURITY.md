@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Conclave is a small project maintained in spare time. Only the **latest release** receives
+Krites is a small project maintained in spare time. Only the **latest release** receives
 security fixes; please update before reporting.
 
 | Version | Supported |
@@ -15,8 +15,8 @@ security fixes; please update before reporting.
 Please **do not open a public issue** for security problems.
 
 Report privately through GitHub:
-[**Security ▸ Report a vulnerability**](https://github.com/conclave-mac/Conclave/security/advisories/new)
-(private vulnerability reporting). Include the Conclave version, macOS version, Mac model
+[**Security ▸ Report a vulnerability**](https://github.com/krites-mac/Krites/security/advisories/new)
+(private vulnerability reporting). Include the Krites version, macOS version, Mac model
 (Apple Silicon or Intel), steps to reproduce and the impact you expect.
 
 Never include real API keys, Claude credentials or private debate content in a report; redact
@@ -27,7 +27,7 @@ with credit to the reporter unless you prefer otherwise.
 
 ## Threat model
 
-Conclave is a local, single-user desktop app. What it protects, and what it does not:
+Krites is a local, single-user desktop app. What it protects, and what it does not:
 
 **In scope**
 
@@ -39,7 +39,7 @@ Conclave is a local, single-user desktop app. What it protects, and what it does
   requests, and requires a random per-session bearer token that the app generates at launch and
   passes on standard input. Other local processes and web pages should not be able to read the
   history, start debates or spend your quotas.
-- **Data at rest.** `~/Library/Application Support/Conclave/` is created with mode `0700` and its
+- **Data at rest.** `~/Library/Application Support/Krites/` is created with mode `0700` and its
   files `0600`.
 - **Claude CLI.** Invoked with tools disabled, no MCP servers, no user settings, an empty working
   directory and without `ANTHROPIC_API_KEY`; it is stopped when the engine shuts down.
