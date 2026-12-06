@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- New app icon and logo for Krites: an orange wax seal with a blue imprint, the verdict that closes the debate. It follows the system Dark, Clear and Tinted icon styles.
+
 ## [0.6.0] - 2026-12-06
 
 ### Changed
