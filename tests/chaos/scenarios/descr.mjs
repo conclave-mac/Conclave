@@ -1,0 +1,36 @@
+// Scenari del test chaos: sezione "descr" (spostata da run.mjs, codice invariato).
+
+
+export const DESCR = {
+  fn3: "ricerca: streaming rifiutato e caduta a metà",
+  fn1: "ricerca in diretta (Groq finto) e fonti controllate", fn2: "ricerca in diretta con la Claude CLI finta",
+  y: "riavvio con dibattito running → interrupted", z: "SSE vivo durante il giudice lento",
+  r: "corpo spezzato e corpi non-oggetto", s: "eliminazione a dibattito in corso", t: "SSE: ricollegamento a metà",
+  u: "riga del titolo", v: "giudice con verdetto vuoto",
+  w: "chiavi dall'app: provider, Claude CLI, log", x: "hello con chiavi ostili",
+  p: "chiavi e token mai visibili", q: "permessi dei file dati",
+  n: "voce resta sulla riserva", o: "limite token in uscita (OTPM)",
+  m: "voce di famiglia: riserva se il principale si blocca",
+  a: "ok-a + ok-b, 3 round", b: "ok-a + ok-b + hang, 2 round", lag: "ritardatario che scrive lasciato finire nel round", b2: "un solo modello rimasto", c: "flaky-critique rientra", d: "ratelimit con attesa",
+  e: "giudice hang → riserva", f: "html non alterato", g: "empty/crash500/gone esclusi", h: "huge 300k caratteri",
+  i: "annullamento", j: "input non validi", l: "quota + length (extra)", k: "motore vivo alla fine",
+  aa: "ricerca sul web via Groq finto", ab: "ricerca senza ricercatore disponibile", ac: "ricercatore bloccato",
+  ad: "allegati nei prompt (e non negli approfondimenti)", ae: "allegati e webSearch non validi",
+  af: "allegati al limite + Groq TPM", ag: "annullamento durante la ricerca",
+  ah: "ricerca con Claude (CLI finta): strumenti e isolamento",
+  ai: "chat: risposta rapida con il contesto giusto", aj: "chat: risponditore bloccato → riserva",
+  ak: "chat: seguito durante dibattito/turno → 409", al: "chat: seguito su id inesistente → 404",
+  am: "chat: richieste di seguito non valide", an: "chat: turno council completo",
+  ao: "chat: annullamento e ricollegamento durante un turno", ap: "chat: 10 turni, contesto troncato",
+  aq: "chat: eliminazione durante un turno", ar: "chat: riavvio durante un turno → interrupted",
+  as: "chat: ricerca trova le domande di seguito",
+  at: "chat: seguito senza verdetto (posizioni)", au: "chat: turno oltre il timer di pulizia",
+  av: "chat: ricerca sul web in un turno",
+  ax: "riga AFFIDABILITÀ (unità)", ay: "confidenza salvata, restituita e nel prompt del giudice",
+  az: "giudice senza riga e tempi medi",
+  ba: "sintesi del dibattito dopo il verdetto",
+  bb: "ruoli assegnabili nel round di critica",
+  bc: "immagini vere alle voci Gemini, testo OCR alle altre",
+  bd: "limite di token al minuto, 400 non legati alle immagini, id organizzazione nascosti",
+};
+
