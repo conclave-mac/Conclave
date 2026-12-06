@@ -1,4 +1,4 @@
-// Added by Conclave: public entry point that typesets a LaTeX formula and returns its metrics.
+// Added by Krites: public entry point that typesets a LaTeX formula and returns its metrics.
 
 import AppKit
 
