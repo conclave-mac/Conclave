@@ -76,6 +76,22 @@ test("checkSources: segnala solo ciò che non è nel dossier né nel materiale d
   assert.equal(checkSources(main, [DOSSIER], ["https://utente.it/pagina miosito.com/a"]).split(NOT_IN_DOSSIER).length - 1, 1);
 });
 
+test("checkSources: senza citazioni si elencano solo le fonti della ricerca del turno", () => {
+  const next = numberDossier("## Fonti\n- Tre: https://example.org/tre?srsltid=abc", 2);
+  const withSearch = checkSources("Sì, vedi https://example.org/due", [DOSSIER, next], [], next);
+  assert.match(withSearch, /## Fonti del dossier\n- \[F2\] \[Due\]/);
+  const own = checkSources("Sì.", [DOSSIER, next], [], next);
+  assert.ok(own.includes("[Tre]") && !own.includes("[Uno]"));
+  assert.equal(checkSources("Tradotto.", [DOSSIER], [], ""), "Tradotto.");
+  assert.ok(!checkSources("https://example.org/tre", [DOSSIER, next], [], next).includes(NOT_IN_DOSSIER));
+});
+
+test("numberDossier: un titolo pieno di trattini non blocca", () => {
+  const start = Date.now();
+  numberDossier(`## Fonti\n- a${"-".repeat(60_000)}b: https://example.org/x`);
+  assert.ok(Date.now() - start < 500);
+});
+
 test("checkSources: gruppi di numeri, nessuna citazione (tutte le fonti), codice, senza dossier", () => {
   assert.match(checkSources("Sì [F1, F2].", [DOSSIER], []), /Sì \[F1\]\[F2\]\./);
   const none = checkSources("Sì.\n\n```\ncurl https://api.finta.it\n```", [DOSSIER], []);
