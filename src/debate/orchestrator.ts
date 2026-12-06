@@ -679,7 +679,8 @@ export async function runDebate(
       // Solo la riga del titolo, niente verdetto: si prova il giudice successivo.
       if (!split.verdict.trim()) throw new Error("verdetto vuoto");
       split.verdict = checkSources(split.verdict, dossiersOf(material.research, material.followup?.conversation),
-        [question, parent?.question ?? "", ...userTextsOf(material.attachments, material.followup?.conversation)]);
+        [question, parent?.question ?? "", ...userTextsOf(material.attachments, material.followup?.conversation)],
+        material.research?.text ?? "");
       // Nei turni ≥ 1 il titolo della discussione non cambia.
       title = turn === 0 ? split.title : null;
       confidence = conf.confidence;
@@ -745,7 +746,7 @@ export async function runQuickAnswer(
         .finally(live.close);
       if (!r.text.trim()) throw new Error("risposta vuota");
       const answer = checkSources(r.text, dossiersOf(material.research, opts.conversation),
-        [question, ...userTextsOf(material.attachments, opts.conversation)]);
+        [question, ...userTextsOf(material.attachments, opts.conversation)], material.research?.text ?? "");
       const text = m.id === chosen.id ? answer : `> Risposta di riserva: ${m.label} (${chosen.label} non disponibile)\n\n${answer}`;
       save(ctx, { model_id: m.id, phase: "answer", content: text, error: null, ms: r.ms, model_used: r.model, replaced: r.replaced });
       emit({ type: "message", phase: "answer", modelId: m.id, text, ms: r.ms, model: r.model, replaced: r.replaced });

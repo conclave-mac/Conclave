@@ -66,7 +66,7 @@ export function normalizeUrl(url: string): string {
   const decode = (s: string) => { try { return decodeURIComponent(s); } catch { return s; } };
   try {
     const u = new URL(url);
-    for (const k of [...u.searchParams.keys()]) if (/^(utm_\w+|fbclid|gclid)$/i.test(k)) u.searchParams.delete(k);
+    for (const k of [...u.searchParams.keys()]) if (/^(utm_\w+|fbclid|gclid|srsltid)$/i.test(k)) u.searchParams.delete(k);
     const query = u.searchParams.toString();
     return `${u.host.toLowerCase().replace(/^www\./, "")}${decode(u.pathname).replace(/\/+$/, "")}${query ? `?${decode(query)}` : ""}`;
   } catch {
@@ -89,7 +89,8 @@ const shortUrl = (url: string) => {
 
 /** Testo di un titolo che può stare tra le quadre di un link. */
 const cleanTitle = (s: string) =>
-  s.replace(/\[F\d+\]/g, "").replace(/\[/g, "(").replace(/\]/g, ")").replace(/[*\x60|<>]/g, "").replace(/\s+/g, " ")
+  // Prima il taglio: la pulizia in coda costa il quadrato della lunghezza su lunghe serie di trattini.
+  s.slice(0, 500).replace(/\[F\d+\]/g, "").replace(/\[/g, "(").replace(/\]/g, ")").replace(/[*\x60|<>]/g, "").replace(/\s+/g, " ")
     .replace(/^[\s\-–—:•.,;]+|[\s\-–—:,;(]+$/g, "").slice(0, 120);
 
 /** Indirizzo scritto come destinazione di un link Markdown. */
@@ -194,10 +195,11 @@ function userUrls(texts: string[]): string[] {
 /**
  * Controlla le fonti di un verdetto (o di una risposta rapida): ogni indirizzo che non sta nei dossier né
  * nel materiale dell'utente, e ogni numero [Fn] inesistente, prende la nota "(fonte non nel dossier)"; in fondo
- * al verdetto (prima della sintesi del dibattito) va l'elenco delle fonti citate, o di tutte se non ne cita.
+ * al verdetto (prima della sintesi del dibattito) va l'elenco delle fonti citate; se non ne cita, quelle di
+ * `own`, il dossier della ricerca di questo turno (vuoto se il turno non ha cercato).
  * Senza dossier il testo resta com'è.
  */
-export function checkSources(text: string, dossiers: string[], userTexts: string[]): string {
+export function checkSources(text: string, dossiers: string[], userTexts: string[], own = dossiers.at(-1) ?? ""): string {
   if (!dossiers.length) return text;
   const sources = dossiers.flatMap(parseSources);
   const known = new Set([...dossiers.flatMap((d) => findUrls(d).map((u) => u.url)), ...userUrls(userTexts)].map(normalizeUrl));
@@ -230,7 +232,7 @@ export function checkSources(text: string, dossiers: string[], userTexts: string
   let main = check(at < 0 ? text : text.slice(0, at)).trimEnd();
   const rest = at < 0 ? "" : check(text.slice(at));
   const list = sources.filter((s) => cited.has(s.n));
-  const shown = list.length ? list : sources;
+  const shown = list.length ? list : parseSources(own);
   if (shown.length) main += `\n\n${VERDICT_HEADING}\n${shown.map(sourceLine).join("\n")}`;
   return rest ? `${main}\n\n${rest}` : main;
 }
