@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.15] - 2026-12-06
+
+### Added
+- "Check These Points" under the verdict's list of points to verify: it prepares the follow-up question in the same discussion, ready for you to review and send.
+- The web research card now shows what the search is doing: queries, opened pages and sources found.
+- Research sources are numbered; a link or source number in the verdict that is not in the research notes is marked, and the verdict lists the sources.
+
+### Changed
+- New app icon and logo.
+- The "changes" and "confidence" lines that models write at the end of their answers now read as sentences.
+
 ## [0.5.14] - 2026-12-03
 
 ### Changed
@@ -348,7 +359,8 @@ versions.
 - Data folder `0700`, files `0600`; atomic writes for settings and health cache.
 - Claude CLI run without tools, MCP servers or user settings, and stopped on shutdown.
 
-[Unreleased]: https://github.com/conclave-mac/Conclave/compare/v0.5.14...HEAD
+[Unreleased]: https://github.com/conclave-mac/Conclave/compare/v0.5.15...HEAD
+[0.5.15]: https://github.com/conclave-mac/Conclave/releases/tag/v0.5.15
 [0.5.14]: https://github.com/conclave-mac/Conclave/releases/tag/v0.5.14
 [0.5.13]: https://github.com/conclave-mac/Conclave/releases/tag/v0.5.13
 [0.5.12]: https://github.com/conclave-mac/Conclave/releases/tag/v0.5.12
