@@ -208,7 +208,15 @@ export function getDebate(id: number) {
   const messages = db.prepare(`SELECT model_id, phase, content, error, ms, model_used, replaced, turn, confidence, error_code FROM messages WHERE debate_id = ? ORDER BY turn, id`).all(id) as unknown as MessageRow[];
   let options: StoredOptions | null = null;
   try { options = d.options ? (JSON.parse(d.options) as StoredOptions) : null; } catch { /* valore rovinato */ }
-  return { ...d, models: JSON.parse(d.models) as string[], options, messages };
+  return { ...d, models: parseModels(d.models), options, messages };
+}
+
+/** Elenco dei modelli salvato come JSON: una riga rovinata dà un elenco vuoto invece di far fallire il caricamento. */
+function parseModels(raw: string): string[] {
+  try {
+    const list: unknown = JSON.parse(raw);
+    return Array.isArray(list) ? list.filter((m): m is string => typeof m === "string") : [];
+  } catch { return []; }
 }
 
 export function deleteDebate(id: number): void {

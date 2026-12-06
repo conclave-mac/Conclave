@@ -141,16 +141,10 @@ const JUDGE_HARD_MS = 240_000;
 export const QUEUE_CREDIT_MAX_MS = Number(process.env.COUNCIL_QUEUE_CREDIT_MS) || 120_000;
 /** Tetto della fase del verdetto (tutta la catena) e numero massimo di giudici provati: verdetto entro 4 min
  *  al peggio, invece di 150 s × (partecipanti + 2). Abbreviabile solo per le prove. */
-const VERDICT_BUDGET_MS = (() => {
-  const t = Number(process.env.COUNCIL_VERDICT_BUDGET_MS);
-  return Number.isInteger(t) && t >= 1000 && t < 240_000 ? t : 240_000;
-})();
+const VERDICT_BUDGET_MS = testMs("COUNCIL_VERDICT_BUDGET_MS", 240_000);
 export const JUDGE_CHAIN_MAX = 4;
 /** Tempo massimo della ricerca sul web (oltre: errore non fatale). Abbreviabile solo per le prove. */
-const RESEARCH_BUDGET_MS = (() => {
-  const t = Number(process.env.COUNCIL_RESEARCH_TIMEOUT_MS);
-  return Number.isInteger(t) && t >= 1000 && t < 180_000 ? t : 180_000;
-})();
+const RESEARCH_BUDGET_MS = testMs("COUNCIL_RESEARCH_TIMEOUT_MS", 180_000);
 
 /** Tempi abbreviabili solo per le prove (chaos): un valore fuori da 1 s…predefinito resta il predefinito. */
 function testMs(name: string, fallback: number): number {

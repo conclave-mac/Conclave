@@ -6,6 +6,15 @@ import { ROLES, type Conversation, type Exchange, type Role } from "./prompts.ts
 /** Messaggi che non sono risposte di un partecipante: note, metadati, domande, ricerca, giudice. */
 const notAnswer = (id: string) => id.startsWith("_") || id.startsWith("research") || id.startsWith("judge:");
 
+/** Metadati `_meta` del turno (`mode`, `rounds`): una riga assente o rovinata dà un oggetto vuoto. */
+function turnMeta(rows: { model_id: string; phase: string; content: string | null }[]): { mode?: unknown; rounds?: unknown } {
+  const raw = rows.find((r) => r.model_id === "_meta" && r.phase === "turn")?.content;
+  try {
+    const m: unknown = JSON.parse(raw ?? "{}");
+    return m && typeof m === "object" ? m : {};
+  } catch { return {}; }
+}
+
 /** Conversazione dei turni 0…turn-1 della discussione `debateId`, con la domanda originale `question`. */
 export function buildConversation(debateId: number, question: string, turn: number): Conversation {
   const rows = getConversationRows(debateId).filter((r) => r.turn < turn);
@@ -29,8 +38,7 @@ export function buildConversation(debateId: number, question: string, turn: numb
     const rs = rows.filter((r) => r.turn === t);
     const q = rs.find((r) => r.model_id === "_user")?.content;
     if (!q) continue;
-    let council = false;
-    try { council = JSON.parse(rs.find((r) => r.model_id === "_meta" && r.phase === "turn")?.content ?? "{}").mode === "council"; } catch { /* valore rovinato */ }
+    const council = turnMeta(rs).mode === "council";
     const answer = rs.filter((r) => (r.phase === "answer" || r.phase === "verdict") && r.content).at(-1)?.content ?? null;
     exchanges.push({ question: q, answer, council });
   }
@@ -44,10 +52,7 @@ export function buildConversation(debateId: number, question: string, turn: numb
 export function discussionRoles(debateId: number): Record<string, Role> {
   const rows = getConversationRows(debateId);
   // Un consiglio rilanciato con 0 round non salva ruoli (lì non agiscono): non deve cancellare quelli di prima.
-  const roundsOf = (turn: number): number => {
-    try { return Number(JSON.parse(rows.find((r) => r.model_id === "_meta" && r.phase === "turn" && r.turn === turn)?.content ?? "{}").rounds ?? 1); }
-    catch { return 1; }
-  };
+  const roundsOf = (turn: number): number => Number(turnMeta(rows.filter((r) => r.turn === turn)).rounds ?? 1);
   const meta = rows.filter((r) => r.model_id === "_meta" && r.phase === "start" && r.content && (r.turn === 0 || roundsOf(r.turn) >= 1)).at(-1);
   const out: Record<string, Role> = {};
   try {
