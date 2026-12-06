@@ -2389,7 +2389,9 @@ SCENARIOS.bj = async function bj() {
   const deltas = res.events.filter((e) => e.type === "delta" && e.modelId === "slow");
   if (deltas.length < 5) wrong.push(`solo ${deltas.length} pezzi da slow`);
   if (!msg || !acc || !msg.text.startsWith(acc.trimEnd()) || acc.length < msg.text.length / 2) wrong.push(`testo dei pezzi (${acc.length}) non è l'inizio del messaggio (${msg?.text.length})`);
-  if (deltas.some((e) => e.reset)) wrong.push("reset senza riserve");
+  // Il primo pezzo può essere un `reset` di ricollegamento (il follower si collega dopo i primi pezzi: dipende dai tempi);
+  // senza riserve nessun reset dopo di lui.
+  if (deltas.slice(1).some((e) => e.reset)) wrong.push("reset senza riserve");
   const after = res.events.slice(res.events.indexOf(msg) + 1).some((e) => e.type === "delta" && e.modelId === "slow" && e.phase === "initial");
   if (after) wrong.push("pezzi dopo il messaggio");
   const extra = res.events.filter((e) => e.type === "message").flatMap((e) => Object.keys(e)).filter((k) => !["type", "phase", "modelId", "text", "ms", "model", "replaced", "confidence"].includes(k));
