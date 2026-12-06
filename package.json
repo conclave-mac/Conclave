@@ -1,17 +1,17 @@
 {
-  "name": "conclave",
-  "version": "0.5.16",
+  "name": "krites",
+  "version": "0.6.0",
   "license": "MIT",
   "private": true,
   "type": "module",
   "description": "Native macOS app where several AI models debate a question in rounds and a judge writes the verdict. Local-first.",
-  "homepage": "https://github.com/conclave-mac/Conclave#readme",
+  "homepage": "https://github.com/krites-mac/Krites#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/conclave-mac/Conclave.git"
+    "url": "git+https://github.com/krites-mac/Krites.git"
   },
   "bugs": {
-    "url": "https://github.com/conclave-mac/Conclave/issues"
+    "url": "https://github.com/krites-mac/Krites/issues"
   },
   "engines": {
     "node": ">=24"

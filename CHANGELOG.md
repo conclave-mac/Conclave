@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-06
+
+### Changed
+- Conclave is now **Krites** (Greek for "judge"). The repository moved to `krites-mac/Krites` and the downloads are `Krites-<version>-apple-silicon.dmg` and `Krites-<version>-intel.dmg`.
+- Your history, settings and API keys carry over: the data folder moves from `~/Library/Application Support/Conclave/` to `~/Library/Application Support/Krites/` at the first launch.
+
+### Upgrading from Conclave
+- Conclave 0.5.x cannot update itself to Krites: download Krites once from the Releases page, drag it to Applications and delete `Conclave.app`. If "Open at login" was on, turn it on again in Settings.
+
 ## [0.5.16] - 2026-12-06
 
 ### Added

@@ -34,7 +34,7 @@ enum ClaudeDetector {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: claude)
         p.arguments = ["auth", "status"]
-        // Come per il motore: mai la chiave dell'API (fatturerebbe l'API) né le variabili di Conclave.
+        // Come per il motore: mai la chiave dell'API (fatturerebbe l'API) né le variabili di Krites.
         var env = ProcessInfo.processInfo.environment
         env["PATH"] = path
         env.removeValue(forKey: "ANTHROPIC_API_KEY")
@@ -209,7 +209,7 @@ struct OnboardingView: View {
             HStack(alignment: .center, spacing: 12) {
                 CouncilLogo(size: 40)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(L("Benvenuto in Conclave")).font(Brand.Fonts.pageTitle).foregroundStyle(Brand.text)
+                    Text(L("Benvenuto in Krites")).font(Brand.Fonts.pageTitle).foregroundStyle(Brand.text)
                     Text(String(format: L("Passo %d di %d"), model.step.rawValue + 1, Onboarding.Step.allCases.count))
                         .font(Brand.Fonts.small).foregroundStyle(Brand.secondaryText)
                 }
@@ -238,7 +238,7 @@ struct OnboardingView: View {
     private var claudeStep: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(L("Claude, con il tuo abbonamento")).font(Brand.Fonts.section)
-            Text(L("Conclave mette a confronto più modelli AI sulla stessa domanda; alla fine un giudice scrive il verdetto. Claude partecipa tramite Claude Code e il tuo abbonamento Claude, senza chiavi."))
+            Text(L("Krites mette a confronto più modelli AI sulla stessa domanda; alla fine un giudice scrive il verdetto. Claude partecipa tramite Claude Code e il tuo abbonamento Claude, senza chiavi."))
                 .fixedSize(horizontal: false, vertical: true)
             switch model.claude {
             case .checking:

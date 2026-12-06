@@ -525,7 +525,7 @@ createServer((req, res) => {
   const on = config.models.filter(isAvailable).map((m) => m.label);
   // Riga letta dall'app Mac per sapere su quale porta collegarsi (PORT=0 = porta libera a caso).
   console.log(`COUNCIL_PORT=${port}`);
-  console.log(`Motore Conclave pronto su http://localhost:${port} (solo API${engineToken ? ", con token" : ", senza token: solo sviluppo"})`);
+  console.log(`Motore Krites pronto su http://localhost:${port} (solo API${engineToken ? ", con token" : ", senza token: solo sviluppo"})`);
   console.log(`Modelli disponibili (${on.length}): ${on.join(", ")}`);
   // Controllo all'avvio in background: l'interfaccia mostra lo stato man mano.
   runHealthCheck().then(() => {

@@ -18,8 +18,8 @@ enum UpdateCheck {
     private static let skippedKey = "UpdateSkippedVersion"
     /// Versione per cui l'app si è chiusa per installare: al riavvio dice se la sostituzione non è riuscita.
     private static let installingKey = "UpdateInstalling"
-    private static let api = URL(string: "https://api.github.com/repos/conclave-mac/Conclave/releases/latest")!
-    static let releasesPage = URL(string: "https://github.com/conclave-mac/Conclave/releases")!
+    private static let api = URL(string: "https://api.github.com/repos/krites-mac/Krites/releases/latest")!
+    static let releasesPage = URL(string: "https://github.com/krites-mac/Krites/releases")!
 
     struct Release: Equatable {
         let version: String
@@ -70,7 +70,7 @@ enum UpdateCheck {
     static func latest() async throws -> Release? {
         var req = URLRequest(url: testAPI ?? api, timeoutInterval: 15)
         req.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
-        req.setValue("Conclave", forHTTPHeaderField: "User-Agent")
+        req.setValue("Krites", forHTTPHeaderField: "User-Agent")
         req.cachePolicy = .reloadIgnoringLocalCacheData
         let (data, resp) = try await URLSession.shared.data(for: req)
         let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
@@ -92,7 +92,7 @@ enum UpdateCheck {
             return
         }
         if let version = Installer.deferredVersion {
-            if manual { inform(L("Aggiornamento pronto"), String(format: L("Conclave %@ si installerà quando chiudi l'app."), version)) }
+            if manual { inform(L("Aggiornamento pronto"), String(format: L("Krites %@ si installerà quando chiudi l'app."), version)) }
             return
         }
         if !manual {
@@ -110,7 +110,7 @@ enum UpdateCheck {
             return
         }
         guard let release, ReleaseText.isNewer(release.version, than: current) else {
-            if manual { inform(L("Conclave è aggiornato"), String(format: L("La versione %@ è la più recente."), current)) }
+            if manual { inform(L("Krites è aggiornato"), String(format: L("La versione %@ è la più recente."), current)) }
             return
         }
         if !manual, d.string(forKey: skippedKey) == release.version { return }
@@ -125,7 +125,7 @@ enum UpdateCheck {
         }
 
         let alert = NSAlert()
-        alert.messageText = String(format: L("È disponibile Conclave %@"), release.version)
+        alert.messageText = String(format: L("È disponibile Krites %@"), release.version)
         let notes = ReleaseText.readableNotes(release.notes)
         alert.informativeText = String(format: L("Hai la versione %@."), current)
             + (notes.isEmpty ? "" : "\n\n" + (notes.count > 600 ? String(notes.prefix(600)) + "…" : notes))
@@ -154,7 +154,7 @@ enum UpdateCheck {
         let current = currentVersion ?? "0"
         guard ReleaseText.isNewer(wanted, than: current) else { return }
         let alert = NSAlert()
-        alert.messageText = String(format: L("Conclave %@ non è stato installato"), wanted)
+        alert.messageText = String(format: L("Krites %@ non è stato installato"), wanted)
         alert.informativeText = L("Non è stato possibile sostituire l'app. Puoi scaricare la versione nuova dalla pagina del download.")
         alert.addButton(withTitle: L("Apri la pagina del download…"))
         alert.addButton(withTitle: L("Chiudi"))
@@ -197,7 +197,7 @@ enum UpdateCheck {
                 case .missingFiles: L("La release non contiene i file per questo Mac.")
                 case .download(let code): String(format: L("Download non riuscito (HTTP %d)."), code)
                 case .checksum: L("Il file scaricato non corrisponde a quello pubblicato.")
-                case .signature: L("La firma della versione scaricata non è quella di Conclave.")
+                case .signature: L("La firma della versione scaricata non è quella di Krites.")
                 case .version: L("La versione scaricata non è quella attesa.")
                 case .tool(let msg): msg
                 }
@@ -220,9 +220,9 @@ enum UpdateCheck {
 
         static func assetName(_ version: String) -> String {
             #if arch(arm64)
-            "Conclave-\(version)-apple-silicon.dmg"
+            "Krites-\(version)-apple-silicon.dmg"
             #else
-            "Conclave-\(version)-intel.dmg"
+            "Krites-\(version)-intel.dmg"
             #endif
         }
 
@@ -278,7 +278,7 @@ enum UpdateCheck {
             guard isBusy() else { deferred = nil; return finish(s) }
             let alert = NSAlert()
             alert.messageText = L("Una discussione è in corso")
-            alert.informativeText = L("Per installare l'aggiornamento Conclave si chiude e si riapre, interrompendo la discussione in corso.")
+            alert.informativeText = L("Per installare l'aggiornamento Krites si chiude e si riapre, interrompendo la discussione in corso.")
             alert.addButton(withTitle: L("Installa al termine"))
             alert.addButton(withTitle: L("Installa ora"))
             alert.addButton(withTitle: L("Annulla"))
@@ -319,7 +319,7 @@ enum UpdateCheck {
             UserDefaults.standard.removeObject(forKey: installingKey)
             // Dopo la risposta a applicationShouldTerminate, non dentro.
             Task { @MainActor in
-                inform(L("Aggiornamento rimandato"), String(format: L("Conclave %@ si installerà quando chiudi l'app."), s.version))
+                inform(L("Aggiornamento rimandato"), String(format: L("Krites %@ si installerà quando chiudi l'app."), s.version))
             }
         }
 
@@ -390,7 +390,7 @@ enum UpdateCheck {
             """
             let p = Process()
             p.executableURL = URL(fileURLWithPath: "/bin/bash")
-            p.arguments = ["-c", script, "conclave-update", String(getpid()), Bundle.main.bundleURL.path, s.dir.path, s.app.path,
+            p.arguments = ["-c", script, "krites-update", String(getpid()), Bundle.main.bundleURL.path, s.dir.path, s.app.path,
                            reopen ? "1" : "0", requirement]
             p.standardInput = FileHandle.nullDevice
             p.standardOutput = FileHandle.nullDevice
@@ -427,8 +427,8 @@ enum UpdateCheck {
                     try fm.createDirectory(at: mnt, withIntermediateDirectories: true)
                     // `attach` non si interrompe a metà (il volume potrebbe restare collegato).
                     try work.run("/usr/bin/hdiutil", ["attach", "-nobrowse", "-readonly", "-noautoopen", "-mountpoint", mnt.path, dmg.path])
-                    let app = dir.appendingPathComponent("Conclave.app")
-                    let copied = Result { try work.run("/usr/bin/ditto", [mnt.appendingPathComponent("Conclave.app").path, app.path], cancellable: true) }
+                    let app = dir.appendingPathComponent("Krites.app")
+                    let copied = Result { try work.run("/usr/bin/ditto", [mnt.appendingPathComponent("Krites.app").path, app.path], cancellable: true) }
                     // Se resta montato si riprova quando la cartella si cancella (errore, chiusura, script).
                     UpdateWork.unmount(mnt)
                     try copied.get()
@@ -514,7 +514,7 @@ enum UpdateCheck {
                 DispatchQueue.global(qos: .utility).async {
                     let fm = FileManager.default
                     // Stessa cartella che userebbe un aggiornamento: se ne crea una e si guardano le sorelle
-                    // con lo stesso prefisso ("NSIRD_Conclave_…").
+                    // con lo stesso prefisso ("NSIRD_Krites_…").
                     guard let probe = try? fm.url(for: .itemReplacementDirectory, in: .userDomainMask,
                                                   appropriateFor: Bundle.main.bundleURL, create: true) else { return }
                     try? fm.removeItem(at: probe)
@@ -621,7 +621,7 @@ final class UpdateWork: @unchecked Sendable {
         """
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/bin/bash")
-        p.arguments = ["-c", script, "conclave-cleanup", String(pid), dir.path]
+        p.arguments = ["-c", script, "krites-cleanup", String(pid), dir.path]
         p.standardInput = FileHandle.nullDevice
         p.standardOutput = FileHandle.nullDevice
         p.standardError = FileHandle.nullDevice
@@ -734,14 +734,14 @@ struct UpdateBar: View {
                         .font(Brand.Fonts.small).foregroundStyle(Brand.accentText)
                 }
                 .buttonStyle(.borderless)
-                .help(String(format: L("Conclave %@ è disponibile"), v))
+                .help(String(format: L("Krites %@ è disponibile"), v))
                 close(L("Non ora")) { model.phase = .idle }
             case .downloading(let v):
                 Group {
                     if let f = model.fraction { ProgressView(value: f) } else { ProgressView() }
                 }
                 .progressViewStyle(.linear).frame(width: 84)
-                .help(String(format: L("Scarico Conclave %@"), v) + " · " + model.status)
+                .help(String(format: L("Scarico Krites %@"), v) + " · " + model.status)
                 close(L("Annulla il download")) { model.onCancel() }
             case .ready(let v):
                 Button { model.onRestart() } label: {
@@ -749,11 +749,11 @@ struct UpdateBar: View {
                         .font(Brand.Fonts.small).foregroundStyle(Brand.accentText)
                 }
                 .buttonStyle(.borderless)
-                .help(String(format: L("Conclave %@ è pronto"), v))
+                .help(String(format: L("Krites %@ è pronto"), v))
             case .waiting(let v):
                 Label(L("Si installa al termine"), systemImage: "clock")
                     .font(Brand.Fonts.small).foregroundStyle(Brand.secondaryText)
-                    .help(String(format: L("Conclave %@ si installerà al termine della discussione."), v))
+                    .help(String(format: L("Krites %@ si installerà al termine della discussione."), v))
             }
         }
         .lineLimit(1)

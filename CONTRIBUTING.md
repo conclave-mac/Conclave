@@ -1,4 +1,4 @@
-# Contributing to Conclave
+# Contributing to Krites
 
 Thanks for your interest. Bug reports, fixes and focused improvements are welcome. For larger
 changes, please open an issue first so we can agree on the approach.
@@ -8,14 +8,14 @@ changes, please open an issue first so we can agree on the approach.
 Requirements: macOS 26, Xcode (for `swiftc` and `actool`), Node.js 24.
 
 ```bash
-git clone https://github.com/conclave-mac/Conclave.git
-cd conclave
+git clone https://github.com/krites-mac/Krites.git
+cd Krites
 npm ci
 ```
 
 - `npm start` — runs the engine alone on `http://localhost:4848`, data in the project folder,
   keys from `.env` (copy `.env.example`). Development only: no token is required in this mode.
-- `npm run app` — builds `dist/Conclave.app`; `npm run app:install` also copies it to
+- `npm run app` — builds `dist/Krites.app`; `npm run app:install` also copies it to
   `/Applications`.
 
 macOS asks again for Keychain access after each rebuild (there is no Apple Developer Team ID).

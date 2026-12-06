@@ -70,10 +70,10 @@ enum AppLanguage: String, CaseIterable, Identifiable {
     @MainActor static func launchIfPending() {
         guard relaunchPending else { return }
         relaunchPending = false
-        // Il nome dello script di aggiornamento arriva come argomento ("conclave-" + "update"): scritto per
+        // Il nome dello script di aggiornamento arriva come argomento ("krites-" + "update"): scritto per
         // intero nel testo, `pgrep -f` troverebbe anche questo script.
         let script = """
-        PID="$1" APP="$2" OTHER="conclave-$3"
+        PID="$1" APP="$2" OTHER="krites-$3"
         for _ in $(seq 300); do kill -0 "$PID" 2>/dev/null || break; sleep 0.2; done
         for _ in $(seq 450); do /usr/bin/pgrep -f "$OTHER" >/dev/null 2>&1 || break; sleep 0.2; done
         env=()
@@ -82,7 +82,7 @@ enum AppLanguage: String, CaseIterable, Identifiable {
         """
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/bin/bash")
-        p.arguments = ["-c", script, "conclave-relaunch", String(getpid()), Bundle.main.bundleURL.path, "update"]
+        p.arguments = ["-c", script, "krites-relaunch", String(getpid()), Bundle.main.bundleURL.path, "update"]
         p.standardInput = FileHandle.nullDevice
         p.standardOutput = FileHandle.nullDevice
         p.standardError = FileHandle.nullDevice

@@ -122,7 +122,7 @@ struct Keychain {
     func write(_ account: String, _ value: String, label: String? = nil) throws {
         guard !value.isEmpty else { return try delete(account) }
         var command = try ["add-generic-password", "-U", "-s", service, "-a", account,
-                       "-l", label ?? "Conclave – \(account)",
+                       "-l", label ?? "Krites – \(account)",
                        "-w", Self.base64Prefix + Data(value.utf8).base64EncodedString()].map { try Self.quote($0, account) }
         if let keychain { command.append(try Self.quote(keychain, account)) }
         let line = command.joined(separator: " ")

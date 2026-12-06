@@ -22,7 +22,7 @@ const claudeError = (message: string): Error =>
 const STREAM_IDLE_MS = 20_000;
 
 // Cartella vuota come cwd: Claude non vede file di progetto.
-const SANDBOX_DIR = mkdtempSync(join(tmpdir(), "conclave-"));
+const SANDBOX_DIR = mkdtempSync(join(tmpdir(), "krites-"));
 const TIMEOUT_MS = 240_000;
 /** Unici strumenti concessi per la ricerca sul web (inclusi nell'abbonamento). */
 const WEB_TOOLS = "WebSearch,WebFetch";
