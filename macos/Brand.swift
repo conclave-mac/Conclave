@@ -136,11 +136,11 @@ enum Brand {
     static let peach = warm("BrandPeach", 0xFFA36B, 0xE08A6A)
     static let sky = warm("BrandSky", 0x7EA2FF, 0x5B7FE0)
     static let clay = warm("BrandClay", 0xF26A21, 0xFF9660)
-    /// Colori del logo, uguali all'icona: inchiostro (chiaro sullo scuro), argilla e punto verde acqua fissi.
-    /// Il punto è verde acqua (complementare dell'argilla) dal 28 nov 2026: l'oro di prima si confondeva con la c interna.
-    static let logoInk = warm("BrandLogoInk", 0x1F1E1C, 0xEDE8DF)
-    static let logoClay = warm("BrandLogoClay", 0xC96442, 0xC96442)
-    static let logoDot = warm("BrandLogoDot", 0x2A9D8F, 0x2A9D8F)
+    /// Colori del logo, uguali all'icona (6 dic 2026, scelta dell'utente): c esterna blu notte (quasi bianca
+    /// sullo scuro), c interna blu chiaro e punto arancio fissi.
+    static let logoOuter = warm("BrandLogoOuter", 0x2848B8, 0xE8EDFF)
+    static let logoInner = warm("BrandLogoInner", 0x5B8CFF, 0x5B8CFF)
+    static let logoDot = warm("BrandLogoDot", 0xF26A21, 0xF26A21)
     static let amberWarm = warm("BrandAmberWarm", 0xD98A0B, 0xF0BC5E)
     static let olive = warm("BrandOlive", 0x43A32B, 0x86D06C)
     static let rose = warm("BrandRose", 0xE0434A, 0xF58A8E)
@@ -239,16 +239,16 @@ struct CouncilLogo: View {
     var size: CGFloat = 40
 
     var body: some View {
-        // Stesse coordinate dei livelli di AppIcon.icon (griglia 1024): c esterna inchiostro,
-        // c interna argilla, punto oro; aperture a destra tra 40° e 320°. Centro spostato a destra
+        // Stesse coordinate dei livelli di AppIcon.icon (griglia 1024): c esterna, c interna e punto,
+        // estremità tonde; aperture a destra tra 40° e 320°. Centro spostato a destra
         // (540) per compensare otticamente l'apertura della c.
         Canvas { ctx, s in
             let u = s.width / 1024
             let center = CGPoint(x: 540 * u, y: 512 * u)
-            for (r, color) in [(328.0, Brand.logoInk), (195.0, Brand.logoClay)] {
+            for (r, color) in [(328.0, Brand.logoOuter), (195.0, Brand.logoInner)] {
                 var c = Path()
                 c.addArc(center: center, radius: r * u, startAngle: .degrees(40), endAngle: .degrees(320), clockwise: false)
-                ctx.stroke(c, with: .color(color), style: StrokeStyle(lineWidth: 98 * u, lineCap: .butt))
+                ctx.stroke(c, with: .color(color), style: StrokeStyle(lineWidth: 98 * u, lineCap: .round))
             }
             let d = 72 * u
             ctx.fill(Path(ellipseIn: CGRect(x: center.x - d, y: center.y - d, width: d * 2, height: d * 2)), with: .color(Brand.logoDot))
