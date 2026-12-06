@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.16] - 2026-12-06
+
+### Added
+- Native Share button in the toolbar and the File menu.
+- Formulas written in LaTeX are typeset natively, with a Unicode fallback.
+- The onboarding guide opens at the API keys step when Claude is ready but no key is set.
+- Settings show a note when the saved model selection is waiting for an engine restart.
+
+### Changed
+- The new-discussion button, the search field and the buttons in Settings, onboarding and the verdict use the native Liquid Glass capsule style.
+- Open sheets are closed when the app quits.
+
+### Fixed
+- The text now follows the streaming answer while the view is pinned to the bottom.
+- The saved web search choice for follow-up questions is kept when switching discussion and when verifying points.
+- The judge's sources section is merged correctly, oversized URLs are capped and domains without a scheme are checked.
+- A corrupted list of models in a saved discussion no longer prevents it from loading.
+
 ## [0.5.15] - 2026-12-06
 
 ### Added
