@@ -59,6 +59,43 @@ struct DebateResult: View {
         }
     }
 
+    // MARK: Punti da verificare
+
+    /// Verdetto salvato (con le lettere) se questo è l'ultimo della discussione e si può continuare:
+    /// i punti di quelli precedenti sono superati dai turni successivi.
+    private var verification: String? {
+        let last = debate.turns.last { $0.verdict != nil }
+        guard key == (last.map { "turn-\($0.turn)" } ?? "verdict"),
+              CouncilStore.active?.canFollowUp(debate) == true else { return nil }
+        return last?.verdict ?? debate.verdict
+    }
+
+    /// Azione sotto la sezione "Da verificare", con etichetta scritta: prepara la domanda di seguito.
+    private func verifyButton(_ saved: String) -> some View {
+        Button {
+            CouncilStore.active?.prepareVerification(of: saved)
+        } label: {
+            Label(L("Verifica questi punti"), systemImage: "checklist")
+        }
+        .buttonStyle(.bordered)
+        .help(L("Prepara la domanda di seguito nel campo in basso: la controlli e la invii tu."))
+    }
+
+    /// Testo del verdetto; con punti da verificare il pulsante sta subito dopo la loro sezione.
+    @ViewBuilder private func verdictText(_ text: String, verify: String?) -> some View {
+        if let verify, let section = VerifyPoints.section(in: text) {
+            let lines = text.components(separatedBy: "\n")
+            let rest = lines[section.end...].joined(separator: "\n")
+            VStack(alignment: .leading, spacing: 14) {
+                MarkdownView(lines[..<section.end].joined(separator: "\n"))
+                verifyButton(verify)
+                if !rest.isEmpty { MarkdownView(rest) }
+            }
+        } else {
+            MarkdownView(text)
+        }
+    }
+
     /// Segnaposto mentre il giudice scrive il verdetto.
     private var judgingPlaceholder: some View {
         HStack(spacing: 10) {
@@ -80,7 +117,7 @@ struct DebateResult: View {
         if let text {
             let parts = CouncilStore.verdictParts(text)
             verdictBox(parts.verdict, summary: parts.debate, by: verdictBy, confidence: confidence, key: key,
-                       copyText: CouncilStore.plainVerdict(text))
+                       copyText: CouncilStore.plainVerdict(text), verify: verification)
         } else if let draft, !draft.isEmpty {
             draftBox(draft)
         } else {
@@ -196,7 +233,7 @@ struct DebateResult: View {
 
     // MARK: Verdetto: scheda protagonista
 
-    private func verdictBox(_ text: String, summary: String?, by verdictBy: String?, confidence: String?, key: String, copyText: String) -> some View {
+    private func verdictBox(_ text: String, summary: String?, by verdictBy: String?, confidence: String?, key: String, copyText: String, verify: String?) -> some View {
         let seal = Image(systemName: "checkmark.seal.fill")
             .font(.system(size: 17))
             .foregroundStyle(Brand.clay)
@@ -241,7 +278,7 @@ struct DebateResult: View {
 
             Rectangle().fill(Brand.hairline).frame(height: 1).accessibilityHidden(true)
 
-            MarkdownView(text)
+            verdictText(text, verify: verify)
                 .frame(maxWidth: 720, alignment: .leading)
                 .padding(.horizontal, 22)
                 .padding(.top, 18)

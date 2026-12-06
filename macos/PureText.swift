@@ -1,4 +1,4 @@
-// PureText.swift — funzioni pure sui testi (titoli, righe macchina, note delle release).
+// PureText.swift — funzioni pure sui testi (titoli, righe macchina, punti da verificare, note delle release).
 // Solo Foundation: le compilano anche le prove in tests/swift/run.sh.
 
 import Foundation
@@ -150,6 +150,152 @@ enum MachineLine {
         let ns = text as NSString
         guard let m = re.matches(in: text, range: NSRange(location: 0, length: ns.length)).last else { return nil }
         return map[ns.substring(with: m.range(at: 1)).lowercased()]
+    }
+}
+
+/// Sezione "Da verificare" del verdetto e domanda di seguito che la riprende ("Verifica questi punti").
+enum VerifyPoints {
+    struct Section: Equatable {
+        /// Testo sotto il titolo (Markdown).
+        let body: String
+        /// Indice della prima riga dopo la sezione, nelle righe del testo analizzato.
+        let end: Int
+        /// Lingua del titolo ("it", "en", …); nil se il titolo è in una lingua non riconosciuta.
+        let language: String?
+    }
+
+    /// Il giudice traduce i titoli nella lingua della domanda: si riconoscono dalla parola "verificare".
+    /// L'ordine conta ("da verificare" contiene lo spagnolo "verificar").
+    private static let titles: [(language: String, pattern: String)] = [
+        ("it", "da (?:ri)?verificare|da controllare"),
+        ("de", "überprüf|zu prüfen|nachzuprüfen"),
+        ("nl", "te controleren|te verifiëren|te checken"),
+        ("fr", "[àa] vérifier|points? [àa] confirmer"),
+        ("en", "\\b(?:verify|verified|verification|double[- ]check)\\b|\\b(?:to|needs?) check"),
+        ("es", "(?:por|para|a) (?:verificar|comprobar|confirmar)"),
+    ]
+
+    private struct Heading { let line: Int; let level: Int; let title: String }
+
+    private static func headings(_ lines: [String]) -> [Heading] {
+        var out: [Heading] = []
+        var fence = false
+        for (i, line) in lines.enumerated() {
+            let t = line.trimmingCharacters(in: .whitespacesAndNewlines)
+            if t.hasPrefix("```") || t.hasPrefix("~~~") { fence.toggle(); continue }
+            let level = t.prefix { $0 == "#" }.count
+            guard !fence, (1...6).contains(level), t.dropFirst(level).first == " " else { continue }
+            let title = t.dropFirst(level).trimmingCharacters(in: CharacterSet(charactersIn: " \t#*_:"))
+            out.append(Heading(line: i, level: level, title: title.lowercased().precomposedStringWithCanonicalMapping))
+        }
+        return out
+    }
+
+    private static func language(of title: String) -> String? {
+        titles.first { title.range(of: $0.pattern, options: .regularExpression) != nil }?.language
+    }
+
+    /// La sezione da verificare di un verdetto (senza la sintesi del dibattito); nil se manca o è vuota,
+    /// anche nella forma "Nessun punto da verificare".
+    static func section(in verdict: String) -> Section? {
+        let lines = verdict.components(separatedBy: "\n")
+        let all = headings(lines)
+        let known = all.filter { language(of: $0.title) != nil }
+        var pick = known.last { $0.level <= 2 } ?? known.last { $0.level == 3 }
+        var lang = pick.flatMap { language(of: $0.title) }
+        if pick == nil {
+            // Lingua senza parola riconosciuta: il formato del giudice ha quattro sezioni e questa è la terza.
+            let main = all.filter { $0.level == 2 }
+            let italian = ["risposta", "dove divergono", "perché questa risposta"]
+            guard main.count == 4, !main.contains(where: { italian.contains($0.title) }) else { return nil }
+            pick = main[2]
+        }
+        guard let h = pick else { return nil }
+        let end = all.first { $0.line > h.line && $0.level <= h.level }?.line ?? lines.count
+        let body = lines[(h.line + 1)..<end].joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !body.isEmpty, !saysNothing(body) else { return nil }
+        // Spagnolo e portoghese condividono il titolo: li distinguono le lettere.
+        if lang == "es", (h.title + body).range(of: "[ãõ]|ção|\\bnão\\b", options: .regularExpression) != nil { lang = "pt" }
+        return Section(body: body, end: end, language: lang)
+    }
+
+    /// Una riga sola che dice che non c'è niente: senza citazioni né numeri, altrimenti è un punto vero.
+    private static func saysNothing(_ body: String) -> Bool {
+        let t = body.trimmingCharacters(in: CharacterSet(charactersIn: " \t-*_•.()—–")).lowercased()
+        if t.isEmpty { return true }
+        guard !t.contains("\n"), t.count <= 100, !t.contains("["), !t.contains(where: \.isNumber) else { return false }
+        return t.range(of: "^(?:nessun|niente|nulla|non (?:ci sono|c'è|vi sono|risultano)|none\\b|nothing|no (?:points|claims|items|major|significant)|there (?:are|is) no|n/a|ningun|ningún|nada\\b|no hay|nenhum|não há|aucun|rien\\b|keine|nichts|geen|niets)",
+                       options: .regularExpression) != nil
+    }
+
+    private static let intros: [String: (intro: String, answer: String)] = [
+        "it": ("Verifica questi punti del verdetto. Per ciascuno di' se è confermato, smentito o ancora incerto, e perché:", "Risposta"),
+        "en": ("Check these points from the verdict. For each one, say whether it is confirmed, refuted or still uncertain, and why:", "Answer"),
+        "es": ("Verifica estos puntos del veredicto. Para cada uno, indica si está confirmado, desmentido o sigue siendo incierto, y por qué:", "Respuesta"),
+        "pt": ("Verifique estes pontos do veredito. Para cada um, diga se está confirmado, refutado ou ainda incerto, e porquê:", "Resposta"),
+        "fr": ("Vérifie ces points du verdict. Pour chacun, indique s'il est confirmé, démenti ou encore incertain, et pourquoi :", "Réponse"),
+        "de": ("Überprüfe diese Punkte aus dem Urteil. Gib für jeden an, ob er bestätigt, widerlegt oder noch unsicher ist, und warum:", "Antwort"),
+        "nl": ("Controleer deze punten uit het oordeel. Geef voor elk aan of het bevestigd, weerlegd of nog onzeker is, en waarom:", "Antwoord"),
+    ]
+
+    /// Punti della sezione: voci di elenco (con le righe che le continuano) o paragrafi.
+    static func points(_ body: String) -> [String] {
+        var out: [String] = []
+        var open = false
+        for line in body.components(separatedBy: "\n") {
+            let t = line.trimmingCharacters(in: .whitespacesAndNewlines)
+            if t.isEmpty { open = false; continue }
+            // Solo le voci non rientrate aprono un punto: le sottovoci restano col loro.
+            let item = line.range(of: "^(?:[-*+•]|\\d{1,2}[.)])[ \\t]+", options: .regularExpression) != nil
+            if item || !open { out.append(t) } else { out[out.count - 1] += "\n" + line.trimmingCharacters(in: .newlines) }
+            open = true
+        }
+        return out
+    }
+
+    /// Testo da mettere nel campo della domanda di seguito. Le citazioni restano per lettera (i nomi non
+    /// tornano ai modelli, vedi `VerdictNames`), scritte a parole. Entra nel limite `maxLength` (UTF-16) tenendo
+    /// punti interi; solo se non ci sta neanche il primo lo si accorcia. `fallback`: frase e parola per
+    /// "Risposta" nella lingua dell'interfaccia, quando quella del verdetto non è riconosciuta.
+    static func question(_ section: Section, maxLength: Int,
+                         fallback: (intro: String, answer: String)) -> (text: String, included: Int, total: Int) {
+        let words = section.language.flatMap { intros[$0] } ?? fallback
+        let all = points(section.body).map { clean($0, answer: words.answer) }
+        var text = words.intro + "\n"
+        var included = 0
+        for p in all {
+            let next = text + "\n" + p
+            if next.utf16.count > maxLength { break }
+            text = next
+            included += 1
+        }
+        if included == 0, let first = all.first {
+            text += "\n"
+            var room = maxLength - text.utf16.count - 1
+            for c in first {
+                room -= String(c).utf16.count
+                if room < 0 { break }
+                text.append(c)
+            }
+            text += "…"
+            included = 1
+        }
+        return (text, included, all.count)
+    }
+
+    private static func clean(_ point: String, answer: String) -> String {
+        var p = point.replacingOccurrences(of: "\\*\\*|__", with: "", options: .regularExpression)
+        if let re = try? NSRegularExpression(pattern: "\\[(?:(?:Risposta|Answer) )?([A-L](?:[ \\t]*,[ \\t]*[A-L])*)\\](?!\\()") {
+            let out = NSMutableString(string: p)
+            for m in re.matches(in: p, range: NSRange(location: 0, length: out.length)).reversed() {
+                let letters = out.substring(with: m.range(at: 1)).split(separator: ",")
+                    .map { "\(answer) \($0.trimmingCharacters(in: .whitespaces))" }
+                out.replaceCharacters(in: m.range, with: letters.joined(separator: ", "))
+            }
+            p = out as String
+        }
+        let marked = p.range(of: "^(?:[-*+•|]|\\d{1,2}[.)][ \\t])", options: .regularExpression) != nil
+        return marked ? p : "- " + p
     }
 }
 
