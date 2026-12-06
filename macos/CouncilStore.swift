@@ -867,8 +867,8 @@ final class CouncilStore: ObservableObject {
                     // Scrive una riserva: l'errore del modello precedente non vale più.
                     if !text.isEmpty { $0.error = nil; $0.errorCode = nil }
                 }
-            } else if phase != "research" {
-                // Solo card ancora in attesa: un pezzo in ritardo non riapre una risposta già arrivata.
+            } else {
+                // Compresa la ricerca sul web, di cui arrivano i passi. Solo card ancora in attesa: un pezzo in ritardo non riapre una risposta già arrivata.
                 guard let p = d.phases.first(where: { $0.id == phase }),
                       p.cards.first(where: { $0.id == modelId })?.waiting ?? true else { break }
                 upsert(&d, phase: phase, modelId: modelId) { $0.partial = text.isEmpty ? nil : text; $0.partialModel = model }
