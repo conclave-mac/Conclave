@@ -177,7 +177,8 @@ const out = files();
 const assets = path.join(ICON, 'Assets');
 if (process.argv.includes('--check')) {
   const stale = Object.entries(out).filter(([p, c]) => !fs.existsSync(p) || fs.readFileSync(p, 'utf8') !== c).map(([p]) => path.relative(ROOT, p));
-  const extra = fs.readdirSync(assets).filter((f) => !LAYERS.includes(f)).map((f) => 'in più: ' + f);
+  // I file nascosti (.DS_Store di Finder o Icon Composer) non contano.
+  const extra = fs.readdirSync(assets).filter((f) => !f.startsWith('.') && !LAYERS.includes(f)).map((f) => 'in più: ' + f);
   if (stale.length || extra.length) {
     console.error('icona non aggiornata: ' + [...stale, ...extra].join(', ') + ' (esegui node scripts/icon/generate.mjs)');
     process.exit(1);
@@ -185,7 +186,7 @@ if (process.argv.includes('--check')) {
   console.log('icona aggiornata');
 } else {
   fs.mkdirSync(assets, { recursive: true });
-  for (const f of fs.readdirSync(assets)) if (!LAYERS.includes(f)) fs.rmSync(path.join(assets, f));
+  for (const f of fs.readdirSync(assets)) if (!f.startsWith('.') && !LAYERS.includes(f)) fs.rmSync(path.join(assets, f));
   for (const [p, c] of Object.entries(out)) fs.writeFileSync(p, c);
   console.log('scritti: ' + Object.keys(out).map((p) => path.relative(ROOT, p)).join(', '));
 }
