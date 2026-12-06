@@ -32,7 +32,13 @@ SOURCES=("${(@f)$(ls "$ROOT"/macos/*.swift)}")
 JOBS="$(sysctl -n hw.ncpu)"
 SLICES=()
 for a in "${ARCHS[@]}"; do
-  xcrun swiftc -O -j"$JOBS" -target "$a-apple-macos26.0" "${SOURCES[@]}" -o "$TMP/Conclave-$a" -framework AppKit
+  # SwiftMath (formule, vendorizzato in macos/vendor): modulo statico a sé, per architettura.
+  mkdir -p "$TMP/$a"
+  MATH_SOURCES=("$ROOT"/macos/vendor/SwiftMath/MathRender/**/*.swift)
+  xcrun swiftc -O -j"$JOBS" -target "$a-apple-macos26.0" -module-name SwiftMath -parse-as-library -emit-library -static \
+    -emit-module -emit-module-path "$TMP/$a/SwiftMath.swiftmodule" "${MATH_SOURCES[@]}" -o "$TMP/$a/libSwiftMath.a"
+  xcrun swiftc -O -j"$JOBS" -target "$a-apple-macos26.0" "${SOURCES[@]}" -I "$TMP/$a" -L "$TMP/$a" -lSwiftMath \
+    -o "$TMP/Conclave-$a" -framework AppKit
   SLICES+=("$TMP/Conclave-$a")
 done
 lipo -create "${SLICES[@]}" -output "$APP/Contents/MacOS/Conclave"
@@ -56,6 +62,12 @@ cp "$ROOT/macos/Background.jpg" "$APP/Contents/Resources/"
 cp "$ROOT/macos/BackgroundDark.jpg" "$APP/Contents/Resources/"
 mkdir -p "$APP/Contents/Resources/ProviderIcons"
 cp "$ROOT"/macos/ProviderIcons/*.svg "$APP/Contents/Resources/ProviderIcons/"
+
+echo "→ Font matematico"
+# Latin Modern Math (GUST Font License) e licenza di SwiftMath (MIT).
+mkdir -p "$APP/Contents/Resources/MathFonts"
+cp "$ROOT"/macos/vendor/SwiftMath/fonts/* "$APP/Contents/Resources/MathFonts/"
+cp "$ROOT/macos/vendor/SwiftMath/LICENSE" "$APP/Contents/Resources/MathFonts/SwiftMath-LICENSE.txt"
 
 echo "→ Copia del motore"
 cp -R "$ROOT/src" "$APP/Contents/Resources/server/"

@@ -179,6 +179,43 @@ check(JudgeUsed(nil) == nil, true, "assente (discussioni vecchie)")
 check(JudgeUsed(NSNull()) == nil, true, "null")
 check(JudgeUsed("gemini") == nil, true, "tipo sbagliato")
 
+// MARK: formule
+
+let taylor = "Definizione di serie di Taylor – Per una funzione \\(f\\) con derivate di tutti gli ordini in un punto \\(a\\), la serie di Taylor è\n\\[\nf(x)=\\sum_{n=0}^{\\infty}\\frac{f^{(n)}(a)}{n!}(x-a)^{n}.\n\\]\n(OpenStax, 2023-2024 edizione, sezione 6.3)"
+check(parseMarkdownBlocks(taylor), [
+    .paragraph("Definizione di serie di Taylor – Per una funzione \\(f\\) con derivate di tutti gli ordini in un punto \\(a\\), la serie di Taylor è"),
+    .math("f(x)=\\sum_{n=0}^{\\infty}\\frac{f^{(n)}(a)}{n!}(x-a)^{n}."),
+    .paragraph("(OpenStax, 2023-2024 edizione, sezione 6.3)"),
+], "esempio di Taylor")
+check(extractInlineMath("Definizione di serie di Taylor – Per una funzione \\(f\\) con derivate di tutti gli ordini in un punto \\(a\\), la serie di Taylor è").formulas.map(\.latex), ["f", "a"], "formule nel testo")
+check(parseMarkdownBlocks("$$\na = 1\n- b\n$$"), [.math("a = 1\n- b")], "formula su più righe")
+check(parseMarkdownBlocks("\\[ x^2 \\]."), [.math("x^2 .")], "formula su una riga con punto")
+check(parseMarkdownBlocks("$$x$$ e poi"), [.paragraph("$$x$$ e poi")], "frase che continua: formula nel testo")
+check(parseMarkdownBlocks("\\[\nx\n\\] dove"), [.math("x"), .paragraph("dove")], "testo dopo la chiusura")
+check(parseMarkdownBlocks("testo\n\\[\nf(x)"), [.paragraph("testo\n\\[\nf(x)")], "formula non chiusa")
+check(extractInlineMath("la \\(x + y").formulas.count, 0, "formula nel testo non chiusa")
+check(extractInlineMath("sia $x \\to 0$ e $y=mx+q$, $2x$").formulas.map(\.latex), ["x \\to 0", "y=mx+q", "2x"], "dollaro singolo")
+for money in ["costa $5 o $10", "da 5 $ a 10 $", "$5/$10", "US$ 3 e US$ 4", "$HOME/$USER", "prezzo: $5, sconto $2 \\$"] {
+    check(extractInlineMath(money).formulas.count, 0, "valuta: \(money)")
+}
+check(extractInlineMath("usa `\\(x\\)` e `$y$`").formulas.count, 0, "dentro il codice")
+check(parseMarkdownBlocks("```\n\\[\nx\n\\]\n```"), [.code(language: "", text: "\\[\nx\n\\]")], "blocco di codice")
+check(extractInlineMath("fonte \\[1\\] citata").formulas.count, 0, "parentesi quadre con escape")
+check(parseMarkdownBlocks("| A |\n|---|\n| \\(|x|\\) |"), [.table(header: ["A"], rows: [["\\(|x|\\)"]])], "formula in cella di tabella")
+check(parseMarkdownBlocks("- serie:\n  \\[\n  - x\n  \\]\n- due"),
+      [.list([MarkdownListItem(level: 0, marker: "•", ordered: false, text: "serie:\n\\[\n- x\n\\]"),
+              MarkdownListItem(level: 0, marker: "•", ordered: false, text: "due")])], "formula in un punto di elenco")
+check(parseMarkdownBlocks("1. \\[\nx\n\\]"),
+      [.list([MarkdownListItem(level: 0, marker: "1.", ordered: true, text: "\\[\nx\n\\]")])], "punto che apre la formula")
+check(latexToUnicode("\\frac{f^{(n)}(a)}{n!}(x-a)^{n}"), "(f⁽ⁿ⁾(a))/(n!)(x−a)ⁿ", "frazione in Unicode")
+check(latexToUnicode("\\sum_{n=0}^{\\infty} \\alpha\\to\\sqrt{x+1}"), "∑ₙ₌₀^∞ α → √(x+1)", "sommatoria e radice")
+check(latexToUnicode("\\left( \\foo \\right."), "( foo", "comando sconosciuto")
+check(parseMarkdownBlocks("\\[1\\]"), [.paragraph("\\[1\\]")], "rimando alle fonti da solo su una riga")
+check(extractInlineMath("\\(a senza chiusura\n\n\\(b\\) e \\(c\\)").formulas.map(\.latex), ["b", "c"], "chiusura mancante prima di una riga vuota")
+for broken in ["\\frac", "{{{", "}", "x^", "\\", "\\sqrt[", String(repeating: "{", count: 5000), String(repeating: "^", count: 5000)] {
+    check(latexToUnicode(broken).count >= 0, true, "mai in errore")
+}
+
 if failures.isEmpty {
     print("swift: \(total) prove, tutte passate")
 } else {

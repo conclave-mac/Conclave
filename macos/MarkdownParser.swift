@@ -19,6 +19,7 @@ enum MarkdownBlock: Equatable {
     case table(header: [String], rows: [[String]])
     case quote([MarkdownBlock])
     case code(language: String, text: String)
+    case math(String)          // formula in evidenza (`\[…\]` o `$$…$$`), senza delimitatori
     case rule
 }
 
@@ -39,7 +40,8 @@ private enum MarkdownParser {
     static let maxQuoteDepth = 3
     static let maxTableColumns = 32
 
-    static func parse(_ lines: [String], depth: Int) -> [MarkdownBlock] {
+    static func parse(_ source: [String], depth: Int) -> [MarkdownBlock] {
+        var lines = source
         var blocks: [MarkdownBlock] = []
         var paragraph: [String] = []
         var i = 0
@@ -72,6 +74,20 @@ private enum MarkdownParser {
                     i += 1
                 }
                 blocks.append(.code(language: fence.language, text: body.joined(separator: "\n")))
+                continue
+            }
+
+            // Formula in evidenza
+            if let m = mathBlock(lines, i) {
+                flushParagraph()
+                blocks.append(.math(m.latex))
+                if m.rest.isEmpty {
+                    i = m.end
+                } else {
+                    // Il testo dopo la chiusura si legge come una riga a sé.
+                    i = m.end - 1
+                    lines[i] = m.rest
+                }
                 continue
             }
 
@@ -134,17 +150,31 @@ private enum MarkdownParser {
                 while i < lines.count {
                     let l = lines[i]
                     let t = l.trimmingCharacters(in: .whitespaces)
-                    if let item = listItem(l) {
-                        items.append(item)
+                    if var item = listItem(l) {
                         i += 1
+                        // "- \[" con la formula sulle righe seguenti: restano nel punto.
+                        if let m = mathBlock([item.text] + lines[i..<min(i + maxMathLines, lines.count)], 0), m.end > 1 {
+                            for _ in 1..<m.end {
+                                item.text += "\n" + lines[i].trimmingCharacters(in: .whitespaces)
+                                i += 1
+                            }
+                        }
+                        items.append(item)
                         continue
                     }
                     if t.isEmpty {
                         // Riga vuota: l'elenco continua solo se segue un altro punto.
                         var j = i + 1
                         while j < lines.count, lines[j].trimmingCharacters(in: .whitespaces).isEmpty { j += 1 }
-                        if j < lines.count, listItem(lines[j]) != nil { i = j; continue }
+                        if j < lines.count, listItem(lines[j]) != nil || isItemMath(lines, j) { i = j; continue }
                         break
+                    }
+                    // Formula in evidenza rientrata: fa parte del punto.
+                    if !items.isEmpty, isItemMath(lines, i), let m = mathBlock(lines, i) {
+                        let body = lines[i..<m.end].map { $0.trimmingCharacters(in: .whitespaces) }
+                        items[items.count - 1].text += "\n" + body.joined(separator: "\n")
+                        i = m.end
+                        continue
                     }
                     if startsBlock(lines, i) { break }
                     // Riga di continuazione del punto precedente
@@ -293,16 +323,58 @@ private enum MarkdownParser {
         return isTableSeparator(lines[i + 1])
     }
 
+    static let maxMathLines = 60
+
+    static func isItemMath(_ lines: [String], _ i: Int) -> Bool {
+        leadingSpaces(lines[i]) >= 2 && mathBlock(lines, i) != nil
+    }
+
+    /// Formula in evidenza che comincia alla riga `i`: `\[…\]` o `$$…$$`, su una riga o più. `end` è la
+    /// prima riga non consumata, `rest` il testo dopo la chiusura sull'ultima riga. nil se non è chiusa
+    /// (risposta in arrivo: resta testo) o se sulla riga di apertura la frase continua (formula nel testo).
+    static func mathBlock(_ lines: [String], _ i: Int) -> (latex: String, end: Int, rest: String)? {
+        let first = lines[i].trimmingCharacters(in: .whitespaces)
+        let close: String
+        if first.hasPrefix("\\[") { close = "\\]" } else if first.hasPrefix("$$") { close = "$$" } else { return nil }
+        var body: [String] = []
+        var j = i
+        var line = String(first.dropFirst(2))
+        while true {
+            if let r = line.range(of: close) {
+                body.append(String(line[..<r.lowerBound]))
+                var rest = line[r.upperBound...].trimmingCharacters(in: .whitespaces)
+                // La punteggiatura dopo la chiusura resta attaccata alla formula.
+                if rest.allSatisfy({ ".,;:".contains($0) }) {
+                    body[body.count - 1] += rest
+                    rest = ""
+                } else if j == i {
+                    return nil
+                }
+                let latex = body.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
+                // "\[1\]" da solo su una riga è un rimando alle fonti, non una formula.
+                if close == "\\]", j == i, latex.allSatisfy({ "0123456789,;.- ".contains($0) }) { return nil }
+                return latex.isEmpty ? nil : (latex, j + 1, rest)
+            }
+            body.append(line)
+            j += 1
+            guard j < lines.count, j - i < maxMathLines, fenceOpening(lines[j]) == nil else { return nil }
+            line = lines[j].trimmingCharacters(in: .whitespaces)
+            if line.isEmpty { return nil }
+        }
+    }
+
     static func startsBlock(_ lines: [String], _ i: Int) -> Bool {
         let line = lines[i]
         let t = line.trimmingCharacters(in: .whitespaces)
         return fenceOpening(line) != nil || heading(line) != nil || isRule(t)
-            || quoteContent(line) != nil || isTableStart(lines, i)
+            || quoteContent(line) != nil || isTableStart(lines, i) || mathBlock(lines, i) != nil
     }
 
     /// Divide una riga di tabella sulle "|" non precedute da "\".
     static func splitRow(_ line: String) -> [String] {
-        var t = line.trimmingCharacters(in: .whitespaces)
+        // Le formule si mettono da parte: le loro "|" (valore assoluto, norma) non dividono le celle.
+        let math = extractInlineMath(line.trimmingCharacters(in: .whitespaces))
+        var t = math.text
         if t.hasPrefix("|") { t.removeFirst() }
         if t.hasSuffix("|") && !t.hasSuffix("\\|") { t.removeLast() }
         var cells: [String] = []
@@ -325,7 +397,19 @@ private enum MarkdownParser {
         }
         if escaped { current.append("\\") }
         cells.append(current.trimmingCharacters(in: .whitespaces))
-        return cells
+        return math.formulas.isEmpty ? cells : cells.map { restoreMath($0, math.formulas) }
+    }
+
+    static func restoreMath(_ s: String, _ formulas: [InlineMath]) -> String {
+        var out = ""
+        for u in s.unicodeScalars {
+            if u.value >= mathPlaceholderBase, Int(u.value - mathPlaceholderBase) < formulas.count {
+                out += formulas[Int(u.value - mathPlaceholderBase)].raw
+            } else {
+                out.unicodeScalars.append(u)
+            }
+        }
+        return out
     }
 
     static func normalizeRow(_ row: [String], _ cols: Int) -> [String] {

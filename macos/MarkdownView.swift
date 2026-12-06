@@ -39,7 +39,11 @@ func replaceHTMLLineBreaks(_ s: String) -> String {
 private final class MarkdownCache: @unchecked Sendable {
     static let shared = MarkdownCache()
     final class BlocksBox { let value: [MarkdownBlock]; init(_ v: [MarkdownBlock]) { value = v } }
-    final class InlineBox { let value: AttributedString; init(_ v: AttributedString) { value = v } }
+    final class InlineBox {
+        let value: AttributedString
+        let formulas: [InlineMath]
+        init(_ v: AttributedString, _ f: [InlineMath]) { value = v; formulas = f }
+    }
     let blocks: NSCache<NSString, BlocksBox> = { let c = NSCache<NSString, BlocksBox>(); c.countLimit = 300; return c }()
     let inline: NSCache<NSString, InlineBox> = { let c = NSCache<NSString, InlineBox>(); c.countLimit = 5000; return c }()
 }
@@ -53,11 +57,57 @@ func cachedMarkdownBlocks(_ text: String) -> [MarkdownBlock] {
     return parsed
 }
 
-/// Testo inline con grassetto, corsivo, codice e link (solo http/https). Mai in errore.
+/// Un tratto di testo formattato o una formula (con la resa Unicode, già con lo stile del testo attorno).
+enum InlinePiece {
+    case text(AttributedString)
+    case math(latex: String, fallback: AttributedString)
+}
+
+/// Testo inline diviso nei punti in cui ci sono formule.
+func inlineMarkdownPieces(_ raw: String) -> [InlinePiece] {
+    let parsed = parsedInlineMarkdown(raw)
+    if parsed.formulas.isEmpty { return [.text(parsed.text)] }
+    var pieces: [InlinePiece] = []
+    var rest = parsed.text.startIndex
+    for (range, formula) in placeholders(in: parsed.text, parsed.formulas) {
+        if rest < range.lowerBound { pieces.append(.text(AttributedString(parsed.text[rest..<range.lowerBound]))) }
+        let attributes = parsed.text[range].runs.first?.attributes ?? AttributeContainer()
+        pieces.append(.math(latex: formula.latex, fallback: AttributedString(latexToUnicode(formula.latex), attributes: attributes)))
+        rest = range.upperBound
+    }
+    if rest < parsed.text.endIndex { pieces.append(.text(AttributedString(parsed.text[rest...]))) }
+    return pieces
+}
+
+private func placeholders(in text: AttributedString, _ formulas: [InlineMath]) -> [(Range<AttributedString.Index>, InlineMath)] {
+    var found: [(Range<AttributedString.Index>, InlineMath)] = []
+    var i = text.startIndex
+    while i < text.endIndex {
+        let next = text.characters.index(after: i)
+        if let u = text.characters[i].unicodeScalars.first, u.value >= mathPlaceholderBase,
+           Int(u.value - mathPlaceholderBase) < formulas.count {
+            found.append((i..<next, formulas[Int(u.value - mathPlaceholderBase)]))
+        }
+        i = next
+    }
+    return found
+}
+
+/// Testo inline con grassetto, corsivo, codice e link (solo http/https); le formule in testo Unicode.
 func renderInlineMarkdown(_ raw: String) -> AttributedString {
+    inlineMarkdownPieces(raw).reduce(into: AttributedString()) { out, piece in
+        switch piece {
+        case let .text(s): out += s
+        case let .math(_, fallback): out += fallback
+        }
+    }
+}
+
+private func parsedInlineMarkdown(_ raw: String) -> (text: AttributedString, formulas: [InlineMath]) {
     let key = raw as NSString
-    if let hit = MarkdownCache.shared.inline.object(forKey: key) { return hit.value }
-    let s = replaceHTMLLineBreaks(raw)
+    if let hit = MarkdownCache.shared.inline.object(forKey: key) { return (hit.value, hit.formulas) }
+    let math = raw.utf8.count > 80_000 ? (text: raw, formulas: []) : extractInlineMath(raw)
+    let s = replaceHTMLLineBreaks(math.text)
     var result: AttributedString
     if s.count > 20_000 {
         result = AttributedString(s)   // troppo lungo: testo semplice
@@ -93,8 +143,8 @@ func renderInlineMarkdown(_ raw: String) -> AttributedString {
             result = AttributedString(s)
         }
     }
-    MarkdownCache.shared.inline.setObject(.init(result), forKey: key)
-    return result
+    MarkdownCache.shared.inline.setObject(.init(result, math.formulas), forKey: key)
+    return (result, math.formulas)
 }
 
 // MARK: - Vista
@@ -145,7 +195,7 @@ private struct MarkdownBlockView: View {
     var body: some View {
         switch block {
         case let .heading(level, text):
-            Text(renderInlineMarkdown(text))
+            InlineMarkdownText(raw: text, size: (level <= 2 ? 15 : Brand.bodySize) * zoom)
                 .font(headingFont(level))
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -156,7 +206,7 @@ private struct MarkdownBlockView: View {
                 .accessibilityHeading(accessibilityLevel(level))
 
         case let .paragraph(text):
-            Text(renderInlineMarkdown(text))
+            InlineMarkdownText(raw: text, size: Brand.bodySize * zoom)
                 .font(baseFont)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -190,6 +240,9 @@ private struct MarkdownBlockView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Brand.hover, in: RoundedRectangle(cornerRadius: Brand.Radius.control, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: Brand.Radius.control, style: .continuous).strokeBorder(Brand.hairline, lineWidth: 1).allowsHitTesting(false))
+
+        case let .math(latex):
+            DisplayMathView(latex: latex, size: Brand.bodySize * zoom)
 
         case .rule:
             Rectangle().fill(Brand.hairline).frame(height: 1).padding(.vertical, 6)
@@ -233,13 +286,25 @@ private struct MarkdownListView: View {
                         .monospacedDigit()
                         .foregroundStyle(item.ordered ? AnyShapeStyle(Brand.text) : AnyShapeStyle(Brand.secondaryText))
                         .frame(width: markerWidth, alignment: item.ordered ? .trailing : .center)
-                    Text(renderInlineMarkdown(item.text))
-                        .font(baseFont)
-                        .fixedSize(horizontal: false, vertical: true)
+                    itemContent(item.text)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .padding(.leading, CGFloat(item.level) * 20 * zoom)
             }
+        }
+    }
+
+    /// Un punto con una formula in evidenza è fatto di blocchi, gli altri di solo testo.
+    @ViewBuilder
+    private func itemContent(_ text: String) -> some View {
+        // Si analizzano solo i punti che possono averne una: tutti gli altri riempirebbero la cache dei blocchi.
+        if text.contains("\\[") || text.contains("$$"), case let blocks = cachedMarkdownBlocks(text),
+           blocks.contains(where: { if case .math = $0 { true } else { false } }) {
+            AnyView(MarkdownBlocksStack(blocks: blocks, baseFont: baseFont))
+        } else {
+            InlineMarkdownText(raw: text, size: Brand.bodySize * zoom)
+                .font(baseFont)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 }
@@ -288,11 +353,26 @@ private struct MarkdownTableView: View {
         return (0..<header.count).map { col in
             var lo: CGFloat = 0, hi: CGFloat = 0
             for row in [header] + rows where col < row.count {
-                let plain = String(renderInlineMarkdown(row[col]).characters)
+                // Le formule contano con la larghezza dell'immagine composta, non della resa Unicode.
+                var plain = ""
+                var formulas: CGFloat = 0
+                for piece in inlineMarkdownPieces(row[col]) {
+                    switch piece {
+                    case let .text(s): plain += String(s.characters)
+                    case let .math(latex, fallback):
+                        if let t = MathRenderer.inline(latex, textSize: Brand.bodySize * zoom) {
+                            formulas += t.width
+                            lo = max(lo, t.width)
+                        } else {
+                            plain += String(fallback.characters)
+                        }
+                    }
+                }
                 for line in plain.split(separator: "\n") {
-                    hi = max(hi, width(line))
+                    hi = max(hi, width(line) + formulas)
                     for word in line.split(whereSeparator: \.isWhitespace) { lo = max(lo, width(word)) }
                 }
+                hi = max(hi, formulas)
             }
             let low = lo + padding
             return (low, max(low, min(hi + padding, 320 * zoom)))
@@ -369,7 +449,7 @@ private struct MarkdownTableView: View {
     }
 
     private func cellView(_ text: String, width: CGFloat, header: Bool) -> some View {
-        Text(renderInlineMarkdown(text))
+        InlineMarkdownText(raw: text, size: Brand.bodySize * zoom)
             .font(baseFont)
             .fontWeight(header ? .semibold : nil)
             .fixedSize(horizontal: false, vertical: true)

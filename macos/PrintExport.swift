@@ -4,6 +4,7 @@
 // La carta è sempre bianca: colori fissi nero/grigio, mai i colori dinamici del tema.
 
 import AppKit
+import SwiftMath
 
 enum DebatePrint {
     private static let bodySize: CGFloat = 11
@@ -112,6 +113,20 @@ enum DebatePrint {
                         .font: NSFont.monospacedSystemFont(ofSize: bodySize - 1.5, weight: .regular),
                         .foregroundColor: color, .paragraphStyle: p]))
                 }
+            case let .math(latex):
+                let p = paragraph(indent: indent, before: 4, after: 10)
+                p.alignment = .center
+                let font = NSFont.systemFont(ofSize: bodySize)
+                if let t = MathRenderer.typeset(latex, textSize: bodySize, display: true) {
+                    // Troppo larga per la pagina: si rimpicciolisce (è un disegno vettoriale).
+                    let line = NSMutableAttributedString(attributedString: attachment(t, scale: min(1, (440 - indent) / t.width)))
+                    line.append(NSAttributedString(string: "\n"))
+                    line.addAttributes([.font: font, .foregroundColor: color, .paragraphStyle: p], range: NSRange(location: 0, length: line.length))
+                    out.append(line)
+                } else {
+                    out.append(NSAttributedString(string: latexToUnicode(latex) + "\n", attributes: [
+                        .font: font, .foregroundColor: color, .paragraphStyle: p]))
+                }
             case .rule:
                 // Riga orizzontale: paragrafo vuoto con il solo bordo inferiore.
                 let block = fullWidthBlock()
@@ -157,8 +172,21 @@ enum DebatePrint {
     private static func inline(_ raw: String, size: CGFloat, weight: NSFont.Weight = .regular, color: NSColor, style: NSParagraphStyle) -> NSAttributedString {
         let base = NSFont.systemFont(ofSize: size, weight: weight)
         let out = NSMutableAttributedString()
-        let parsed = renderInlineMarkdown(raw)
-        for run in parsed.runs {
+        for part in inlineMarkdownPieces(raw) {
+            let parsed: AttributedString
+            switch part {
+            case let .text(s):
+                parsed = s
+            case let .math(latex, fallback):
+                if let t = MathRenderer.inline(latex, textSize: size) {
+                    let formula = NSMutableAttributedString(attributedString: attachment(t))
+                    formula.addAttributes([.font: base, .foregroundColor: color, .paragraphStyle: style], range: NSRange(location: 0, length: formula.length))
+                    out.append(formula)
+                    continue
+                }
+                parsed = fallback
+            }
+            for run in parsed.runs {
             let piece = String(parsed[run.range].characters)
             var font = base
             let intent = run.inlinePresentationIntent ?? []
@@ -178,8 +206,17 @@ enum DebatePrint {
                 attrs[.underlineStyle] = NSUnderlineStyle.single.rawValue
             }
             out.append(NSAttributedString(string: piece, attributes: attrs))
+            }
         }
         out.append(NSAttributedString(string: "\n", attributes: [.font: base, .paragraphStyle: style]))
         return out
+    }
+
+    /// Formula composta come allegato, sulla linea di base. In stampa il nero dell'immagine è quello giusto.
+    private static func attachment(_ t: MathTypeset, scale: CGFloat = 1) -> NSAttributedString {
+        let a = NSTextAttachment()
+        a.image = t.image
+        a.bounds = NSRect(x: 0, y: -t.descent * scale, width: t.width * scale, height: (t.ascent + t.descent) * scale)
+        return NSAttributedString(attachment: a)
     }
 }

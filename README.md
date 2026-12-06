@@ -204,5 +204,6 @@ Two parts that talk only over local HTTP (JSON API + Server-Sent Events):
 
 ## License
 
-[MIT](LICENSE). Conclave is an independent project, not affiliated with Anthropic, Google, OpenAI
+[MIT](LICENSE). Math formulas are typeset with [SwiftMath](https://github.com/mgriebling/SwiftMath)
+(MIT, vendored in `macos/vendor/SwiftMath`) and the Latin Modern Math font (GUST Font License). Conclave is an independent project, not affiliated with Anthropic, Google, OpenAI
 or any other model provider.
