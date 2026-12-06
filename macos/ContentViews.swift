@@ -1644,6 +1644,8 @@ private struct FollowupBar: View {
                 if let image { store.addPastedImage(image, to: .followup) } else { store.addAttachments(urls, to: .followup) }
             }
         }
+        // "Verifica questi punti" ha preparato la domanda: il cursore va nel campo.
+        .onChange(of: store.followupFocusRequest) { focused = true }
         .onDisappear { pasteMonitor.stop() }
     }
 
