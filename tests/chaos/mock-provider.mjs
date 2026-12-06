@@ -83,6 +83,11 @@ function okText(model, user) {
     if (sc.includes("confmd")) t = `**CONFIDENCE:** High\n\n${t}`;
     else if (!sc.includes("noconf")) t = `AFFIDABILITÀ: alta\n\n${t}`;
   }
+  // Scenari "fn…": giudice e risponditore citano una fonte del dossier (scritta in modo un po' diverso),
+  // l'indirizzo della domanda dell'utente e uno inventato.
+  if (/fn\d/.test(scenarioOf(user)) && (user.includes("POSIZIONI FINALI DEI MEMBRI") || user.includes("NUOVA DOMANDA:\n"))) {
+    t += `\n\n## Da verificare\n- Confermato [F1] (${DOSSIER_URL}/).\n- Dalla domanda: https://utente.example.com/orari\n- Inventata: [orario](https://inventata.example.net/x).`;
+  }
   const nq = user.split("NUOVA DOMANDA:\n").at(-1);
   if (nq !== user) t += `\n\nECO[${nq.split("\n")[0].slice(0, 120)}]`;
   return t;
@@ -313,6 +318,13 @@ async function handle(req, res) {
     case "openai/gpt-oss-20b":
       // Come GPT-OSS su Groq: con browser_search produce il dossier (con i rimandi 【…】).
       if (!searching) return send(res, 200, completion(model, okText(model, user)));
+      // "fn3": rifiuta la ricerca in streaming. "fn4": il modello principale cade dopo il primo passo.
+      if (/fn3/.test(scenario) && res.streaming) return send(res, 400, err("`stream` is not supported with browser_search", "invalid_request_error"));
+      if (/fn4/.test(scenario) && model === "openai/gpt-oss-120b") {
+        startStream(res);
+        res.write(sseChunk(model, { executed_tools: [{ index: 0, type: "browser_search", arguments: JSON.stringify({ query: "tentativo caduto FN4" }) }] }));
+        return setTimeout(() => res.destroy(), 800);
+      }
       if (/hang/.test(scenario)) {
         hanging++;
         req.socket.setTimeout(0);
@@ -324,6 +336,7 @@ async function handle(req, res) {
         // Pagine consultate dallo strumento: quella non citata nel testo va aggiunta dal motore.
         c.choices[0].message.executed_tools = [{ type: "browser_search", search_results: { results: [
           { title: "x", url: DOSSIER_URL }, { title: "y", url: "https://example.org/altra" }] } }];
+        if (res.streaming) return streamSearch(res, c, scenario);
         return send(res, 200, c);
       }
     case "tpm": {
@@ -353,6 +366,35 @@ async function handle(req, res) {
     default:
       return send(res, 404, err(`model not found: ${model}`, "invalid_request_error"));
   }
+}
+
+/**
+ * Ricerca in streaming (scenari "aa" e "fn…"): prima gli strumenti eseguiti (`delta.executed_tools`, forma dei
+ * tipi dell'SDK di Groq), poi il dossier a pezzi. "fn" nell'etichetta: più lenta, per vedere i passi in diretta.
+ */
+function streamSearch(res, body, scenario) {
+  const msg = body.choices[0].message;
+  const tool = msg.executed_tools[0];
+  const pause = scenario.includes("fn") ? 400 : 0;
+  const deltas = [
+    { role: "assistant", executed_tools: [{ index: 0, type: "browser_search", arguments: JSON.stringify({ query: "treno Roma Milano CHAOS" }) }] },
+    { executed_tools: [{ index: 0, type: "browser_search", arguments: "", search_results: tool.search_results }] },
+    { executed_tools: [{ index: 1, type: "browser.open", arguments: JSON.stringify({ url: "https://example.org/pagina-aperta" }) }] },
+    ...chunksOf(msg.content).map((content) => ({ content })),
+  ];
+  startStream(res);
+  let i = 0;
+  const next = () => {
+    if (res.destroyed) return;
+    if (i < deltas.length) {
+      res.write(sseChunk(body.model, deltas[i++]));
+      return pause && i <= 4 ? setTimeout(next, pause) : next();
+    }
+    res.write(sseChunk(body.model, {}, "stop"));
+    res.write("data: [DONE]\n\n");
+    res.end();
+  };
+  next();
 }
 
 // Server solo se eseguito direttamente: run.mjs importa questo file per MODELS e FAKE_GOOGLE_KEY.

@@ -4,6 +4,7 @@ import { saveMessage, finishDebate, finishTurn, type MessageRow } from "../db.ts
 import * as P from "./prompts.ts";
 import { redact } from "../redact.ts";
 import { findResearcher, runResearch, type ResearchSelection } from "./research.ts";
+import { checkSources, lastSourceNumber } from "./sources.ts";
 import { CodedError, errorCode, type ErrorCode } from "../errors.ts";
 
 export type Phase = "research" | "initial" | "critique" | "revise" | "final" | "verdict" | "answer";
@@ -372,7 +373,8 @@ export async function firstInChain(
  * Ricerca sul web: un solo ricercatore, prima delle risposte. Ogni esito diverso dal
  * dossier (nessun ricercatore, errore, tempo scaduto) è non fatale: si prosegue senza.
  */
-export async function researchPhase(ctx: TurnCtx, question: string, claudeModel: string, selection: ResearchSelection): Promise<P.Material["research"]> {
+export async function researchPhase(ctx: TurnCtx, question: string, claudeModel: string, selection: ResearchSelection,
+  earlier: string[] = []): Promise<P.Material["research"]> {
   const who = findResearcher(selection);
   if (!who) {
     const note = "Ricerca sul web non disponibile: serve Claude oppure una chiave Groq con GPT-OSS.";
@@ -382,20 +384,37 @@ export async function researchPhase(ctx: TurnCtx, question: string, claudeModel:
   }
   ctx.emit({ type: "phase", phase: "research" });
   const m = meter("research", who.def.id);
+  const modelId = `research:${who.def.id}`;
+  // Passi in diretta come testo parziale della card (eventi `delta`): non si salvano, il dossier è solo l'esito.
+  const live = streamer(ctx, "research", modelId);
+  let shown = false;
+  const onProgress = (t: string, model: string) => { shown ||= !!t; m.text(t, model); live.onText(t, model); };
   try {
-    const r = await withBudget(RESEARCH_BUDGET_MS, ctx.signal, (budget) => runResearch(who, question, claudeModel, budget));
+    const r = await withBudget(RESEARCH_BUDGET_MS, ctx.signal, (budget) =>
+      runResearch(who, question, claudeModel, budget, { onProgress, firstSource: lastSourceNumber(earlier) + 1 }))
+      .finally(live.close);
     m.end("ok", r.model);
-    const modelId = `research:${who.def.id}`;
     save(ctx, { model_id: modelId, phase: "research", content: r.text, error: null, ms: r.ms, model_used: r.model, replaced: r.replaced });
     ctx.emit({ type: "message", phase: "research", modelId, text: r.text, ms: r.ms, model: r.model, replaced: r.replaced });
     return { text: r.text, date: new Date().toISOString().slice(0, 10) };
   } catch (e) {
     m.end(ctx.signal.aborted ? "cancelled" : errorCode(e));
     if (ctx.signal.aborted) throw new Error("cancelled");
-    failure(ctx, "research", "research", `ricerca non riuscita, si prosegue senza (${(e as Error).message})`, errorCode(e));
+    // Passi già mostrati: l'errore chiude quella stessa voce, altrimenti resterebbe in attesa accanto.
+    failure(ctx, "research", shown ? modelId : "research", `ricerca non riuscita, si prosegue senza (${(e as Error).message})`, errorCode(e));
     return undefined;
   }
 }
+
+/** Dossier di ricerca che il giudice (o il risponditore) aveva davanti: i precedenti e quello del turno. */
+const dossiersOf = (current: P.Material["research"], conversation?: P.Conversation): string[] =>
+  [...(conversation?.research ?? []), ...(current ? [current] : [])].map((r) => r.text);
+
+/** Materiale scritto o allegato dall'utente: i suoi indirizzi non sono inventati. */
+const userTextsOf = (attachments?: P.Attachment[], conversation?: P.Conversation): string[] => [
+  ...(attachments ?? []).map((a) => a.text),
+  ...(conversation ? [conversation.question, ...conversation.attachments.map((a) => a.text), ...conversation.exchanges.map((x) => x.question)] : []),
+];
 
 /** Esito finale di un turno: il turno 0 scrive verdetto e titolo, gli altri solo lo stato. */
 /** Chiude il turno; restituisce il titolo in vigore (quello scelto dall'utente con Rinomina resta). */
@@ -569,7 +588,8 @@ export async function runDebate(
     if (opts.webSearch) {
       const q = material.followup ? P.followupResearchQuestion(question, material.followup.original) : question;
       // Claude cerca solo se è una voce o il giudice scelto (non le riserve automatiche).
-      material.research = await researchPhase(ctx, q, opts.claudeModel, { models, judge: chosenJudge });
+      material.research = await researchPhase(ctx, q, opts.claudeModel, { models, judge: chosenJudge },
+        material.followup?.conversation.research.map((r) => r.text));
     }
 
     // Fase iniziale: risposte indipendenti.
@@ -658,6 +678,8 @@ export async function runDebate(
       split.verdict = P.splitDebate(conf.verdict);
       // Solo la riga del titolo, niente verdetto: si prova il giudice successivo.
       if (!split.verdict.trim()) throw new Error("verdetto vuoto");
+      split.verdict = checkSources(split.verdict, dossiersOf(material.research, material.followup?.conversation),
+        [question, parent?.question ?? "", ...userTextsOf(material.attachments, material.followup?.conversation)]);
       // Nei turni ≥ 1 il titolo della discussione non cambia.
       title = turn === 0 ? split.title : null;
       confidence = conf.confidence;
@@ -708,7 +730,7 @@ export async function runQuickAnswer(
     if (opts.webSearch) {
       // Voci della discussione e risponditore scelto (al posto del giudice).
       material.research = await researchPhase(ctx, P.followupResearchQuestion(question, opts.conversation.question), opts.claudeModel,
-        { models: opts.fallbacks, judge: chosen });
+        { models: opts.fallbacks, judge: chosen }, opts.conversation.research.map((r) => r.text));
     }
     emit({ type: "phase", phase: "answer" });
     const user = P.quickPrompt(question, opts.conversation, material);
@@ -722,7 +744,9 @@ export async function runQuickAnswer(
         .then((x) => { tm.end("ok", x.model); return x; }, (e) => { tm.end(ctx.signal.aborted ? "cancelled" : errorCode(e)); throw e; })
         .finally(live.close);
       if (!r.text.trim()) throw new Error("risposta vuota");
-      const text = m.id === chosen.id ? r.text : `> Risposta di riserva: ${m.label} (${chosen.label} non disponibile)\n\n${r.text}`;
+      const answer = checkSources(r.text, dossiersOf(material.research, opts.conversation),
+        [question, ...userTextsOf(material.attachments, opts.conversation)]);
+      const text = m.id === chosen.id ? answer : `> Risposta di riserva: ${m.label} (${chosen.label} non disponibile)\n\n${answer}`;
       save(ctx, { model_id: m.id, phase: "answer", content: text, error: null, ms: r.ms, model_used: r.model, replaced: r.replaced });
       emit({ type: "message", phase: "answer", modelId: m.id, text, ms: r.ms, model: r.model, replaced: r.replaced });
     }, (m, error, code) => failure(ctx, "answer", m.id, error, code));
