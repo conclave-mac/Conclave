@@ -98,6 +98,44 @@ check(hidden("testo\nCAMBIAMENTI climatici"), "testo\nCAMBIAMENTI climatici", "t
 check(hidden("testo\nCamb"), "testo\nCamb", "inizio di parola in minuscolo intatto")
 check(hidden("CAMBIAMENTI: minori\naltro testo"), "CAMBIAMENTI: minori\naltro testo", "solo in coda")
 
+// MARK: VerifyPoints
+
+let verdict = "## Risposta\nSì.\n\n## Dove divergono\nConcordano.\n\n## Da verificare\n- Il dato del **40%** [B].\n- La data [A, C].\n\n## Perché questa risposta\nPerché sì."
+let section = VerifyPoints.section(in: verdict)
+check(section?.body, "- Il dato del **40%** [B].\n- La data [A, C].", "sezione estratta")
+check(section?.language, "it", "lingua italiana")
+check(section.map { verdict.components(separatedBy: "\n")[$0.end] }, "## Perché questa risposta", "fine della sezione")
+func body(_ title: String, _ text: String = "- x [A]") -> VerifyPoints.Section? {
+    VerifyPoints.section(in: "## Risposta\nr\n## \(title)\n\(text)")
+}
+for (title, lang) in [("To Verify", "en"), ("Points to be verified", "en"), ("**Por verificar**", "es"), ("À vérifier", "fr"),
+                      ("Zu überprüfen", "de"), ("Te verifiëren", "nl"), ("Da verificare:", "it")] {
+    check(body(title)?.language, lang, "titolo \(title)")
+}
+check(body("A verificar", "- Não há dados [A]")?.language, "pt", "portoghese")
+check(VerifyPoints.section(in: "## Risposta\nr\n## Perché questa risposta\np"), nil, "sezione assente")
+check(body("Da verificare", ""), nil, "sezione vuota")
+check(body("Da verificare", "Nessun punto da verificare."), nil, "dichiarata vuota")
+check(body("To verify", "- None."), nil, "dichiarata vuota in inglese")
+check(body("Da verificare", "Nessuno studio conferma il dato [B].") != nil, true, "punto che inizia con Nessuno")
+check(VerifyPoints.section(in: "## 答え\na\n## 相違点\nb\n## 要確認\n- c [A]\n## 理由\nd")?.body, "- c [A]", "altra lingua: terza sezione")
+check(VerifyPoints.section(in: "## 答え\na\n## 理由\nd"), nil, "altra lingua senza quattro sezioni")
+check(VerifyPoints.section(in: "## Risposta\na\n## Extra\nb\n## Dove divergono\nc\n## Perché questa risposta\nd"), nil, "italiano senza sezione")
+check(VerifyPoints.section(in: "## Risposta\n```\n## Da verificare\n- no\n```"), nil, "titolo nel codice")
+
+check(VerifyPoints.points("- uno\n  segue\n  - sotto\n- due\n\nparagrafo"), ["- uno\n  segue\n  - sotto", "- due", "paragrafo"], "punti")
+let fallback = (intro: "Intro:", answer: "R")
+let q = VerifyPoints.question(section!, maxLength: 10_000, fallback: fallback)
+check(q.text.hasSuffix(":\n\n- Il dato del 40% Risposta B.\n- La data Risposta A, Risposta C."), true, "domanda con le lettere a parole")
+check([q.included, q.total], [2, 2], "tutti i punti")
+let unknown = VerifyPoints.Section(body: "uno [A]\n\n- due", end: 0, language: nil)
+check(VerifyPoints.question(unknown, maxLength: 100, fallback: fallback).text, "Intro:\n\n- uno R A\n- due", "frase dell'interfaccia")
+let short = VerifyPoints.question(unknown, maxLength: 18, fallback: fallback)
+check(short.text, "Intro:\n\n- uno R A", "punti interi entro il limite")
+check([short.included, short.total], [1, 2], "punti esclusi contati")
+let tiny = VerifyPoints.question(.init(body: "- " + String(repeating: "😀", count: 50), end: 0, language: nil), maxLength: 20, fallback: fallback)
+check(tiny.text.utf16.count <= 20 && tiny.text.hasSuffix("…"), true, "primo punto accorciato entro il limite UTF-16")
+
 // MARK: RenameTitle
 
 check(RenameTitle.clean("  Titolo  "), "Titolo", "spazi ai lati tolti")

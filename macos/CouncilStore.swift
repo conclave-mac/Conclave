@@ -171,10 +171,16 @@ final class CouncilStore: ObservableObject {
     @Published var attachmentNotice: String?
 
     // Domanda di seguito: campo fisso in fondo alla discussione (stile chat di Claude).
-    @Published var followup = ""
+    @Published var followup = "" {
+        // L'avviso sulla domanda preparata non serve più a campo svuotato (inviato o cancellato).
+        didSet { if followup.isEmpty, followupNotice != nil, followupNotice == verificationNotice { followupNotice = nil } }
+    }
+    private var verificationNotice: String?
     @Published var followupAttachments: [AttachmentItem] = []
     @Published var followupNotice: String?
     @Published var followupError: String?
+    /// Cresce quando un'azione prepara la domanda di seguito: il campo in fondo deve prendere il fuoco.
+    @Published var followupFocusRequest = 0
     @Published var sendingFollowup = false
     /// "quick" (risposta rapida di un modello) o "council" (rilancia il consiglio).
     @Published var followupMode = "quick" { didSet { persist(followupMode, "council.followupMode") } }
@@ -224,7 +230,10 @@ final class CouncilStore: ObservableObject {
         }
     }
 
-    init(port: @escaping () -> Int) { self.port = port }
+    init(port: @escaping () -> Int) {
+        self.port = port
+        Self.active = self
+    }
 
     // MARK: HTTP
 
@@ -1367,6 +1376,38 @@ final class CouncilStore: ObservableObject {
                 followupError = String(format: L("Domanda non inviata: %@"), error.localizedDescription)
             }
         }
+    }
+
+    // MARK: Verifica dei punti del verdetto
+
+    /// Lo store della finestra, per le viste che non lo ricevono (`DebateResult`).
+    static weak var active: CouncilStore?
+
+    /// Prepara nel campo in fondo la domanda sui punti da verificare di `verdict` (testo salvato, con le
+    /// lettere), con la ricerca sul web accesa se si può. Non invia: consuma quote, decide l'utente.
+    /// Un testo già scritto non si sovrascrive.
+    func prepareVerification(of verdict: String) {
+        guard let d = current, canFollowUp(d),
+              let section = VerifyPoints.section(in: Self.verdictParts(verdict).verdict) else { return }
+        followupFocusRequest += 1
+        let q = VerifyPoints.question(section, maxLength: AttachmentLimits.maxQuestion, fallback: (
+            L("Verifica questi punti del verdetto. Per ciascuno di' se è confermato, smentito o ancora incerto, e perché:"),
+            L("Risposta")))
+        if !followup.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            if followup != q.text {
+                verificationNotice = L("Il campo contiene già del testo: svuotalo, poi premi di nuovo «Verifica questi punti».")
+                followupNotice = verificationNotice
+                AccessibilityNotification.Announcement(followupNotice ?? "").post()
+            }
+            return
+        }
+        followup = q.text
+        followupError = nil
+        verificationNotice = q.included < q.total
+            ? String(format: L("Inseriti %d punti su %d: gli altri superavano il limite di caratteri."), q.included, q.total) : nil
+        followupNotice = verificationNotice
+        if webSearchAvailable { followupWebSearch = true }
+        AccessibilityNotification.Announcement(L("Domanda preparata nel campo in fondo: controllala e inviala.")).post()
     }
 
     // MARK: Testi ed esportazione
