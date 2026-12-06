@@ -330,13 +330,17 @@ private func shortContext(_ n: Int?) -> String? {
     return n >= 1_000_000 ? String(format: L("%dM token"), n / 1_000_000) : String(format: L("%dk token"), n / 1000)
 }
 
-private func dateText(_ s: Double?) -> String? {
-    guard let s, s > 0 else { return nil }
+/// Mese nella lingua dell'interfaccia; il formatter è creato una volta sola (costoso da allocare a ogni riga).
+private let monthFormatter: DateFormatter = {
     let f = DateFormatter()
-    // Mese nella lingua dell'interfaccia.
     f.locale = Locale(identifier: Bundle.main.preferredLocalizations.first ?? "it")
     f.dateFormat = "MMM yyyy"
-    return f.string(from: Date(timeIntervalSince1970: s))
+    return f
+}()
+
+private func dateText(_ s: Double?) -> String? {
+    guard let s, s > 0 else { return nil }
+    return monthFormatter.string(from: Date(timeIntervalSince1970: s))
 }
 
 /// Stato con simbolo + testo.

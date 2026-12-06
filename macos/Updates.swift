@@ -50,9 +50,6 @@ enum UpdateCheck {
         return testAPI != nil && u.scheme == "http" && u.host == "127.0.0.1"
     }
 
-    /// Confronto numerico per componenti (vedi `ReleaseText.isNewer`).
-    static func isNewer(_ a: String, than b: String) -> Bool { ReleaseText.isNewer(a, than: b) }
-
     /// Legge la risposta di GitHub.
     static func parse(_ data: Data) -> Release? {
         guard let j = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
@@ -68,9 +65,6 @@ enum UpdateCheck {
         }
         return Release(version: version, notes: j["body"] as? String ?? "", page: page, assets: assets)
     }
-
-    /// Note della release in testo semplice (vedi `ReleaseText.readableNotes`).
-    static func readableNotes(_ raw: String) -> String { ReleaseText.readableNotes(raw) }
 
     /// Ultima versione pubblicata; nil se non ce n'è ancora nessuna.
     static func latest() async throws -> Release? {
@@ -115,7 +109,7 @@ enum UpdateCheck {
             if manual { inform(L("Impossibile controllare gli aggiornamenti"), error.localizedDescription) }
             return
         }
-        guard let release, isNewer(release.version, than: current) else {
+        guard let release, ReleaseText.isNewer(release.version, than: current) else {
             if manual { inform(L("Conclave è aggiornato"), String(format: L("La versione %@ è la più recente."), current)) }
             return
         }
@@ -132,7 +126,7 @@ enum UpdateCheck {
 
         let alert = NSAlert()
         alert.messageText = String(format: L("È disponibile Conclave %@"), release.version)
-        let notes = readableNotes(release.notes)
+        let notes = ReleaseText.readableNotes(release.notes)
         alert.informativeText = String(format: L("Hai la versione %@."), current)
             + (notes.isEmpty ? "" : "\n\n" + (notes.count > 600 ? String(notes.prefix(600)) + "…" : notes))
         // Senza i file della release o senza permesso di scrittura si resta sulla pagina del download.
@@ -158,7 +152,7 @@ enum UpdateCheck {
         guard let wanted = d.string(forKey: installingKey) else { return }
         d.removeObject(forKey: installingKey)
         let current = currentVersion ?? "0"
-        guard isNewer(wanted, than: current) else { return }
+        guard ReleaseText.isNewer(wanted, than: current) else { return }
         let alert = NSAlert()
         alert.messageText = String(format: L("Conclave %@ non è stato installato"), wanted)
         alert.informativeText = L("Non è stato possibile sostituire l'app. Puoi scaricare la versione nuova dalla pagina del download.")

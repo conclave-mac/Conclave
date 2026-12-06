@@ -21,6 +21,8 @@ func debateTitle(_ title: String?, question: String) -> String {
 /// nei turni successivi.
 enum VerdictNames {
     private static let letter = "[A-L]"
+    /// Compilata una volta sola: serve a ogni sostituzione.
+    private static let lettersRegex = try! NSRegularExpression(pattern: "\\b\(letter)\\b")
     private static let list = "\(letter)(?:(?:[ \\t]*,[ \\t]*|[ \\t]+(?:e|ed|and)[ \\t]+)\(letter)\\b)*"
 
     /// Sostituisce solo le citazioni riconoscibili (`[A]`, "Risposta A", "(A, C)", intestazioni di tabella):
@@ -56,8 +58,8 @@ enum VerdictNames {
     /// L'ultimo gruppo di `pattern` è l'elenco di lettere; l'eventuale primo è la parola che lo precede.
     private static func replace(_ text: String, _ pattern: String, _ names: [String: String],
                                 _ make: (String, String) -> String) -> String {
-        guard let re = try? NSRegularExpression(pattern: pattern),
-              let letters = try? NSRegularExpression(pattern: "\\b\(letter)\\b") else { return text }
+        guard let re = try? NSRegularExpression(pattern: pattern) else { return text }
+        let letters = lettersRegex
         let out = NSMutableString(string: text)
         for m in re.matches(in: text, range: NSRange(location: 0, length: out.length)).reversed() {
             let group = out.substring(with: m.range(at: m.numberOfRanges - 1))
@@ -312,9 +314,12 @@ enum VerifyPoints {
         return (text, included, all.count, cut)
     }
 
+    /// Compilata una volta sola: serve a ogni punto elaborato.
+    private static let citationRegex = try? NSRegularExpression(pattern: "\\[(?:(?:Risposta|Answer) )?([A-L](?:[ \\t]*,[ \\t]*[A-L])*)\\](?!\\()")
+
     private static func clean(_ point: String, answer: String) -> String {
         var p = point.replacingOccurrences(of: "\\*\\*|__", with: "", options: .regularExpression)
-        if let re = try? NSRegularExpression(pattern: "\\[(?:(?:Risposta|Answer) )?([A-L](?:[ \\t]*,[ \\t]*[A-L])*)\\](?!\\()") {
+        if let re = citationRegex {
             let out = NSMutableString(string: p)
             for m in re.matches(in: p, range: NSRange(location: 0, length: out.length)).reversed() {
                 let letters = out.substring(with: m.range(at: 1)).split(separator: ",")
