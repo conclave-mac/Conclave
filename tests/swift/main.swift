@@ -71,6 +71,33 @@ check(MachineLine.value("Confidence: High", keys: "FIDUCIA|CONFIDENCE", map: tru
 check(MachineLine.value("FIDUCIA: bassa\n…\nFIDUCIA: media", keys: "FIDUCIA|CONFIDENCE", map: trust), "media", "vale l'ultima")
 check(MachineLine.value("nessuna riga", keys: "FIDUCIA|CONFIDENCE", map: trust), nil, "assente")
 
+// MARK: MachineLine.rewrite
+
+func rewritten(_ text: String, _ kind: MachineLine.Kind = .changes) -> String? {
+    MachineLine.rewrite(text, kind: kind) { "<\($0)>" }?.text
+}
+check(rewritten("testo\nCAMBIAMENTI: minori"), "testo\n\n*<minori>*", "riga in coda diventa frase")
+check(rewritten("- voce\n**FIDUCIA:** Alta.", .trust), "- voce\n\n*<alta>*", "con asterischi, paragrafo suo")
+check(rewritten("testo\n\n**CHANGES: substantial**\n"), "testo\n\n*<sostanziali>*", "inglese")
+check(rewritten("a\nCAMBIAMENTI: minori (la data)"), "a\n\n*<minori>* (la data)", "commento tra parentesi")
+check(rewritten("a\nCAMBIAMENTI: minori — corretta la data."), "a\n\n*<minori>* — corretta la data", "commento con trattino")
+check(MachineLine.rewrite("a\nFIDUCIA: bassa", kind: .trust) { $0 }?.value, "bassa", "valore restituito")
+check(rewritten("CAMBIAMENTI: nessuno | minori | sostanziali"), nil, "istruzioni ricopiate")
+check(rewritten("i CAMBIAMENTI: minori restano"), nil, "in mezzo a una frase")
+check(rewritten("```\nCAMBIAMENTI: minori\n```"), nil, "nel codice")
+check(rewritten("FIDUCIA: alta"), nil, "riga dell'altra fase")
+check(rewritten("CAMBIAMENTI: minorità"), nil, "parola più lunga")
+check(rewritten("*<minori>*"), nil, "già riscritta")
+
+func hidden(_ text: String) -> String { MachineLine.hidingTrailing(text, kind: .changes) }
+check(hidden("testo\nCAMBIAMENTI: minori"), "testo", "riga completa nascosta")
+check(hidden("testo\n**CAMBI"), "testo", "riga a metà")
+check(hidden("testo\nCAMBIAMENTI"), "testo", "chiave senza due punti")
+check(hidden("testo\nCambiare idea è lecito"), "testo\nCambiare idea è lecito", "prosa intatta")
+check(hidden("testo\nCAMBIAMENTI climatici"), "testo\nCAMBIAMENTI climatici", "titolo maiuscolo intatto")
+check(hidden("testo\nCamb"), "testo\nCamb", "inizio di parola in minuscolo intatto")
+check(hidden("CAMBIAMENTI: minori\naltro testo"), "CAMBIAMENTI: minori\naltro testo", "solo in coda")
+
 // MARK: RenameTitle
 
 check(RenameTitle.clean("  Titolo  "), "Titolo", "spazi ai lati tolti")

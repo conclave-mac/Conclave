@@ -75,6 +75,72 @@ enum VerdictNames {
 
 /// Righe macchina che i modelli scrivono in fondo alle risposte ("CAMBIAMENTI: minori", "FIDUCIA: alta").
 enum MachineLine {
+    /// Riga attesa in una fase: CAMBIAMENTI nella revisione, FIDUCIA nella posizione finale.
+    enum Kind: Equatable {
+        case changes, trust
+
+        var keys: [String] { self == .changes ? ["CAMBIAMENTI", "CHANGES"] : ["FIDUCIA", "CONFIDENCE"] }
+        /// Valori ammessi (anche tradotti in inglese) → forma italiana.
+        var words: [String: String] {
+            self == .changes
+                ? ["nessuno": "nessuno", "minori": "minori", "sostanziali": "sostanziali",
+                   "none": "nessuno", "minor": "minori", "substantial": "sostanziali"]
+                : ["alta": "alta", "media": "media", "bassa": "bassa", "high": "alta", "medium": "media", "low": "bassa"]
+        }
+    }
+
+    /// Sostituisce l'ultima riga macchina (una riga a sé, fuori dai blocchi di codice) con la frase di
+    /// `sentence`, in un paragrafo suo; il commento scritto dal modello sulla stessa riga resta. Restituisce il
+    /// testo da mostrare e il valore in italiano; nil se la riga non c'è (il testo resta com'è).
+    static func rewrite(_ text: String, kind: Kind, sentence: (String) -> String) -> (text: String, value: String)? {
+        let words = kind.words.keys.joined(separator: "|")
+        let pattern = "^[ \\t]*(?:(?:[-+>]|\\*(?=[ \\t])|#{1,6})[ \\t]*)?[*_` \\t]*(?:\(kind.keys.joined(separator: "|")))"
+            + "[ \\t]*[*_]*[ \\t]*:[ \\t]*[*_` \\t]*(\(words))(?!\\p{L})(.*)$"
+        guard let re = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) else { return nil }
+        let lines = text.components(separatedBy: "\n")
+        var found: (line: Int, value: String, rest: String)?
+        var fence = false
+        for (i, raw) in lines.enumerated() {
+            let line = raw.trimmingCharacters(in: CharacterSet(charactersIn: "\r"))
+            let t = line.trimmingCharacters(in: .whitespaces)
+            if t.hasPrefix("```") || t.hasPrefix("~~~") { fence.toggle(); continue }
+            if fence { continue }
+            let ns = line as NSString
+            guard let m = re.firstMatch(in: line, range: NSRange(location: 0, length: ns.length)),
+                  let value = kind.words[ns.substring(with: m.range(at: 1)).lowercased()] else { continue }
+            let rest = ns.substring(with: m.range(at: 2))
+                .trimmingCharacters(in: CharacterSet(charactersIn: " \t*_`.;,:—–-"))
+            // "nessuno | minori | sostanziali": il modello ha ricopiato le istruzioni, non ha scelto.
+            if rest.hasPrefix("|") { continue }
+            found = (i, value, rest)
+        }
+        guard let f = found else { return nil }
+        var note = "*" + sentence(f.value) + "*"
+        if !f.rest.isEmpty { note += (f.rest.hasPrefix("(") ? " " : " — ") + f.rest }
+        let before = lines[..<f.line].joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
+        let after = lines[(f.line + 1)...].joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
+        return ([before, note, after].filter { !$0.isEmpty }.joined(separator: "\n\n"), f.value)
+    }
+
+    /// Testo in arrivo senza la riga macchina in coda, anche scritta a metà ("CAMBIAM"): comparirebbe
+    /// grezza per poi trasformarsi nella frase a risposta conclusa.
+    static func hidingTrailing(_ partial: String, kind: Kind) -> String {
+        var lines = partial.components(separatedBy: "\n")
+        guard let i = lines.lastIndex(where: { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }) else { return partial }
+        let bare = lines[i].trimmingCharacters(in: CharacterSet(charactersIn: " \t\r*_#>`-+"))
+        let upper = bare.uppercased()
+        let hide = kind.keys.contains { key in
+            if upper.hasPrefix(key) {
+                return upper.dropFirst(key.count).drop { " \t*_".contains($0) }.first.map { $0 == ":" } ?? true
+            }
+            // A metà parola solo se tutto maiuscolo, per non togliere l'inizio di una frase ("Camb…").
+            return bare.count >= 4 && bare == upper && key.hasPrefix(upper)
+        }
+        guard hide else { return partial }
+        lines.removeSubrange(i...)
+        return lines.joined(separator: "\n")
+    }
+
     /// Ultimo valore di una riga macchina nel testo, anche con ** intorno o nella forma inglese;
     /// restituito in italiano (valori di `map`).
     static func value(_ text: String, keys: String, map: [String: String]) -> String? {
