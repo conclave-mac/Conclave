@@ -5,6 +5,8 @@ export interface Source { n: number; url: string; title?: string }
 
 export const NOT_IN_DOSSIER = "(fonte non nel dossier)";
 const MAX_SOURCES = 30;
+/** Oltre questa lunghezza un indirizzo non è una fonte: non entra nell'elenco né conta come noto, e nel verdetto prende la nota. */
+export const MAX_URL = 2000;
 /** Stesso valore di `DEBATE_MARKER` in prompts.ts (che importa questo file). */
 const DEBATE_SPLIT = "<!-- dibattito -->";
 const DOSSIER_HEADING = "## Fonti";
@@ -15,7 +17,8 @@ const URL_RE = new RegExp(
   [
     String.raw`!?\[((?:[^\[\]\n]|\[[^\[\]\n]*\])*)\]\(\s*<?(https?:\/\/(?:[^()\s<>]|\([^()\s<>]*\))+)>?(?:\s+"[^"\n]*")?\s*\)`,
     String.raw`<(https?:\/\/[^<>\s]+)>`,
-    String.raw`https?:\/\/(?:(?!\]\()[^\s<>"\x60|【】「」«»“”]){1,2000}`,
+    // Un tetto in più del massimo: un indirizzo più lungo si riconosce (vedi findUrls) invece di tagliarsi a metà.
+    String.raw`https?:\/\/(?:(?!\]\()[^\s<>"\x60|【】「」«»“”]){1,${MAX_URL + 1}}`,
   ].join("|"),
   "gi",
 );
@@ -28,6 +31,8 @@ export interface FoundUrl {
   end: number;
   /** Testo del link Markdown. */
   label?: string;
+  /** Più lungo di MAX_URL: `url` è tagliato, `end` copre tutto l'indirizzo. */
+  oversized?: true;
 }
 
 /** Toglie la punteggiatura attaccata in coda a un indirizzo nudo (anche parentesi senza l'apertura). */
@@ -46,16 +51,24 @@ function trimUrl(s: string): string {
 /** Gli indirizzi citati in un testo Markdown. */
 export function findUrls(text: string): FoundUrl[] {
   const out: FoundUrl[] = [];
-  for (const m of text.matchAll(URL_RE)) {
+  const re = new RegExp(URL_RE);
+  for (let m = re.exec(text); m; m = re.exec(text)) {
     const start = m.index;
     if (m[2]) out.push({ url: m[2], label: m[1], start, end: start + m[0].length });
     else if (m[3]) out.push({ url: m[3], start, end: start + m[0].length });
-    else {
+    else if (m[0].length > MAX_URL) {
+      // Indirizzo nudo troppo lungo: lo si consuma fino in fondo (niente nota nel mezzo), senza ripulirlo.
+      const rest = /^(?:(?!\]\()[^\s<>"\x60|【】「」«»“”])*/.exec(text.slice(start + m[0].length))![0];
+      // Punteggiatura in coda esclusa (a tempo lineare: trimUrl, con indirizzi così, costerebbe il quadrato).
+      const len = (m[0] + rest).replace(/[.,;:!?'*_~…’，。、]+$/, "").length;
+      out.push({ url: m[0].slice(0, MAX_URL), start, end: start + len, oversized: true });
+      re.lastIndex = Math.max(re.lastIndex, start + m[0].length + rest.length);
+    } else {
       const url = trimUrl(m[0]);
       if (/^https?:\/\/[^/?#]/i.test(url)) out.push({ url, start, end: start + url.length });
     }
   }
-  return out;
+  return out.map((u) => (u.url.length > MAX_URL && !u.oversized ? { ...u, url: u.url.slice(0, MAX_URL), oversized: true as const } : u));
 }
 
 /**
@@ -110,7 +123,7 @@ export function numberDossier(text: string, first = 1): string {
     const heading = SECTION_RE.test(line);
     if (heading) inSection = true;
     else if (HEADING_RE.test(line)) inSection = false;
-    return { line, inSection, heading, urls: findUrls(line), labels: [...line.matchAll(LABEL_RE)].map((m) => Number(m[1])) };
+    return { line, inSection, heading, urls: findUrls(line).filter((u) => !u.oversized), labels: [...line.matchAll(LABEL_RE)].map((m) => Number(m[1])) };
   });
 
   // Etichetta del ricercatore → fonte: righe con una sola etichetta e un solo indirizzo, l'elenco per primo.
@@ -187,9 +200,54 @@ export function cutDossier(text: string, max: number): string {
 function userUrls(texts: string[]): string[] {
   const bare = /(?<![\w@/.-])(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/[^\s<>()"|]*)?/gi;
   return texts.flatMap((t) => [
-    ...findUrls(t).map((u) => u.url),
+    ...findUrls(t).filter((u) => !u.oversized).map((u) => u.url),
     ...(t.match(bare) ?? []).map((s) => `https://${trimUrl(s)}`),
   ]);
+}
+
+/**
+ * Indirizzi scritti senza "https://" nel verdetto: con "www." o con un percorso dopo il sito ("sito.it/pagina").
+ * Il solo nome di un sito ("example.org") non è una citazione e non si controlla; nemmeno i nomi di file ("main.js/").
+ */
+const BARE_DOMAIN_RE = new RegExp(
+  String.raw`(?<![\w@/.:%-])(?:www\.(?:[a-z0-9-]{1,63}\.)+[a-z]{2,24}|(?:[a-z0-9-]{1,63}\.)+[a-z]{2,24}(?=\/))(?:\/[^\s<>()"|\x60]{0,${MAX_URL}})?`,
+  "gi",
+);
+const FILE_EXT = /\.(?:js|mjs|ts|md|py|rs|sh|rb|pl|json|html?|css|txt|png|jpe?g|gif|svg|pdf|ya?ml|xml|csv|swift|java)$/i;
+
+/** Indirizzi senza schema in un tratto di testo (con la fine in cui va la nota), fuori da quelli già trovati. */
+function bareDomains(text: string, taken: FoundUrl[]): { url: string; end: number }[] {
+  const out: { url: string; end: number }[] = [];
+  for (const m of text.matchAll(BARE_DOMAIN_RE)) {
+    const s = trimUrl(m[0]);
+    const host = s.split("/")[0];
+    if (!/^www\./i.test(host) && FILE_EXT.test(host)) continue;
+    const end = m.index + s.length;
+    if (taken.some((u) => m.index < u.end && end > u.start)) continue;
+    out.push({ url: `https://${s}`, end });
+  }
+  return out;
+}
+
+/** L'ultima sezione "Fonti" del testo, se è l'ultima del testo e fuori dal codice: dove far confluire l'elenco. */
+function trailingSources(main: string): string | null {
+  let at = -1;
+  let fenced = false;
+  let pos = 0;
+  for (const line of main.split("\n")) {
+    if (/^[ \t]*\x60\x60\x60/.test(line)) fenced = !fenced;
+    else if (!fenced && /^[ \t]*#{1,6}[ \t]+\**[ \t]*(?:Fonti|Sources)\b/i.test(line)) at = pos;
+    pos += line.length + 1;
+  }
+  if (at < 0) return null;
+  const section = main.slice(at);
+  const lines = section.split("\n").slice(1);
+  let open = false;
+  for (const l of lines) {
+    if (/^[ \t]*\x60\x60\x60/.test(l)) open = !open;
+    else if (!open && /^[ \t]*#{1,6}[ \t]/.test(l)) return null;
+  }
+  return open ? null : section;
 }
 
 /**
@@ -202,17 +260,25 @@ function userUrls(texts: string[]): string[] {
 export function checkSources(text: string, dossiers: string[], userTexts: string[], own = dossiers.at(-1) ?? ""): string {
   if (!dossiers.length) return text;
   const sources = dossiers.flatMap(parseSources);
-  const known = new Set([...dossiers.flatMap((d) => findUrls(d).map((u) => u.url)), ...userUrls(userTexts)].map(normalizeUrl));
+  const known = new Set([...dossiers.flatMap((d) => findUrls(d).filter((u) => !u.oversized).map((u) => u.url)), ...userUrls(userTexts)].map(normalizeUrl));
   const numbers = new Set(sources.map((s) => s.n));
   const cited = new Set<number>();
   const flag = (part: string) => {
     const inserts: number[] = [];
-    for (const u of findUrls(part)) {
+    const found = findUrls(part);
+    for (const u of found) {
+      // Troppo lungo per essere una fonte: mai noto, la nota va dopo tutto l'indirizzo.
+      if (u.oversized) { inserts.push(u.end); continue; }
       const key = normalizeUrl(u.url);
       for (const s of sources) if (normalizeUrl(s.url) === key) cited.add(s.n);
       if (known.has(key)) continue;
       // Dentro un tratto di codice la nota va dopo l'apice di chiusura.
       inserts.push(part[u.end] === "\x60" ? u.end + 1 : u.end);
+    }
+    for (const b of bareDomains(part, found)) {
+      const key = normalizeUrl(b.url);
+      for (const s of sources) if (normalizeUrl(s.url) === key) cited.add(s.n);
+      if (!known.has(key)) inserts.push(b.end);
     }
     if (sources.length) {
       for (const m of part.matchAll(LABEL_RE)) {
@@ -233,6 +299,15 @@ export function checkSources(text: string, dossiers: string[], userTexts: string
   const rest = at < 0 ? "" : check(text.slice(at));
   const list = sources.filter((s) => cited.has(s.n));
   const shown = list.length ? list : parseSources(own);
-  if (shown.length) main += `\n\n${VERDICT_HEADING}\n${shown.map(sourceLine).join("\n")}`;
+  if (shown.length) {
+    // Il giudice ha già scritto la sua sezione "Fonti" in fondo: niente seconda sezione, ci si aggiungono solo i link che mancano.
+    const own = trailingSources(main);
+    if (own === null) main += `\n\n${VERDICT_HEADING}\n${shown.map(sourceLine).join("\n")}`;
+    else {
+      const present = new Set(findUrls(own).map((u) => normalizeUrl(u.url)));
+      const missing = shown.filter((s) => !present.has(normalizeUrl(s.url)));
+      if (missing.length) main += `\n${missing.map(sourceLine).join("\n")}`;
+    }
+  }
   return rest ? `${main}\n\n${rest}` : main;
 }
