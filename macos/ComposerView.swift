@@ -233,7 +233,7 @@ struct ComposerView: View {
 
     private var welcome: some View {
         VStack(spacing: 12) {
-            CouncilLogo(size: 90)
+            CouncilLogo(size: 90, tile: false)
                 .padding(.bottom, 4)
             Text(greeting)
                 .font(Brand.Fonts.hero)
