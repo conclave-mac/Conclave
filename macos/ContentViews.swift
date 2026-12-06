@@ -2238,6 +2238,9 @@ private struct CardView: View {
     let since: Date?
     var role: String? = nil
 
+    /// Card della ricerca sul web ("research", poi "research:<id>"): mostra i passi mentre cerca.
+    private var isResearch: Bool { card.id.hasPrefix("research") }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             VStack(alignment: .leading, spacing: 2) {
@@ -2294,7 +2297,7 @@ private struct CardView: View {
                     .font(Brand.Fonts.body)
                     .foregroundStyle(Brand.secondaryText)
                     .textSelection(.enabled)
-                } else if card.id.hasPrefix("research") {
+                } else if isResearch {
                     Label {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Ricerca sul web non riuscita")
@@ -2330,7 +2333,7 @@ private struct CardView: View {
                     if running {
                         HStack(spacing: 6) {
                             ProgressView().controlSize(.small)
-                            Text(L("Sta scrivendo…")).foregroundStyle(Brand.secondaryText)
+                            Text(isResearch ? L("Sta cercando…") : L("Sta scrivendo…")).foregroundStyle(Brand.secondaryText)
                         }
                         .font(Brand.Fonts.small)
                         .accessibilityHidden(true)
@@ -2386,9 +2389,9 @@ private struct CardView: View {
             if let r = card.replaced { parts.append(String(format: L("al posto di %@"), r)) }
         } else if card.error != nil {
             parts.append(card.skipped ? L("ha saltato questo round")
-                         : card.id.hasPrefix("research") ? L("Ricerca sul web non riuscita") : L("Non ha risposto"))
+                         : isResearch ? L("Ricerca sul web non riuscita") : L("Non ha risposto"))
         } else if card.visiblePartial != nil, running {
-            parts.append(L("sta scrivendo"))
+            parts.append(isResearch ? L("sta cercando") : L("sta scrivendo"))
         } else {
             parts.append(running ? L("In attesa") : L("Nessuna risposta"))
         }
