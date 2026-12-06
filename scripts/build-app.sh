@@ -74,11 +74,13 @@ cp -R "$ROOT/src" "$APP/Contents/Resources/server/"
 cp "$ROOT/models.json" "$ROOT/.env.example" "$ROOT/package.json" "$APP/Contents/Resources/server/"
 
 echo "→ Icona e colore d'accento"
-# Icona nel formato di macOS 26 (AppIcon.icon, Icon Composer): il sistema aggiunge vetro, riflessi e
-# le varianti scura e tinta. actool la compila in Assets.car insieme all'AccentColor del marchio
-# (interruttori, pulsanti predefiniti) e produce AppIcon.icns per chi legge solo CFBundleIconFile.
+# Icona nel formato di macOS 26 (AppIcon.icon, Icon Composer), generata con BrandLogoGeometry.swift da
+# scripts/icon/generate.mjs: il controllo ferma la build se i file non corrispondono più alla geometria.
+# actool la compila in Assets.car insieme all'AccentColor del marchio (interruttori, pulsanti predefiniti)
+# e produce AppIcon.icns per chi legge solo CFBundleIconFile. Varianti scura e tinta sono in icon.json.
+node "$ROOT/scripts/icon/generate.mjs" --check || exit 1
 xcrun actool "$ROOT/macos/AppIcon.icon" "$ROOT/macos/Assets.xcassets" --compile "$APP/Contents/Resources" \
-  --platform macosx --minimum-deployment-target 26.0 --app-icon AppIcon --accent-color AccentColor \
+  --platform macosx --target-device mac --minimum-deployment-target 26.0 --app-icon AppIcon --accent-color AccentColor \
   --output-partial-info-plist "$TMP/assets.plist" --output-format human-readable-text >/dev/null
 [[ -f "$APP/Contents/Resources/Assets.car" && -f "$APP/Contents/Resources/AppIcon.icns" ]] \
   || { echo "compilazione di icona e Assets.xcassets fallita"; exit 1; }
