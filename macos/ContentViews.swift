@@ -1645,7 +1645,14 @@ private struct FollowupBar: View {
             }
         }
         // "Verifica questi punti" ha preparato la domanda: il cursore va nel campo.
-        .onChange(of: store.followupFocusRequest) { focused = true }
+        .onChange(of: store.followupFocusRequest) {
+            focused = true
+            // Prendendo il fuoco il campo seleziona tutto: un tasto cancellerebbe la domanda preparata.
+            DispatchQueue.main.async {
+                guard let editor = NSApp.keyWindow?.firstResponder as? NSTextView else { return }
+                editor.setSelectedRange(NSRange(location: (editor.string as NSString).length, length: 0))
+            }
+        }
         .onDisappear { pasteMonitor.stop() }
     }
 
