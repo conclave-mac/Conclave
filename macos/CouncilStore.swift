@@ -173,7 +173,13 @@ final class CouncilStore: ObservableObject {
     // Domanda di seguito: campo fisso in fondo alla discussione (stile chat di Claude).
     @Published var followup = "" {
         // L'avviso sulla domanda preparata non serve più a campo svuotato (inviato o cancellato).
-        didSet { if followup.isEmpty, followupNotice != nil, followupNotice == verificationNotice { followupNotice = nil } }
+        didSet {
+            if followup.isEmpty, followupNotice != nil, followupNotice == verificationNotice { followupNotice = nil }
+            if followup.isEmpty, followupWebSearchIsTemporary {
+                followupWebSearchIsTemporary = false
+                setTemporaryFollowupWebSearch(defaults.bool(forKey: "council.followupWebSearch"))
+            }
+        }
     }
     private var verificationNotice: String?
     @Published var followupAttachments: [AttachmentItem] = []
@@ -186,7 +192,22 @@ final class CouncilStore: ObservableObject {
     @Published var followupMode = "quick" { didSet { persist(followupMode, "council.followupMode") } }
     /// Chi dà la risposta rapida: "" = giudice della discussione, "claude:<modello>" o "voice:<id>".
     @Published var responder = "" { didSet { persist(responder, "council.responder") } }
-    @Published var followupWebSearch = false { didSet { persist(followupWebSearch, "council.followupWebSearch") } }
+    @Published var followupWebSearch = false {
+        didSet {
+            if applyingTemporaryWebSearch { return }
+            followupWebSearchIsTemporary = false   // scelta dell'utente: vale e si salva
+            persist(followupWebSearch, "council.followupWebSearch")
+        }
+    }
+    /// "Verifica questi punti" accende la ricerca solo per quella domanda: l'interruttore resta acceso
+    /// finché il campo non si svuota (invio o cancellazione), poi torna alla preferenza salvata.
+    private var followupWebSearchIsTemporary = false
+    private var applyingTemporaryWebSearch = false
+    private func setTemporaryFollowupWebSearch(_ on: Bool) {
+        applyingTemporaryWebSearch = true
+        followupWebSearch = on
+        applyingTemporaryWebSearch = false
+    }
 
     // Dibattito mostrato (nil = composer)
     @Published var current: DebateState?
@@ -1409,7 +1430,10 @@ final class CouncilStore: ObservableObject {
             ? String(format: L("Punti inseriti: %d su %d. Gli altri superavano il limite di caratteri."), q.included, q.total)
             : q.cut ? L("Il punto superava il limite di caratteri ed è stato accorciato.") : nil
         if ours || verificationNotice != nil { followupNotice = verificationNotice }
-        if webSearchAvailable { followupWebSearch = true }
+        if webSearchAvailable, !followupWebSearch {
+            setTemporaryFollowupWebSearch(true)
+            followupWebSearchIsTemporary = true
+        }
         AccessibilityNotification.Announcement(L("Domanda preparata nel campo in fondo: controllala e inviala.")).post()
     }
 
