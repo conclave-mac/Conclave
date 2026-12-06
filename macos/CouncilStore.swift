@@ -43,12 +43,18 @@ struct CardState: Identifiable, Equatable {
     var partial: String?
     /// Streaming: variante che sta scrivendo (può cambiare se riparte una riserva).
     var partialModel: String?
+    /// Riga macchina attesa in questa card (revisione e posizione finale): in `text` è già una frase.
+    var machineKind: MachineLine.Kind?
+    /// Valore letto dalla riga macchina ("minori", "alta"), per il riassunto della fase compressa.
+    var machineValue: String?
     var waiting: Bool { text == nil && error == nil }
     /// Parziale da mostrare: senza gli spazi e gli a capo iniziali che alcuni modelli mandano per primi
     /// (lasciavano ~80 pt vuoti in testa alla card); nil finché non arriva testo vero. Come in Claude
     /// desktop, dove il Markdown in arrivo non mostra righe vuote prima del primo carattere.
     var visiblePartial: String? {
-        guard let p = partial, let i = p.firstIndex(where: { !$0.isWhitespace }) else { return nil }
+        guard var p = partial else { return nil }
+        if let machineKind { p = MachineLine.hidingTrailing(p, kind: machineKind) }
+        guard let i = p.firstIndex(where: { !$0.isWhitespace }) else { return nil }
         return String(p[i...])
     }
     /// Sta scrivendo: testo in arrivo ma risposta non ancora conclusa.
@@ -973,8 +979,25 @@ final class CouncilStore: ObservableObject {
             d.phases[pi!].cards.append(CardState(id: modelId, title: title(for: modelId, in: d)))
             ci = d.phases[pi!].cards.count - 1
         }
+        let before = d.phases[pi!].cards[ci!].text
         change(&d.phases[pi!].cards[ci!])
+        if let kind: MachineLine.Kind = phase == "revise" ? .changes : phase == "final" ? .trust : nil {
+            Self.readMachineLine(&d.phases[pi!].cards[ci!], kind: kind, previous: before)
+        }
         d.phases.sort { Self.sortIndex($0.id) < Self.sortIndex($1.id) }
+    }
+
+    /// Riga macchina di una risposta appena arrivata: nella card diventa una frase (anche in copia,
+    /// esportazione e VoiceOver, che leggono `text`) e il valore resta a parte per il riassunto.
+    private static func readMachineLine(_ card: inout CardState, kind: MachineLine.Kind, previous: String?) {
+        card.machineKind = kind
+        guard card.text != previous, let text = card.text else { return }
+        let r = MachineLine.rewrite(text, kind: kind) { value in
+            kind == .changes ? String(format: L("Dopo le critiche: %@"), changeNames[value] ?? value)
+                : String(format: L("Il modello dichiara %@"), trustNames[value] ?? value)
+        }
+        card.machineValue = r?.value ?? machineValue(text, keys: kind.keys.joined(separator: "|"), map: kind.words)
+        if let r { card.text = r.text }
     }
 
     static func sortIndex(_ phase: String) -> Int { phaseSort.firstIndex(of: phase) ?? 9 }
@@ -1606,10 +1629,6 @@ extension CouncilStore {
         MachineLine.value(text, keys: keys, map: map)
     }
 
-    private static let changeWords = ["nessuno": "nessuno", "minori": "minori", "sostanziali": "sostanziali",
-                                      "none": "nessuno", "minor": "minori", "substantial": "sostanziali"]
-    private static let trustWords = ["alta": "alta", "media": "media", "bassa": "bassa",
-                                     "high": "alta", "medium": "media", "low": "bassa"]
     private static let changeNames = ["nessuno": L("nessun cambiamento"), "minori": L("cambiamenti minori"), "sostanziali": L("cambiamenti sostanziali")]
     private static let trustNames = ["alta": L("fiducia alta"), "media": L("fiducia media"), "bassa": L("fiducia bassa")]
 
@@ -1629,10 +1648,7 @@ extension CouncilStore {
         case "revise", "final":
             let isRevise = p.id == "revise"
             let items: [String] = answered.compactMap { c in
-                guard let t = c.text else { return nil }
-                let v = isRevise ? Self.machineValue(t, keys: "CAMBIAMENTI|CHANGES", map: Self.changeWords)
-                                 : Self.machineValue(t, keys: "FIDUCIA|CONFIDENCE", map: Self.trustWords)
-                guard let v, let name = (isRevise ? Self.changeNames : Self.trustNames)[v] else { return nil }
+                guard let v = c.machineValue, let name = (isRevise ? Self.changeNames : Self.trustNames)[v] else { return nil }
                 return "\(letter(c)) \(name)"
             }
             if !items.isEmpty { main = items.joined(separator: ", ") }
