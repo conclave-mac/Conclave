@@ -816,19 +816,16 @@ struct DebateView: View {
     @State private var copiedKey: String?
     /// Domanda lunga mostrata per intero nell'intestazione.
     @State private var questionExpanded = false
-    /// Dibattito seguito dal vivo: a ogni round la vista scende alla nuova sezione e al verdetto
+    /// Dibattito seguito dal vivo: la vista resta in fondo mentre il testo arriva e al verdetto
     /// le fasi si compattano.
     @State private var watchedLive: Bool
-    /// true finché si segue il dibattito dal vivo (l'utente non ha scorso in su per rileggere).
-    @State private var following = true
     @State private var userScrolling = false
     /// true quando la vista è lontana dal fondo (più di 300 punti). Solo un booleano: cambia di
     /// rado, mentre la distanza cambierebbe a ogni scatto e ricalcolerebbe tutta la vista.
     @State private var awayFromBottom = false
-    /// Agganciato in fondo (dibattito concluso), come `isPinned` della chat di Claude: finché vale,
-    /// ogni cambio di altezza del contenuto riporta subito in fondo ("resnap"). Serve perché la
-    /// pila pigra stima le altezze delle righe non ancora costruite e il primo salto può sbagliare.
-    @State private var pinnedBottom = false
+    /// Agganciato in fondo, come `isPinned` della chat di Claude: finché vale, ogni cambio di altezza
+    /// del contenuto riporta subito in fondo ("resnap"), quindi la vista segue il testo che arriva.
+    @State private var pinned: Bool
     /// Fino a questo istante gli spostamenti della vista sono di uno scorrimento animato del programma,
     /// non dell'utente (vedi la rotella in `onScrollGeometryChange`).
     @State private var programmaticUntil = Date.distantPast
@@ -847,13 +844,11 @@ struct DebateView: View {
         self.debate = debate
         self.saveFile = saveFile
         _watchedLive = State(initialValue: debate.isRunning)
+        _pinned = State(initialValue: debate.isRunning)
     }
 
     /// Domanda di seguito in corso, se c'è.
     private var runningTurn: Int? { debate.turns.last(where: \.isRunning)?.turn }
-
-    /// Dibattito originale in corso (non una domanda di seguito): lo scorrimento lo guida `sectionKey`.
-    private var liveOriginal: Bool { debate.isRunning && runningTurn == nil }
 
     private var steps: [DebateStep] { store.steps(debate) }
 
@@ -863,54 +858,56 @@ struct DebateView: View {
           // resta fisso sotto (fuori dalla vista che scorre).
           VStack(spacing: 0) {
             ScrollView {
-                // Pila pigra, come la chat di Claude: si costruiscono solo le righe vicine alla parte
-                // visibile. Ogni fase si scompone in righe (intestazione e una riga per coppia di
-                // card), così anche un round lungo non va misurato tutto insieme.
-                LazyVStack(alignment: .leading, spacing: 0) {
-                    DebateHeader(store: store, debate: debate, questionExpanded: $questionExpanded)
-                        .readingRow("debate-header", reading)
-                        .id("debate-header")
+                // Come la chat di Claude, la storia è una pila pigra (si costruiscono solo le righe vicine alla
+                // parte visibile); la coda, cioè l'ultima fase col verdetto oppure l'ultima domanda di
+                // seguito, è una pila normale: lì arriva il testo e lì sta la vista agganciata in fondo, e con
+                // le sole altezze stimate della pila pigra restava vuota per secondi. La divisione dipende
+                // dalla posizione, non da `isRunning`: alla fine del dibattito non si sposta niente.
+                VStack(alignment: .leading, spacing: 0) {
+                    LazyVStack(alignment: .leading, spacing: 0) {
+                        DebateHeader(store: store, debate: debate, questionExpanded: $questionExpanded)
+                            .readingRow("debate-header", reading)
+                            .id("debate-header")
 
-                    if !debate.phases.isEmpty || debate.isRunning {
-                        StepsRow(steps: steps, reduceMotion: reduceMotion) { id in
-                            let target = id == "verdict" && debate.verdict != nil ? "phase-verdict" : "phase-\(id)"
-                            if reduceMotion { proxy.scrollTo(target, anchor: .top) }
-                            else { withAnimation(.easeInOut(duration: 0.25)) { proxy.scrollTo(target, anchor: .top) } }
+                        if !debate.phases.isEmpty || debate.isRunning {
+                            StepsRow(steps: steps, reduceMotion: reduceMotion) { id in
+                                pinned = false
+                                programmaticUntil = Date().addingTimeInterval(0.6)
+                                let target = id == "verdict" && debate.verdict != nil ? "phase-verdict" : "phase-\(id)"
+                                if reduceMotion { proxy.scrollTo(target, anchor: .top) }
+                                else { withAnimation(.easeInOut(duration: 0.25)) { proxy.scrollTo(target, anchor: .top) } }
+                            }
+                            .padding(.top, 16)
                         }
-                        .padding(.top, 16)
-                    }
 
-                    if debate.isRunning { progressBar.padding(.top, 16) }
+                        if debate.isRunning { progressBar.padding(.top, 16) }
 
-                    if !debate.phases.isEmpty {
-                        courseHeading.padding(.top, 32)
-                            .padding(.bottom, 16)
-                        ForEach(Array(debate.phases.enumerated()), id: \.element.id) { i, p in
-                            phaseRows(p, last: i == debate.phases.count - 1)
+                        if !debate.phases.isEmpty {
+                            courseHeading.padding(.top, 32)
+                                .padding(.bottom, 16)
+                            ForEach(Array(debate.phases.dropLast(debate.turns.isEmpty ? 1 : 0)), id: \.id) { p in
+                                phaseRows(p, last: p.id == debate.phases.last?.id)
+                            }
+                        }
+
+                        if !debate.turns.isEmpty {
+                            verdictRow
+                            ForEach(Array(debate.turns.dropLast()), id: \.turn) { t in turnRows(t) }
                         }
                     }
 
-                    // Come in una chat, il risultato viene dopo lo svolgimento e prima delle domande di
-                    // seguito: il verdetto, con la sintesi del dibattito in fondo. Una sola riga con un'identità sola
-                    // per segnaposto e verdetto: con due rami `if/else` entrambi con id "phase-verdict" la
-                    // pila pigra aveva due righe con lo stesso id nello stesso aggiornamento e restava
-                    // bloccata sul segnaposto (e con lei la vista).
-                    if debate.verdict != nil || (debate.isRunning && debate.judging) {
-                        DebateResult(debate: debate, text: debate.verdict.map(debate.named), draft: debate.verdictDraft.map(debate.named), verdictBy: debate.verdictBy,
-                                     judgeParticipated: debate.verdictJudgeParticipated,
-                                     confidence: debate.confidence, key: "verdict", copiedKey: $copiedKey)
-                            .accessibilityRotorEntry(id: "phase-verdict", in: rotorNS)
-                            .readingRow("phase-verdict", reading)
-                            .id("phase-verdict")
-                            .padding(.top, 32)
+                    // Coda.
+                    if debate.turns.isEmpty {
+                        ForEach(Array(debate.phases.suffix(1)), id: \.id) { p in phaseRows(p, last: true) }
+                        verdictRow
+                    } else {
+                        ForEach(Array(debate.turns.suffix(1)), id: \.turn) { t in turnRows(t) }
                     }
 
-                    // Domande di seguito, in ordine, dopo il dibattito originale.
-                    ForEach(debate.turns, id: \.turn) { t in
-                        turnRows(t)
-                    }
-
+                    // La sonda sta su questa riga e non dietro tutta la pila: una vista AppKit alta quanto
+                    // la discussione avrebbe un layer enorme.
                     Color.clear.frame(height: 1).id(Self.endID)
+                        .background(BottomFollower(tracker: reading, pinned: pinned) { pinned })
                 }
                 // A gradini (0, stretta, una colonna, due colonne): conta solo per le soglie, e con la
                 // larghezza esatta ogni pixel di ridimensionamento ricalcolava tutta la discussione.
@@ -930,20 +927,16 @@ struct DebateView: View {
             .accessibilityRotor(L("Fasi")) {
                 ForEach(rotorTargets, id: \.id) { t in
                     AccessibilityRotorEntry(Text(t.label), id: t.id, in: rotorNS) {
-                        following = false
-                        pinnedBottom = false
+                        pinned = false
                         programmaticUntil = Date().addingTimeInterval(0.6)
                         proxy.scrollTo(t.id, anchor: .top)
                     }
                 }
             }
-            // Si segue il dibattito come in una chat: a ogni nuovo round (e al verdetto) la vista
-            // scende all'inizio della nuova sezione, così si legge dall'inizio. Lo stato
-            // "agganciato" segue le regole della chat di Claude: basta scorrere in su di 2 punti
-            // per sganciarsi e rileggere, e si torna agganciati appena l'utente riporta la vista in
-            // fondo (nessuna soglia ampia, nessuna attesa della fine dello scorrimento). Solo lo
-            // scorrimento dell'utente cambia `following`: la crescita del contenuto e gli
-            // scorrimenti del programma non lo toccano.
+            // Si segue il testo che arriva come nella chat di Claude: agganciati, la vista scende con il
+            // contenuto. Basta scorrere in su di 2 punti per sganciarsi e rileggere, e si torna agganciati
+            // appena l'utente riporta la vista in fondo (nessuna soglia ampia, nessuna attesa della fine
+            // dello scorrimento). Solo l'utente cambia `pinned`: la crescita del contenuto non lo tocca.
             .onScrollPhaseChange { _, new in
                 userScrolling = new == .interacting || new == .decelerating
             }
@@ -963,44 +956,55 @@ struct DebateView: View {
                 reading.atTop = new.atTop
                 let away = new.distance > 300
                 if away != awayFromBottom { awayFromBottom = away }
-                // La rotella del mouse non ha fasi di scorrimento (`userScrolling` resta false): uno
-                // spostamento a contenuto invariato e fuori dagli scorrimenti del programma è comunque
-                // dell'utente. Senza, il resnap riportava in fondo a ogni scatto e la vista restava bloccata.
-                var wheel = new.height == old.height && new.offset != old.offset && Date() >= programmaticUntil
+                // La rotella ha il suo ascolto (`WheelMonitor`, sotto). Qui restano la barra di scorrimento
+                // trascinata e la tastiera, che non hanno fasi: contano solo col tasto del mouse premuto o
+                // con un tasto appena premuto. Dedurre l'utente da uno spostamento ad altezza invariata
+                // sganciava da solo: mentre la pila pigra si assesta la vista si muove anche così.
+                // Con la barra trascinata il testo in arrivo cambia l'altezza quasi a ogni passo: col tasto
+                // premuto basta che la vista salga. Dei tasti contano solo quelli di spostamento, perché
+                // l'ultimo evento resta lì anche molto dopo (per esempio ⌘↩ dell'invio).
+                let dragged = NSEvent.pressedMouseButtons & 1 != 0
+                    && (new.height == old.height || new.offset < old.offset)
+                let keyed = NSApp.currentEvent.map { $0.type == .keyDown && Self.scrollKeys.contains($0.keyCode) } ?? false
+                var manual = new.offset != old.offset && Date() >= programmaticUntil && (dragged || keyed)
                 // Durante il ripristino della posizione `programmaticUntil` copre l'assestamento; uno
-                // spostamento a contenuto invariato lontano dall'ultimo salto del ripristino è la rotella
-                // dell'utente: il ripristino si ferma e lo scorrimento torna normale.
+                // spostamento a contenuto invariato lontano dall'ultimo salto del ripristino è dell'utente:
+                // il ripristino si ferma e lo scorrimento torna normale.
                 if reading.restoreTask != nil, new.height == old.height, new.offset != old.offset,
                    Date().timeIntervalSince(reading.lastRestoreJump) > 0.15 {
                     reading.cancelRestore()
                     programmaticUntil = .distantPast
-                    wheel = true
+                    manual = true
                 }
-                if userScrolling || wheel {
+                if userScrolling || manual {
                     reading.userMoved = true
-                    if new.offset < old.offset - 2 { following = false; pinnedBottom = false }
-                    else if new.distance <= 2 { following = true; pinnedBottom = true }
-                } else if new.overshoot && !old.overshoot
-                            || pinnedBottom && !liveOriginal && (new.distance > 2 || new.height != old.height) {
-                    // Resnap di Claude: agganciati in fondo, si resta in fondo anche quando le
-                    // righe appena costruite hanno un'altezza diversa da quella stimata. Lo stesso
-                    // se la vista è finita oltre la fine del contenuto (righe più corte della stima:
-                    // la discussione restava vuota dopo una domanda di seguito). Durante le domande
-                    // di seguito la discussione risulta in corso: il resnap vale anche lì.
+                    // Sul bordo il rimbalzo non sgancia; per riagganciare bisogna scendere fino in fondo,
+                    // così anche un trackpad mosso piano verso l'alto riesce a staccarsi.
+                    if new.offset < old.offset - 2, new.distance > 2 { pinned = false }
+                    else if new.distance <= 2, new.offset > old.offset { pinned = true }
+                } else if new.overshoot && !old.overshoot {
+                    // Vista oltre la fine del contenuto (righe più corte della stima della pila pigra).
                     jumpToEnd(proxy)
+                } else if pinned && new.distance > 2 {
+                    // Il contenuto cresce anche senza che la vista AppKit cambi cornice.
+                    reading.follower?.follow()
                 }
             }
-            .onChange(of: sectionKey) {
-                // L'arrivo del verdetto lo gestisce `onChange(of: debate.verdict != nil)`.
-                guard watchedLive, following, debate.verdict == nil else { return }
-                // Si va all'inizio del risultato, non in fondo: niente resnap al termine del dibattito.
-                if debate.judging { pinnedBottom = false }
-                Task { @MainActor in
-                    // Si attende il layout della nuova sezione prima di scorrere.
-                    try? await Task.sleep(for: .milliseconds(80))
-                    scrollToLatest(proxy)
+            // Mentre il testo arriva l'altezza cambia di continuo e la rotella non si distingue dalla
+            // crescita del contenuto: la si legge dall'evento, come l'ascolto di `wheel` di Claude.
+            .background(WheelMonitor { up in
+                if up {
+                    // Contenuto che sta tutto nella vista: non c'è niente da rileggere.
+                    guard !(reading.atTop && reading.atBottom) else { return }
+                    reading.userMoved = true
+                    if reading.restoreTask != nil { reading.cancelRestore() }
+                    pinned = false
+                } else {
+                    // L'evento arriva prima che la vista si muova: si guarda dov'è finita subito dopo.
+                    if reading.atBottom { pinned = true }
+                    DispatchQueue.main.async { if reading.atBottom { pinned = true } }
                 }
-            }
+            })
             // Con il campo di seguito sotto, il testo sfuma verso il basso invece di essere tagliato di netto.
             .mask {
                 VStack(spacing: 0) {
@@ -1018,19 +1022,14 @@ struct DebateView: View {
             // compare quando non si è in fondo (dal vivo: quando ci si è sganciati).
             .overlay(alignment: .bottom) {
                 let live = debate.isRunning
-                let show = live ? !following : awayFromBottom
+                let show = live ? !pinned : awayFromBottom
                 ZStack {
                 if show {
-                    let title = live ? (debate.judging ? L("Vai al verdetto") : L("Vai al round in corso")) : L("Vai in fondo")
+                    let title = L("Vai in fondo")
                     Button {
-                        if live {
-                            following = true
-                            scrollToLatest(proxy)
-                        } else {
-                            // Come `scrollToBottom` di Claude: salto immediato e aggancio.
-                            pinnedBottom = true
-                            jumpToEnd(proxy)
-                        }
+                        // Come `scrollToBottom` di Claude: salto immediato e aggancio.
+                        pinned = true
+                        jumpToEnd(proxy)
                     } label: {
                         Image(systemName: "arrow.down")
                             .font(.system(size: Brand.bodySize))
@@ -1070,10 +1069,10 @@ struct DebateView: View {
               AccessibilityNotification.Announcement(text).post()
           }
           // Inviata una domanda di seguito: si va in fondo e si resta agganciati mentre arriva la
-          // risposta (resnap di `pinnedBottom`), come nella chat di Claude.
+          // risposta, come nella chat di Claude.
           .onChange(of: debate.turns.count) { old, new in
               guard new > old, runningTurn != nil else { return }
-              pinnedBottom = true
+              pinned = true
               Task { @MainActor in
                   try? await Task.sleep(for: .milliseconds(60))
                   jumpToEnd(proxy)
@@ -1085,7 +1084,7 @@ struct DebateView: View {
               // Solo dal vivo: aperta dalla cronologia la discussione ha già le fasi compresse.
               guard !had, has, watchedLive else { return }
               collapsePhases(debate.phases, prefix: "")
-              pinnedBottom = false
+              pinned = false
               scrollToResult("phase-verdict", proxy)
           }
           // Lo stesso per il verdetto di un turno del consiglio; nella risposta rapida si compattano solo
@@ -1095,10 +1094,27 @@ struct DebateView: View {
               for (i, t) in debate.turns.enumerated() where i < old.count && i < new.count && new[i] && !old[i] {
                   collapsePhases(t.phases, prefix: "turn-\(t.turn)-")
                   guard !t.isQuick, t.verdict != nil else { continue }
-                  pinnedBottom = false
+                  pinned = false
                   scrollToResult("turn-\(t.turn)-verdict", proxy)
               }
           }
+        }
+    }
+
+    /// Come in una chat, il risultato viene dopo lo svolgimento e prima delle domande di seguito: il
+    /// verdetto, con la sintesi del dibattito in fondo. Una sola riga con un'identità sola per segnaposto e
+    /// verdetto: con due rami `if/else` entrambi con id "phase-verdict" la pila pigra aveva due righe con lo
+    /// stesso id nello stesso aggiornamento e restava bloccata sul segnaposto (e con lei la vista).
+    @ViewBuilder
+    private var verdictRow: some View {
+        if debate.verdict != nil || (debate.isRunning && debate.judging) {
+            DebateResult(debate: debate, text: debate.verdict.map(debate.named), draft: debate.verdictDraft.map(debate.named), verdictBy: debate.verdictBy,
+                         judgeParticipated: debate.verdictJudgeParticipated,
+                         confidence: debate.confidence, key: "verdict", copiedKey: $copiedKey)
+                .accessibilityRotorEntry(id: "phase-verdict", in: rotorNS)
+                .readingRow("phase-verdict", reading)
+                .id("phase-verdict")
+                .padding(.top, 32)
         }
     }
 
@@ -1191,16 +1207,19 @@ struct DebateView: View {
     /// dipendono dalle colonne e dalle fasi aperte (in memoria): se la riga non c'è più si va
     /// all'intestazione della sua fase. Come Claude, si rinuncia se l'utente scorre nel frattempo.
     private func restoreReading(_ proxy: ScrollViewProxy) {
-        guard !watchedLive, let snap = ReadingPositions.load(debate.id) else { return }
+        let saved = ReadingPositions.load(debate.id)
+        // Discussione in corso senza una posizione salvata più in alto: si apre in fondo e si segue.
+        guard let snap = saved ?? (debate.isRunning ? ReadingPositions.Snapshot(pinned: true) : nil) else { return }
         reading.userMoved = false
         if snap.pinned {
-            pinnedBottom = true
+            pinned = true
             Task { @MainActor in
                 try? await Task.sleep(for: .milliseconds(60))
                 jumpToEnd(proxy)
             }
             return
         }
+        pinned = false
         reading.restoreTask = Task { @MainActor in
             defer { reading.restoreTask = nil }
             // Serve la larghezza della colonna: decide le card per riga e quindi gli id delle righe.
@@ -1214,7 +1233,6 @@ struct DebateView: View {
                   let target = ids.contains(key) ? key : snap.fallback.flatMap({ ids.contains($0) ? $0 : nil }) else { return }
             // Sulla riga salvata, nello stesso punto (vedi `saveReading`); sull'intestazione di ripiego, in cima.
             let y: CGFloat = target == key ? (snap.anchorY ?? 0) : 0
-            pinnedBottom = false
             // Come l'attesa della riga in Claude: la pila pigra stima le righe non ancora costruite e
             // si assesta dopo il primo salto, che può non restare. Si controlla dove è finita la riga e
             // si riprova finché è al suo posto (al massimo ~1,5 s), poi una verifica finale.
@@ -1264,29 +1282,14 @@ struct DebateView: View {
         return nil
     }
 
-    /// Cambia a ogni nuovo round, all'inizio del giudizio e all'arrivo del verdetto.
-    private var sectionKey: String {
-        "\(debate.phases.count)-\(debate.judging)-\(debate.verdict != nil)"
-    }
-
-    /// Porta all'inizio della sezione più recente: risultato (verdetto e sintesi), round in corso o fondo pagina.
-    private func scrollToLatest(_ proxy: ScrollViewProxy) {
-        let target: String
-        let anchor: UnitPoint
-        if debate.verdict != nil || debate.judging { target = "phase-verdict"; anchor = .top }
-        else if let last = debate.phases.last { target = "phase-\(last.id)"; anchor = .top }
-        else { target = Self.endID; anchor = .bottom }
-        programmaticUntil = Date().addingTimeInterval(0.6)
-        if reduceMotion { proxy.scrollTo(target, anchor: anchor) }
-        else { withAnimation(.easeInOut(duration: 0.35)) { proxy.scrollTo(target, anchor: anchor) } }
-    }
-
     /// Salto immediato in fondo, segnato come scorrimento del programma: non sgancia dal fondo
     /// anche se la vista sale (correzione di una posizione oltre la fine del contenuto).
     private func jumpToEnd(_ proxy: ScrollViewProxy) {
         programmaticUntil = Date().addingTimeInterval(0.3)
-        proxy.scrollTo(Self.endID, anchor: .bottom)
+        if let follower = reading.follower { follower.snap() }
+        else { proxy.scrollTo(Self.endID, anchor: .bottom) }
     }
+
 
     /// Fasi compattate all'arrivo del risultato: si tolgono le scelte di apertura, così vale il
     /// predefinito (chiuse quando c'è il risultato).
@@ -1301,11 +1304,16 @@ struct DebateView: View {
     }
 
     /// Dopo la compattazione delle fasi, all'inizio del risultato (verdetto e sintesi).
+    /// Frecce, Pagina su e giù, Inizio e Fine.
+    private static let scrollKeys: Set<UInt16> = [115, 116, 119, 121, 125, 126]
+
     private func scrollToResult(_ id: String, _ proxy: ScrollViewProxy) {
         Task { @MainActor in
             // Si attende il layout delle fasi compresse prima di scorrere.
             try? await Task.sleep(for: .milliseconds(320))
             programmaticUntil = Date().addingTimeInterval(0.6)
+            // Uno scatto di rotella nell'attesa può aver riagganciato: si tornerebbe subito in fondo.
+            pinned = false
             if reduceMotion { proxy.scrollTo(id, anchor: .top) }
             else { withAnimation(.easeInOut(duration: 0.35)) { proxy.scrollTo(id, anchor: .top) } }
         }
@@ -1380,6 +1388,8 @@ struct DebateView: View {
     }
 
     private func setExpanded(_ id: String, _ open: Bool) {
+        // Aprire o chiudere una fase è per leggerla: la vista non deve riportare in fondo.
+        pinned = false
         expanded[id] = open
         store.expandedPhases[debate.id, default: [:]][id] = open
     }
@@ -2427,14 +2437,133 @@ private struct CardView: View {
     }
 }
 
+// MARK: - Aggancio in fondo
+
+/// Come il `ResizeObserver` della chat di Claude: agganciati, a ogni cambio di altezza del contenuto la
+/// vista torna subito in fondo. Si fa sulla `NSScrollView`, nello stesso giro di layout: `scrollTo` e
+/// l'ancora di sistema di SwiftUI, con la pila pigra, restavano indietro o lasciavano la vista vuota.
+private struct BottomFollower: NSViewRepresentable {
+    let tracker: ReadingTracker
+    /// Solo per far richiamare `updateNSView` quando ci si aggancia.
+    let pinned: Bool
+    let isPinned: () -> Bool
+
+    final class Probe: NSView {
+        var isPinned: () -> Bool = { false }
+        private var observers: [NSObjectProtocol] = []
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            stop()
+            guard window != nil else { return }
+            DispatchQueue.main.async { [weak self] in self?.observe() }
+        }
+
+        private func observe() {
+            guard observers.isEmpty, let scroll = enclosingScrollView, let content = scroll.documentView else { return }
+            content.postsFrameChangedNotifications = true
+            scroll.contentView.postsFrameChangedNotifications = true
+            for view in [content, scroll.contentView] {
+                observers.append(NotificationCenter.default.addObserver(forName: NSView.frameDidChangeNotification,
+                                                                        object: view, queue: nil) { [weak self] _ in
+                    MainActor.assumeIsolated { self?.follow() }
+                })
+            }
+            follow()
+        }
+
+        /// Subito, nello stesso giro di layout: rimandata al giro successivo, con il testo in arrivo la
+        /// correzione aspettava anche più di un secondo.
+        func follow() {
+            if isPinned() { snap() }
+        }
+
+        func snap() {
+            guard let scroll = enclosingScrollView, let content = scroll.documentView else { return }
+            let clip = scroll.contentView
+            let end = max(content.frame.height + clip.contentInsets.bottom - clip.bounds.height, -clip.contentInsets.top)
+            let y = content.isFlipped ? end : 0
+            guard abs(clip.bounds.origin.y - y) > 0.5 else { return }
+            clip.scroll(to: NSPoint(x: clip.bounds.origin.x, y: y))
+            scroll.reflectScrolledClipView(clip)
+        }
+
+        func stop() {
+            observers.forEach(NotificationCenter.default.removeObserver)
+            observers = []
+        }
+    }
+
+    func makeNSView(context: Context) -> Probe {
+        let v = Probe()
+        v.isPinned = isPinned
+        tracker.follower = v
+        return v
+    }
+
+    func updateNSView(_ v: Probe, context: Context) {
+        v.isPinned = isPinned
+        tracker.follower = v
+        if pinned { v.follow() }
+    }
+
+    static func dismantleNSView(_ v: Probe, coordinator: ()) { v.stop() }
+}
+
+// MARK: - Rotella
+
+/// Scatti di rotella e trackpad sopra la vista a cui fa da sfondo: `true` verso l'alto (si rilegge).
+private struct WheelMonitor: NSViewRepresentable {
+    let onScroll: (_ up: Bool) -> Void
+
+    final class Probe: NSView {
+        var onScroll: ((Bool) -> Void)?
+        private var monitor: Any?
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            stop()
+            guard window != nil else { return }
+            monitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] e in
+                let dy = e.scrollingDeltaY
+                if let self, e.window === self.window, abs(dy) > abs(e.scrollingDeltaX),
+                   self.bounds.contains(self.convert(e.locationInWindow, from: nil)) {
+                    self.onScroll?(dy > 0)
+                }
+                return e
+            }
+        }
+
+        func stop() {
+            if let monitor { NSEvent.removeMonitor(monitor) }
+            monitor = nil
+        }
+
+        deinit { stop() }
+    }
+
+    func makeNSView(context: Context) -> Probe {
+        let v = Probe()
+        v.onScroll = onScroll
+        return v
+    }
+
+    func updateNSView(_ v: Probe, context: Context) { v.onScroll = onScroll }
+
+    static func dismantleNSView(_ v: Probe, coordinator: ()) { v.stop() }
+}
+
 // MARK: - Posizione di lettura
 
 /// Righe visibili della discussione con la loro posizione rispetto al bordo superiore della vista.
 /// Classe e non `@State` di valori: si aggiorna a ogni scatto senza ricalcolare la vista.
 final class ReadingTracker {
     var rows: [String: (minY: CGFloat, height: CGFloat)] = [:]
+    var owners: [String: UUID] = [:]
     var atBottom = false
     var atTop = true
+    /// Vista AppKit dentro lo scorrimento che porta in fondo (vedi `BottomFollower`).
+    fileprivate weak var follower: BottomFollower.Probe?
     /// Altezza utile della vista (senza gli inset della toolbar): quella usata da `scrollTo(anchor:)`.
     var viewport: CGFloat = 0
     /// L'utente ha scorso: un ripristino ancora in corso si annulla (come `reader_scrolled` di Claude).
@@ -2453,10 +2582,24 @@ final class ReadingTracker {
 extension View {
     /// Registra la posizione della riga nella vista che scorre finché la pila pigra la tiene.
     func readingRow(_ id: String, _ tracker: ReadingTracker) -> some View {
-        onGeometryChange(for: CGRect.self) { $0.frame(in: .scrollView) } action: { f in
-            tracker.rows[id] = (f.minY, f.height)
-        }
-        .onDisappear { tracker.rows[id] = nil }
+        modifier(ReadingRow(id: id, tracker: tracker))
+    }
+}
+
+/// Registra la riga nel tracker. Passando dalla coda alla pila pigra la riga viene ricreata, e la
+/// vecchia copia può sparire dopo che la nuova si è registrata: toglie la voce solo chi l'ha scritta.
+private struct ReadingRow: ViewModifier {
+    let id: String
+    let tracker: ReadingTracker
+    @State private var owner = UUID()
+
+    func body(content: Content) -> some View {
+        content
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .scrollView) } action: { f in
+                tracker.rows[id] = (f.minY, f.height)
+                tracker.owners[id] = owner
+            }
+            .onDisappear { if tracker.owners[id] == owner { tracker.rows[id] = nil } }
     }
 }
 
