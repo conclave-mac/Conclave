@@ -123,7 +123,10 @@ check(body("To verify", "- None."), nil, "dichiarata vuota in inglese")
 check(body("Da verificare", "Nessuno studio conferma il dato [B].") != nil, true, "punto che inizia con Nessuno")
 check(body("Da verificare", "Nessuna fonte indipendente conferma l'efficacia dichiarata.") != nil, true, "punto senza citazioni che inizia con Nessuna")
 check(body("Da verificare", "Non ci sono dati indipendenti sull'efficacia.") != nil, true, "mancanza di dati è un punto")
-for empty in ["Nessuno.", "Niente da segnalare.", "Non ci sono punti da verificare.", "No major factual claims need verification.", "Nothing to verify.", "Aucun point à vérifier."] {
+for real in ["Nulla conferma l'efficacia dichiarata.", "None of the answers cite a source for the speed claim.", "Niente prova che il dato sia aggiornato."] {
+    check(body("Da verificare", real) != nil, true, "punto vero: \(real)")
+}
+for empty in ["Nulla da verificare.", "None to report.", "Nothing significant.", "Nessuno.", "Niente da segnalare.", "Non ci sono punti da verificare.", "No major factual claims need verification.", "Nothing to verify.", "Aucun point à vérifier."] {
     check(body("Da verificare", empty), nil, "dichiarata vuota: \(empty)")
 }
 check(VerifyPoints.section(in: "## 答え\na\n## 相違点\nb\n## 要確認\n- c [A]\n## 理由\nd")?.body, "- c [A]", "altra lingua: terza sezione")

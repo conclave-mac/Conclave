@@ -247,7 +247,8 @@ enum VerifyPoints {
         let point = "(?:punt|afferma|element|afirma|ponto|point|claim|item|affirmation|élément|punkt|bewering)"
         let empty = [
             "(?:nessun[oa]?|niente|nulla|none|nothing|n/a|ningun[oa]|ningún|nada|nenhum[a]?|aucune?|rien|keine?|nichts|geen|niets)$",
-            "(?:niente|nulla|nothing|nada|rien|nichts|niets|none|n/a)\\b",
+            // "Nulla conferma il dato" è un punto vero: dopo queste parole serve "da verificare" o simili.
+            "(?:niente|nulla|nothing|nada|rien|nichts|niets|none|n/a)(?: (?:di (?:rilevante|particolare)|significant|major|particular|specific))?(?: (?:da |to |à |zu |te |que |por |para |a )(?:verificare|segnalare|controllare|verify|report|check|flag|vérifier|signaler|prüfen|verifiëren|verificar|reportar))?\\s*(?:[.!:;,]|$)",
             "(?:non (?:ci sono|c'è|vi sono|risultano)|no hay|não há)(?: \\p{L}+){0,2}? \(point)",
             "(?:nessun[oa]?|nessun'|no|there (?:are|is) no|ningun[oa]|ningún|nenhum[a]?|aucune?|keine?|geen)(?: \\p{L}+){0,2}? ?\(point)",
         ]
