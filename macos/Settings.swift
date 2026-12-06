@@ -1157,6 +1157,52 @@ struct SettingsSidebar: View {
     }
 }
 
+/// `GET /api/selection` manda `pending: true` quando la selezione è salvata ma il motore, rimasto in attesa della
+/// fine di una discussione, non è ancora ripartito. Solo il campo che interessa; `SelectionDTO` non cambia.
+struct PendingSelectionFlag: Decodable, Equatable {
+    var pending: Bool?
+}
+
+/// Nota sopra la scheda Modelli: le modifiche salvate valgono dal riavvio del motore, che l'app ha rimandato.
+private struct PendingSelectionNote: View {
+    @ObservedObject var model: ModelsModel
+    @State private var pending = false
+
+    var body: some View {
+        Group {
+            if pending {
+                HStack(spacing: 10) {
+                    Image(systemName: "info.circle").foregroundStyle(.secondary)
+                    Text(L("Le modifiche ai modelli sono salvate e valgono dal riavvio del motore."))
+                        .font(.callout)
+                    Spacer(minLength: 8)
+                    Button(L("Riavvia ora")) {
+                        NSApp.sendAction(Selector(("restartServer:")), to: NSApp.delegate, from: nil)
+                    }
+                    .help(L("Interrompe la discussione in corso."))
+                }
+                .padding(.horizontal, 20).padding(.vertical, 8)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(.quaternary.opacity(0.5))
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .task(id: model.dirty) {
+            // Controllo all'apertura e dopo ogni salvataggio, poi finché la scheda è visibile.
+            while !Task.isCancelled {
+                await refresh()
+                try? await Task.sleep(nanoseconds: 3_000_000_000)
+            }
+        }
+    }
+
+    private func refresh() async {
+        let value = (try? JSONDecoder().decode(PendingSelectionFlag.self,
+                        from: await Engine.call(model.port(), "GET", "/api/selection", timeout: 5)))?.pending ?? false
+        if value != pending { pending = value }
+    }
+}
+
 struct SettingsDetail: View {
     @ObservedObject var nav: SettingsNav
     let keys: SettingsModel
@@ -1169,7 +1215,11 @@ struct SettingsDetail: View {
             switch nav.tab {
             case .general: GeneralPage(ui: ui)
             case .keys: SettingsView(model: keys, ui: ui, close: close)
-            case .models: ModelsTab(model: models, ui: ui, close: close)
+            case .models:
+                VStack(spacing: 0) {
+                    PendingSelectionNote(model: models)
+                    ModelsTab(model: models, ui: ui, close: close)
+                }
             case .about: AboutPage()
             }
         }
