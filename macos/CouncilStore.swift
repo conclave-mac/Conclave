@@ -1403,9 +1403,12 @@ final class CouncilStore: ObservableObject {
         }
         followup = q.text
         followupError = nil
+        // Un avviso non nostro (allegati) resta dov'è.
+        let ours = followupNotice == verificationNotice
         verificationNotice = q.included < q.total
-            ? String(format: L("Inseriti %d punti su %d: gli altri superavano il limite di caratteri."), q.included, q.total) : nil
-        followupNotice = verificationNotice
+            ? String(format: L("Punti inseriti: %d su %d. Gli altri superavano il limite di caratteri."), q.included, q.total)
+            : q.cut ? L("Il punto superava il limite di caratteri ed è stato accorciato.") : nil
+        if ours || verificationNotice != nil { followupNotice = verificationNotice }
         if webSearchAvailable { followupWebSearch = true }
         AccessibilityNotification.Announcement(L("Domanda preparata nel campo in fondo: controllala e inviala.")).post()
     }

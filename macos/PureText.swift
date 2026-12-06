@@ -108,8 +108,7 @@ enum MachineLine {
             let ns = line as NSString
             guard let m = re.firstMatch(in: line, range: NSRange(location: 0, length: ns.length)),
                   let value = kind.words[ns.substring(with: m.range(at: 1)).lowercased()] else { continue }
-            let rest = ns.substring(with: m.range(at: 2))
-                .trimmingCharacters(in: CharacterSet(charactersIn: " \t*_`.;,:—–-"))
+            let rest = comment(ns.substring(with: m.range(at: 2)))
             // "nessuno | minori | sostanziali": il modello ha ricopiato le istruzioni, non ha scelto.
             if rest.hasPrefix("|") { continue }
             found = (i, value, rest)
@@ -117,9 +116,29 @@ enum MachineLine {
         guard let f = found else { return nil }
         var note = "*" + sentence(f.value) + "*"
         if !f.rest.isEmpty { note += (f.rest.hasPrefix("(") ? " " : " — ") + f.rest }
-        let before = lines[..<f.line].joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
-        let after = lines[(f.line + 1)...].joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
+        // Solo le righe vuote attorno: il rientro della prima riga può aprire un blocco di codice.
+        let before = trimmingBlankLines(lines[..<f.line])
+        let after = trimmingBlankLines(lines[(f.line + 1)...])
         return ([before, note, after].filter { !$0.isEmpty }.joined(separator: "\n\n"), f.value)
+    }
+
+    /// Commento scritto dopo il valore: si tolgono i segni che chiudono il grassetto del valore e i
+    /// separatori, non il Markdown del commento.
+    private static func comment(_ tail: String) -> String {
+        var s = Substring(tail).drop { "*_`".contains($0) }.drop { " \t.;,:—–-".contains($0) }
+        while let c = s.last, " \t\r.;,:—–-".contains(c) { s = s.dropLast() }
+        // Un segno di chiusura rimasto senza apertura ("**CAMBIAMENTI: minori, sì**").
+        for mark in ["**", "__", "`", "*", "_"] where s.hasSuffix(mark) && (s.components(separatedBy: mark).count - 1) % 2 == 1 {
+            s = s.dropLast(mark.count)
+        }
+        return s.trimmingCharacters(in: .whitespaces)
+    }
+
+    private static func trimmingBlankLines(_ lines: ArraySlice<String>) -> String {
+        var l = lines
+        while let first = l.first, first.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { l = l.dropFirst() }
+        while let last = l.last, last.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { l = l.dropLast() }
+        return l.joined(separator: "\n")
     }
 
     /// Testo in arrivo senza la riga macchina in coda, anche scritta a metà ("CAMBIAM"): comparirebbe
@@ -224,8 +243,15 @@ enum VerifyPoints {
         let t = body.trimmingCharacters(in: CharacterSet(charactersIn: " \t-*_•.()—–")).lowercased()
         if t.isEmpty { return true }
         guard !t.contains("\n"), t.count <= 100, !t.contains("["), !t.contains(where: \.isNumber) else { return false }
-        return t.range(of: "^(?:nessun|niente|nulla|non (?:ci sono|c'è|vi sono|risultano)|none\\b|nothing|no (?:points|claims|items|major|significant)|there (?:are|is) no|n/a|ningun|ningún|nada\\b|no hay|nenhum|não há|aucun|rien\\b|keine|nichts|geen|niets)",
-                       options: .regularExpression) != nil
+        // "Nessuna fonte indipendente conferma…" è un punto vero: dopo "nessun" serve la parola "punto" o simili.
+        let point = "(?:punt|afferma|element|afirma|ponto|point|claim|item|affirmation|élément|punkt|bewering)"
+        let empty = [
+            "(?:nessun[oa]?|niente|nulla|none|nothing|n/a|ningun[oa]|ningún|nada|nenhum[a]?|aucune?|rien|keine?|nichts|geen|niets)$",
+            "(?:niente|nulla|nothing|nada|rien|nichts|niets|none|n/a)\\b",
+            "(?:non (?:ci sono|c'è|vi sono|risultano)|no hay|não há)(?: \\p{L}+){0,2}? \(point)",
+            "(?:nessun[oa]?|nessun'|no|there (?:are|is) no|ningun[oa]|ningún|nenhum[a]?|aucune?|keine?|geen)(?: \\p{L}+){0,2}? ?\(point)",
+        ]
+        return empty.contains { t.range(of: "^(?:\($0))", options: .regularExpression) != nil }
     }
 
     private static let intros: [String: (intro: String, answer: String)] = [
@@ -258,7 +284,7 @@ enum VerifyPoints {
     /// punti interi; solo se non ci sta neanche il primo lo si accorcia. `fallback`: frase e parola per
     /// "Risposta" nella lingua dell'interfaccia, quando quella del verdetto non è riconosciuta.
     static func question(_ section: Section, maxLength: Int,
-                         fallback: (intro: String, answer: String)) -> (text: String, included: Int, total: Int) {
+                         fallback: (intro: String, answer: String)) -> (text: String, included: Int, total: Int, cut: Bool) {
         let words = section.language.flatMap { intros[$0] } ?? fallback
         let all = points(section.body).map { clean($0, answer: words.answer) }
         var text = words.intro + "\n"
@@ -269,7 +295,9 @@ enum VerifyPoints {
             text = next
             included += 1
         }
+        var cut = false
         if included == 0, let first = all.first {
+            cut = true
             text += "\n"
             var room = maxLength - text.utf16.count - 1
             for c in first {
@@ -280,7 +308,7 @@ enum VerifyPoints {
             text += "…"
             included = 1
         }
-        return (text, included, all.count)
+        return (text, included, all.count, cut)
     }
 
     private static func clean(_ point: String, answer: String) -> String {

@@ -684,6 +684,7 @@
 "Prepara la domanda di seguito nel campo in basso: la controlli e la invii tu." = "Prepares the follow-up question in the field below: you review it and send it.";
 "Verifica questi punti del verdetto. Per ciascuno di' se è confermato, smentito o ancora incerto, e perché:" = "Check these points from the verdict. For each one, say whether it is confirmed, refuted or still uncertain, and why:";
 "Il campo contiene già del testo: svuotalo, poi premi di nuovo «Verifica questi punti»." = "The field already has text: clear it, then click “Check These Points” again.";
-"Inseriti %d punti su %d: gli altri superavano il limite di caratteri." = "Added %d of %d points: the others exceeded the character limit.";
+"Punti inseriti: %d su %d. Gli altri superavano il limite di caratteri." = "Points added: %d of %d. The others exceeded the character limit.";
+"Il punto superava il limite di caratteri ed è stato accorciato." = "The point exceeded the character limit and was shortened.";
 "Domanda preparata nel campo in fondo: controllala e inviala." = "Question prepared in the field below: review it and send it.";
 "Risposta" = "Answer";
