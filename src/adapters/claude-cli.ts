@@ -2,7 +2,7 @@ import { spawn, type ChildProcess } from "node:child_process";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { ChatRequest, ChatResult } from "./types.ts";
+import type { ChatRequest, ChatResult, SearchStep } from "./types.ts";
 import { redact } from "../redact.ts";
 import { appKeyNames } from "../bootstrap.ts";
 import { config } from "../config.ts";
@@ -33,6 +33,32 @@ export function killClaudeChildren(): void {
   for (const c of children) c.kill("SIGTERM");
 }
 
+/** Chiamata a uno strumento di ricerca (blocco `tool_use` di un messaggio dell'assistente). */
+function stepFromToolUse(block: any): SearchStep | undefined {
+  if (block?.type !== "tool_use" || typeof block.id !== "string") return undefined;
+  const { query, url } = block.input ?? {};
+  if (block.name === "WebSearch" && typeof query === "string") return { id: block.id, kind: "search", query };
+  if (block.name === "WebFetch" && typeof url === "string") return { id: block.id, kind: "fetch", url };
+  return undefined;
+}
+
+/** Esito di uno strumento (`tool_result`): per le ricerche, le pagine trovate dalla riga "Links: [{title, url}]". */
+function stepFromResult(block: any, steps: Map<string, SearchStep>): SearchStep | undefined {
+  const step = block?.type === "tool_result" ? steps.get(block.tool_use_id) : undefined;
+  if (!step) return undefined;
+  if (block.is_error) return { ...step, failed: true };
+  if (step.kind !== "search") return undefined;
+  const text = typeof block.content === "string" ? block.content
+    : Array.isArray(block.content) ? block.content.map((c: any) => c?.text ?? "").join("\n") : "";
+  try {
+    const links = JSON.parse(text.match(/^Links: (\[.*\])\s*$/m)?.[1] ?? "null");
+    if (!Array.isArray(links)) return undefined;
+    return { ...step, results: links.filter((l) => typeof l?.url === "string").map((l) => ({ title: l.title, url: l.url })) };
+  } catch {
+    return undefined; // formato diverso: il passo resta senza l'elenco dei risultati
+  }
+}
+
 /**
  * Chiama Claude Code in modalità non interattiva usando l'abbonamento Pro.
  * Nessun tool, nessun MCP, nessuna impostazione utente: solo testo. Con `webSearch` può usare
@@ -54,9 +80,9 @@ export function chatClaude(model: string, req: ChatRequest): Promise<ChatResult>
   }
 
   // Streaming (`stream-json` con i pezzi del messaggio): eventi `stream_event` con i `content_block_delta`
-  // dell'API, poi la riga finale `result`, che resta l'unica fonte del testo definitivo. La ricerca sul web
-  // resta in `json`: con gli strumenti la CLI tace a lungo tra una pagina e l'altra.
-  const streaming = !!req.onText && !req.webSearch;
+  // dell'API, poi la riga finale `result`, che resta l'unica fonte del testo definitivo. Con la ricerca sul
+  // web arrivano anche i messaggi con le chiamate agli strumenti (`tool_use`) e i loro esiti (`tool_result`).
+  const streaming = !!(req.onText || req.onStep);
   const args = [
     "-p",
     ...(streaming ? ["--output-format", "stream-json", "--verbose", "--include-partial-messages"] : ["--output-format", "json"]),
@@ -87,8 +113,11 @@ export function chatClaude(model: string, req: ChatRequest): Promise<ChatResult>
     let maxTokens = false;
     const idleMs = req.idleMs ?? STREAM_IDLE_MS;
     let idleTimer: ReturnType<typeof setTimeout> | undefined;
+    // Passi della ricerca in corso, per completarli quando arriva l'esito dello strumento.
+    const steps = new Map<string, SearchStep>();
     const touch = () => {
-      if (!streaming) return;
+      // Con gli strumenti la CLI tace a lungo tra una pagina e l'altra: vale solo il tempo massimo totale.
+      if (!streaming || req.webSearch) return;
       clearTimeout(idleTimer);
       idleTimer = setTimeout(() => { stalled = true; child.kill("SIGTERM"); }, idleMs);
     };
@@ -98,14 +127,20 @@ export function chatClaude(model: string, req: ChatRequest): Promise<ChatResult>
       try { j = JSON.parse(l); } catch { return; }
       // Riga finale; senza `type` è il formato `json` (una CLI che ignora lo streaming).
       if (j?.type === "result" || (j && j.type === undefined && "result" in j)) { final = j; return; }
+      if (req.onStep && Array.isArray(j?.message?.content)) {
+        for (const block of j.message.content) {
+          const step = j.type === "assistant" ? stepFromToolUse(block) : j.type === "user" ? stepFromResult(block, steps) : undefined;
+          if (step) { steps.set(step.id, step); req.onStep(step); }
+        }
+      }
       const ev = j?.type === "stream_event" ? j.event : undefined;
       // Un messaggio nuovo dell'assistente riparte da capo (succede solo con gli strumenti).
-      if (ev?.type === "message_start") { maxTokens = false; if (text) { text = ""; req.onText!("", model); } }
+      if (ev?.type === "message_start") { maxTokens = false; if (text) { text = ""; req.onText?.("", model); } }
       if (ev?.type === "message_delta" && ev.delta?.stop_reason) maxTokens = ev.delta.stop_reason === "max_tokens";
       if (ev?.type === "content_block_delta" && ev.delta?.type === "text_delta" && typeof ev.delta.text === "string") {
         text += ev.delta.text;
         const vis = text.trimStart();
-        if (vis) { shown = true; req.onText!(vis, model); }
+        if (vis && req.onText) { shown = true; req.onText(vis, model); }
       }
     };
     // Testo e non Buffer: un carattere accentato a cavallo di due pezzi non diventa "�".
@@ -137,7 +172,7 @@ export function chatClaude(model: string, req: ChatRequest): Promise<ChatResult>
       children.delete(child);
       req.signal?.removeEventListener("abort", onAbort);
       if (streaming) line(pending);
-      const fail = (e: Error) => { if (shown) req.onText!("", model); reject(e); };
+      const fail = (e: Error) => { if (shown) req.onText?.("", model); reject(e); };
       // Fermato da noi: l'output vuoto non è un errore di Claude ma un tempo scaduto.
       if (timedOut) return fail(Object.assign(new Error(`Claude: nessuna risposta entro ${TIMEOUT_MS / 1000} s`), { name: "TimeoutError" }));
       if (stalled && !req.signal?.aborted) return fail(new CodedError("timeout", `Claude: nessun testo da ${Math.round(idleMs / 1000)} s`, "StallError"));

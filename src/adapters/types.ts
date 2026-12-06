@@ -9,6 +9,11 @@ export interface ChatRequest {
   onModelFail?: (model: string) => void;
   /** Ricerca sul web: strumenti di ricerca di Claude o browser_search di Groq (solo GPT-OSS). */
   webSearch?: boolean;
+  /**
+   * Ricerca sul web in streaming: un passo (ricerca fatta, pagina aperta) nuovo o aggiornato, riconosciuto
+   * dall'id. `null`: il tentativo è fallito, i passi mostrati non valgono più.
+   */
+  onStep?: (step: SearchStep | null) => void;
   /** Tempo massimo per un singolo tentativo (al posto di quello predefinito dell'adapter). */
   timeoutMs?: number;
   /**
@@ -29,6 +34,16 @@ export interface ChatRequest {
    * attesa del posto, `false` quando lo ottiene. Chi misura i tempi dell'intervento non conta l'attesa.
    */
   onQueued?: (queued: boolean) => void;
+}
+
+/** Un passo della ricerca sul web, come lo riferisce il provider. */
+export interface SearchStep {
+  id: string;
+  kind: "search" | "fetch";
+  query?: string;
+  url?: string;
+  results?: { title?: string; url: string }[];
+  failed?: boolean;
 }
 
 export interface ChatResult {

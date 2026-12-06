@@ -1,5 +1,5 @@
 import type { Provider } from "../config.ts";
-import type { ChatRequest, ChatResult } from "./types.ts";
+import type { ChatRequest, SearchStep, ChatResult } from "./types.ts";
 import { redact } from "../redact.ts";
 import { CodedError, isDailyOrPlanLimit } from "../errors.ts";
 
@@ -64,6 +64,23 @@ export function withSources(text: string, tools: unknown): string {
   walk(tools, 0);
   const missing = [...urls].filter((u) => !text.includes(u)).slice(0, 10);
   return missing.length ? `${text}\n\n**Pagine consultate**\n${missing.map((u) => `- ${u}`).join("\n")}` : text;
+}
+
+/**
+ * Passo della ricerca da un elemento di `executed_tools` di Groq (forma dei tipi dell'SDK ufficiale:
+ * `index`, `type`, `arguments` JSON, `search_results.results`, `browser_results`). null se non dice niente.
+ */
+export function stepFromTool(tool: any, id: string): SearchStep | null {
+  let args: any;
+  try { args = JSON.parse(tool?.arguments ?? "{}"); } catch { args = {}; }
+  const http = (v: unknown): v is string => typeof v === "string" && /^https?:\/\//.test(v);
+  const lists = [tool?.search_results?.results, tool?.browser_results].flatMap((l) => (Array.isArray(l) ? l : []));
+  const results = lists.filter((r: any) => http(r?.url)).map((r: any) => ({ title: r.title, url: r.url as string }));
+  const query = typeof args?.query === "string" ? args.query : undefined;
+  const url = [args?.url, args?.id].find(http) ?? (!query && results.length === 1 ? results[0].url : undefined);
+  if (query) return { id, kind: "search", query, ...(results.length ? { results } : {}) };
+  if (url) return { id, kind: "fetch", url };
+  return null;
 }
 
 /** "Please try again in 22.5s" / "1m2.5s" / "750ms" → secondi (0 se assente). */
@@ -284,6 +301,20 @@ async function readStream(res: Response, model: string, req: ChatRequest, touch:
   let shown = "";
   let finish: unknown = null;
   let done = false;
+  // Ricerca sul web: gli strumenti eseguiti da Groq arrivano a pezzi, uniti per `index`.
+  const tools = new Map<number, Record<string, unknown>>();
+  const onTools = (list: unknown) => {
+    if (!req.webSearch || !Array.isArray(list)) return;
+    for (const [i, piece] of list.entries()) {
+      if (!piece || typeof piece !== "object") continue;
+      const index = typeof piece.index === "number" ? piece.index : i;
+      const tool: Record<string, unknown> = { ...tools.get(index) };
+      for (const [k, v] of Object.entries(piece)) if (v !== null && v !== "") tool[k] = v;
+      tools.set(index, tool);
+      const step = stepFromTool(tool, `${model}#${index}`);
+      if (step) req.onStep?.(step);
+    }
+  };
   const onEvent = (payload: string) => {
     if (payload === "[DONE]") { done = true; return; }
     let j: any;
@@ -297,6 +328,7 @@ async function readStream(res: Response, model: string, req: ChatRequest, touch:
     }
     const c = j?.choices?.[0];
     if (c?.finish_reason) finish = c.finish_reason;
+    onTools(c?.delta?.executed_tools ?? c?.message?.executed_tools);
     const piece = c?.delta?.content;
     if (typeof piece === "string" && piece) {
       content += piece;
@@ -338,7 +370,7 @@ async function readStream(res: Response, model: string, req: ChatRequest, touch:
   }
   if (finish === "error") throw new CodedError("interrupted", "risposta interrotta a metà dal provider");
   if (!done && !finish) throw new CodedError("interrupted", "risposta interrotta: la connessione si è chiusa prima della fine");
-  return finalText(content, finish, req);
+  return finalText(content, finish, req, [...tools.values()]);
 }
 
 export async function once(p: Provider, model: string, req: ChatRequest, timeoutMs = TIMEOUT_MS): Promise<Reply> {
@@ -355,8 +387,8 @@ export async function once(p: Provider, model: string, req: ChatRequest, timeout
 
 async function attempt(p: Provider, model: string, key: string, req: ChatRequest, timeoutMs: number): Promise<Reply> {
 
-  // Streaming solo per chi lo chiede; la ricerca sul web resta intera (servono le fonti di `executed_tools`).
-  const streaming = !!req.onText && !req.webSearch;
+  // Streaming solo per chi lo chiede (anche la ricerca sul web, per mostrarne i passi).
+  const streaming = !!(req.onText || req.onStep);
   const signals = [AbortSignal.timeout(timeoutMs)];
   if (req.signal) signals.push(req.signal);
   // Nessun dato per `idleMs` (prima delle intestazioni o tra due pezzi): il tentativo si ferma.
@@ -378,7 +410,16 @@ async function attempt(p: Provider, model: string, key: string, req: ChatRequest
   }
   // Testo mostrato e poi scartato (tentativo fallito a metà): la card torna vuota per chi riparte.
   let shown = false;
-  const r: ChatRequest = streaming ? { ...req, onText: (t, m) => { shown = true; clearTimeout(firstTimer); req.onText!(t, m); } } : req;
+  let stepped = false;
+  const r: ChatRequest = streaming ? {
+    ...req,
+    onText: (t, m) => { shown = true; clearTimeout(firstTimer); req.onText?.(t, m); },
+    onStep: (s) => { stepped = true; req.onStep?.(s); },
+  } : req;
+  const discard = () => {
+    if (shown) req.onText?.("", model);
+    if (stepped) req.onStep?.(null);
+  };
 
   try {
     let res: Response;
@@ -439,15 +480,12 @@ async function attempt(p: Provider, model: string, key: string, req: ChatRequest
     try { j = JSON.parse(raw); } catch { throw new Error("risposta non valida dal provider (non è JSON)"); }
     const msg = j.choices?.[0]?.message;
     const reply = finalText(typeof msg?.content === "string" ? msg.content : "", j.choices?.[0]?.finish_reason, req, msg?.executed_tools);
-    if (streaming) r.onText!(visibleText(reply.text), model);
+    if (streaming) r.onText?.(visibleText(reply.text), model);
     return reply;
   } catch (e) {
     // L'attesa scaduta interrompe il corpo con l'errore del segnale: si riporta quello, non un AbortError generico.
-    if (idle.signal.aborted && !req.signal?.aborted) {
-      if (shown) req.onText!("", model);
-      throw idle.signal.reason;
-    }
-    if (shown) req.onText!("", model);
+    discard();
+    if (idle.signal.aborted && !req.signal?.aborted) throw idle.signal.reason;
     throw e;
   } finally {
     clearTimeout(idleTimer);
@@ -482,7 +520,8 @@ export async function chatOpenAI(p: Provider, models: string[], req: ChatRequest
         // decide l'attesa senza pezzi (`idleMs`): un modello che sta scrivendo non si taglia a metà.
         // Con una riserva il primo testo deve arrivare entro 35 s come prima (un modello in coda su OpenRouter
         // manda solo commenti e terrebbe vivo il tentativo fino al tetto dell'intervento).
-        const { text, truncated } = await once(p, model, { ...r, ...(hasNext && req.onText ? { firstTextMs: ATTEMPT_WITH_RESERVE_MS } : {}) },
+        // La ricerca sul web può cercare a lungo prima della prima parola: lì vale solo il tempo del tentativo.
+        const { text, truncated } = await once(p, model, { ...r, ...(hasNext && req.onText && !req.webSearch ? { firstTextMs: ATTEMPT_WITH_RESERVE_MS } : {}) },
           req.timeoutMs ?? (req.onText ? STREAM_TIMEOUT_MS : hasNext ? ATTEMPT_WITH_RESERVE_MS : TIMEOUT_MS));
         // Le immagini erano la causa del 400 solo se il solo testo passa: allora non si riprovano più.
         if (withoutImages && !imagesTooBig) imageRefused.add(model);
