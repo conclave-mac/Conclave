@@ -46,16 +46,6 @@ struct DebateResult: View {
             } icon: {
                 Image(systemName: "arrow.down.doc").foregroundStyle(Brand.secondaryText)
             }
-            Divider().frame(height: 18).padding(.horizontal, 4).accessibilityHidden(true)
-            ShareLink(item: verdict, subject: Text(debate.displayTitle)) {
-                Image(systemName: "square.and.arrow.up")
-                    .font(.system(size: 14))
-                    .frame(width: 30, height: 30)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(HoverIconStyle())
-            .help(L("Condividi il verdetto"))
-            .accessibilityLabel(L("Condividi il verdetto"))
         }
     }
 
