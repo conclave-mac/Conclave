@@ -117,7 +117,7 @@ final class Onboarding: ObservableObject {
     // MARK: Foglio
 
     /// `claude`: stato già rilevato (avvio automatico), altrimenti lo si rileva ora.
-    func present(over window: NSWindow, claude known: ClaudeStatus? = nil) {
+    func present(over window: NSWindow, claude known: ClaudeStatus? = nil, startAt first: Step = .claude) {
         if let sheet { sheet.makeKeyAndOrderFront(nil); return }
         // Un foglio alla volta (HIG): se ce n'è già uno (per esempio un avviso dell'aggiornamento) si aspetta che si chiuda.
         if window.attachedSheet != nil {
@@ -128,12 +128,12 @@ final class Onboarding: ObservableObject {
                     if let w = self.sheetWaiter { NotificationCenter.default.removeObserver(w) }
                     self.sheetWaiter = nil
                     // Dopo la chiusura vera del foglio: la notifica arriva mentre è ancora attaccato.
-                    DispatchQueue.main.async { self.present(over: window, claude: known) }
+                    DispatchQueue.main.async { self.present(over: window, claude: known, startAt: first) }
                 }
             }
             return
         }
-        step = .claude
+        step = first
         saveError = nil
         if presentedOnce { keys.reload() }
         presentedOnce = true
