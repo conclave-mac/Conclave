@@ -517,7 +517,7 @@ final class ServerController {
 // MARK: - Finestra
 
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NSMenuItemValidation, NSToolbarItemValidation, NSMenuDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NSSharingServicePickerToolbarItemDelegate, NSMenuItemValidation, NSToolbarItemValidation, NSMenuDelegate {
     private var window: NSWindow!
     /// Icona nella barra dei menu (facoltativa, Impostazioni ▸ Generale).
     private var statusItem: NSStatusItem?
@@ -575,7 +575,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NSM
         AppAppearance.apply()
         buildMenu()
         buildWindow()
-        // Primo avvio senza chiavi e senza Claude: foglio di primo avvio (Onboarding.swift), mai più dopo "Salta".
+        // Primo avvio senza chiavi: foglio di primo avvio (Onboarding.swift), mai più dopo "Salta". Con Claude già pronto
+        // ma senza chiavi gratuite il consiglio non parte (serve più di una voce): si apre al passo delle chiavi.
         // Dopo applicationDidFinishLaunching: creare le Impostazioni e leggere le chiavi costa fino a 1–2 s su
         // un Mac lento (il motore intanto le legge in background, quindi qui di solito arrivano dalla cache).
         DispatchQueue.main.async { [weak self] in
@@ -585,8 +586,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NSM
                 guard !hasKey else { return }
                 Task { @MainActor [weak self] in
                     let claude = await ClaudeDetector.detect()
-                    guard let self, claude != .ready, !Onboarding.isDone, self.window.isVisible else { return }
-                    self.onboardingSheet.present(over: self.window, claude: claude)
+                    guard let self, !Onboarding.isDone, self.window.isVisible else { return }
+                    self.onboardingSheet.present(over: self.window, claude: claude, startAt: claude == .ready ? .keys : .claude)
                 }
             }
         }
@@ -729,7 +730,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NSM
         // della toolbar, nuova dimensione) rifarebbe il layout delle viste SwiftUI già montate.
         // Toolbar unificata: i pulsanti fluttuano su Liquid Glass sopra il contenuto.
         // Identificatore nuovo quando cambia la disposizione predefinita: quella salvata non vale più.
-        let toolbar = NSToolbar(identifier: "MainToolbar4")
+        let toolbar = NSToolbar(identifier: "MainToolbar5")
         toolbar.delegate = self
         toolbar.displayMode = .iconOnly
         // Impostazioni non è di default (HIG): si può aggiungere da Vista ▸ Personalizza la barra strumenti.
@@ -891,9 +892,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NSM
 
     /// Le azioni del dibattito compaiono nella toolbar solo con una discussione aperta.
     private func updateToolbarItems(hasDebate: Bool) {
-        for item in window.toolbar?.items ?? [] where item.itemIdentifier == Self.copyItem || item.itemIdentifier == Self.exportItem {
+        for item in window.toolbar?.items ?? [] where item.itemIdentifier == Self.copyItem || item.itemIdentifier == Self.exportItem || item.itemIdentifier == Self.shareItem {
             item.isHidden = !hasDebate
         }
+        for item in window.toolbar?.items ?? [] where item.itemIdentifier == Self.shareItem { item.isEnabled = hasDebate && store.current?.verdict != nil }
     }
 
     private func showCrash(_ message: String) {
@@ -938,6 +940,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NSM
         file.addItem(.separator())
         file.addItem(item(L("Esporta come Markdown…"), #selector(exportDebate(_:)), "e", [.command, .shift]))
         file.addItem(item(L("Esporta come PDF…"), #selector(exportPDF(_:)), ""))
+        file.addItem(item(L("Condividi il verdetto…"), #selector(shareVerdict(_:)), ""))
         file.addItem(.separator())
         file.addItem(item(L("Stampa…"), #selector(printDebate(_:)), "p"))
 
@@ -1074,6 +1077,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NSM
         NSPasteboard.general.setString(CouncilStore.plainVerdict(d.named(v)), forType: .string)
     }
 
+    /// Testo del verdetto da condividere (lo stesso di "Copia verdetto").
+    private var shareItems: [Any] {
+        guard let d = store.current, let v = d.verdict else { return [] }
+        return [CouncilStore.plainVerdict(d.named(v))]
+    }
+
+    /// File ▸ Condividi il verdetto…: stesso selettore della toolbar, ancorato al pulsante se c'è.
+    @objc func shareVerdict(_ sender: Any?) {
+        let items = shareItems
+        guard !items.isEmpty, window.attachedSheet == nil else { NSSound.beep(); return }
+        let picker = NSSharingServicePicker(items: items)
+        let anchor = window.toolbar?.items.first { $0.itemIdentifier == Self.shareItem && !$0.isHidden }?.view
+        if let anchor {
+            picker.show(relativeTo: anchor.bounds, of: anchor, preferredEdge: .minY)
+        } else if let v = window.contentView {
+            picker.show(relativeTo: NSRect(x: v.bounds.midX, y: v.bounds.maxY - 1, width: 1, height: 1), of: v, preferredEdge: .minY)
+        }
+    }
+
+    func items(for pickerToolbarItem: NSSharingServicePickerToolbarItem) -> [Any] { shareItems }
+
     /// Esporta una discussione della cronologia: se non è quella mostrata la apre prima.
     private func exportDiscussion(_ id: Int) {
         if store.current?.id == id { exportDebate(nil); return }
@@ -1107,7 +1131,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NSM
             return NSApp.keyWindow === window && (d == nil ? store.canStart : store.canSendFollowup)
         case #selector(stopDebate(_:)):
             return NSApp.keyWindow === window && d?.busy == true
-        case #selector(copyVerdict(_:)), #selector(exportDebate(_:)), #selector(exportPDF(_:)), #selector(printDebate(_:)):
+        case #selector(copyVerdict(_:)), #selector(shareVerdict(_:)), #selector(exportDebate(_:)), #selector(exportPDF(_:)), #selector(printDebate(_:)):
             return d?.verdict != nil
         case #selector(zoomTextIn(_:)):
             return TextZoom.canGrow
@@ -1134,20 +1158,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NSM
     private static let copyItem = NSToolbarItem.Identifier("copyVerdict")
     private static let exportItem = NSToolbarItem.Identifier("export")
     private static let updateItem = NSToolbarItem.Identifier("update")
+    private static let shareItem = NSToolbarItem.Identifier("shareVerdict")
 
     // "Nuova discussione" e "Cerca" stanno in cima alla barra laterale (scelta dell'utente). Copia ed
     // Esporta stanno sulla scheda del verdetto (2 dic 2026: una sola sede); restano disponibili da
     // Vista ▸ Personalizza la barra strumenti. A destra, nascosta, l'icona dell'aggiornamento.
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        [.toggleSidebar, .sidebarTrackingSeparator, .flexibleSpace, Self.updateItem]
+        [.toggleSidebar, .sidebarTrackingSeparator, .flexibleSpace, Self.shareItem, Self.updateItem]
     }
 
     func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
         [.toggleSidebar, .sidebarTrackingSeparator, .flexibleSpace, .space,
-         Self.copyItem, Self.exportItem, Self.newItem, Self.settingsItem, Self.updateItem]
+         Self.shareItem, Self.copyItem, Self.exportItem, Self.newItem, Self.settingsItem, Self.updateItem]
     }
 
     func toolbar(_ toolbar: NSToolbar, itemForItemIdentifier id: NSToolbarItem.Identifier, willBeInsertedIntoToolbar flag: Bool) -> NSToolbarItem? {
+        if id == Self.shareItem {
+            // Condivisione nativa: il pulsante apre da solo il selettore dei servizi (AirDrop, Messaggi, Mail…).
+            let share = NSSharingServicePickerToolbarItem(itemIdentifier: id)
+            share.label = L("Condividi il verdetto")
+            share.toolTip = L("Condividi il verdetto")
+            share.delegate = self
+            share.isHidden = store.current == nil
+            share.isEnabled = store.current?.verdict != nil
+            return share
+        }
         let item = NSToolbarItem(itemIdentifier: id)
         // Pulsanti-icona con tooltip; label e paletteLabel per VoiceOver, menu di overflow e Personalizza.
         func symbol(_ name: String, _ description: String) {
@@ -1271,6 +1306,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NSM
         if let o = onboarding, o.isShown {
             guard !o.keys.saving else { NSSound.beep(); return }
             o.close(done: false)
+        }
+        // Qualsiasi altro foglio aperto (avviso dell'aggiornamento, pannello di salvataggio, conferme) farebbe
+        // rifiutare l'uscita ad AppKit: si annulla come con "Annulla"; le richieste di chiusura le rifà `terminate`.
+        for w in NSApp.windows {
+            while let s = w.attachedSheet { w.endSheet(s, returnCode: .cancel) }
         }
         NSApp.terminate(sender)
     }
