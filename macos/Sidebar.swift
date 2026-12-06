@@ -430,7 +430,7 @@ struct NewDiscussionButton: View {
     var body: some View {
         let m = SidebarMetrics(rowSize)
         // Pulsante nativo in Liquid Glass (macOS 26): stato premuto, hover, fuoco da tastiera e
-        // "Aumenta contrasto" li gestisce il sistema; il blu del marchio resta come tinta.
+        // "Aumenta contrasto" li gestisce il sistema; il colore è l'accento dell'app (AccentColor), come i pulsanti principali di sistema.
         return Button(action: action) {
             Label(L("Nuova discussione"), systemImage: "square.and.pencil")
                 .font(.system(size: m.bodySize, weight: .medium))
@@ -440,7 +440,6 @@ struct NewDiscussionButton: View {
         .buttonStyle(.glassProminent)
         .buttonBorderShape(.capsule)
         .controlSize(.large)
-        .tint(Color(.sRGB, red: 0x25 / 255, green: 0x63 / 255, blue: 0xe0 / 255))
         .help(L("Inizia una nuova discussione (⌘N)"))
     }
 }
