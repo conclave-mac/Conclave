@@ -17,8 +17,12 @@ const LAYERS = ['01-impronta.svg', '02-cera.svg'];
 export const G = {
   canvas: 1024,
   center: 512,
-  imprintRadius: 243, // impronta blu
-  grooveRadius: 300, // bordo interno della cera (scanalatura vuota tra 243 e 300)
+  // Impronta blu: la stessa forma a lobi della cera in scala (raggio medio 243), con le gobbe allineate a quelle della
+  // cera e un foro vuoto al centro (scelta dell'utente del 7 dic 2026).
+  imprintScale: 0.6246,
+  imprintRotation: 0,
+  holeRadius: 100, // foro vuoto al centro dell'impronta
+  grooveWidth: 57, // scanalatura vuota tra impronta e cera, misurata lungo il raggio (segue le onde dell'impronta)
   // Cera: unione morbida di cerchi che contengono il centro [angolo in gradi (y verso il basso), distanza, raggio].
   waxBase: 342,
   waxLobes: [[-84, 236, 176], [-28, 255, 146], [30, 238, 171], [92, 260, 139], [146, 233, 179], [206, 253, 144], [262, 243, 159]],
@@ -43,9 +47,11 @@ export const PALETTE = {
 const rad = (a) => (a * Math.PI) / 180;
 const fmt = (n) => String(+n.toFixed(2));
 
-/** Contorno della cera: per ogni direzione, smooth-max (log-sum-exp) dei punti d'uscita del raggio dai cerchi. */
-export function waxOutline() {
-  const circles = [{ x: 0, y: 0, r: G.waxBase }, ...G.waxLobes.map(([a, d, r]) => ({ x: d * Math.cos(rad(a)), y: d * Math.sin(rad(a)), r }))];
+/** Contorno a lobi: per ogni direzione, smooth-max (log-sum-exp) dei punti d'uscita del raggio dai cerchi della cera,
+ *  scalati di `scale`, ruotati di `rotation` gradi e allontanati di `offset` lungo il raggio. */
+export function lobedOutline(scale = 1, rotation = 0, offset = 0) {
+  const circles = [{ x: 0, y: 0, r: G.waxBase * scale }, ...G.waxLobes.map(([a, d, r]) => ({ x: d * scale * Math.cos(rad(a + rotation)), y: d * scale * Math.sin(rad(a + rotation)), r: r * scale }))];
+  const k = G.smoothing / scale;
   const pts = [];
   for (let i = 0; i < G.samples; i++) {
     const t = (2 * Math.PI * i) / G.samples, ux = Math.cos(t), uy = Math.sin(t);
@@ -55,11 +61,13 @@ export function waxOutline() {
       if (disc >= 0) hits.push(p + Math.sqrt(disc));
     }
     const m = Math.max(...hits);
-    const r = m + Math.log(hits.reduce((s, h) => s + Math.exp(G.smoothing * (h - m)), 0)) / G.smoothing;
+    const r = m + Math.log(hits.reduce((s, h) => s + Math.exp(k * (h - m)), 0)) / k + offset;
     pts.push([G.center + r * ux, G.center + r * uy]);
   }
   return pts;
 }
+export const waxOutline = () => lobedOutline();
+export const imprintOutline = (offset = 0) => lobedOutline(G.imprintScale, G.imprintRotation, offset);
 
 const circlePath = (r) => {
   const c = G.center;
@@ -72,8 +80,11 @@ const swiftHex = (v) => '0x' + v.toString(16).toUpperCase().padStart(6, '0');
 const svg = (d, color, evenodd) =>
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><path d="' + d + '"' + (evenodd ? ' fill-rule="evenodd"' : '') + ' fill="' + hex(color) + '"/></svg>\n';
 
+const polyPath = (pts) => pts.map((p, i) => (i ? 'L' : 'M') + fmt(p[0]) + ' ' + fmt(p[1])).join(' ') + ' Z';
+
 function files() {
-  const waxPath = waxOutline().map((p, i) => (i ? 'L' : 'M') + fmt(p[0]) + ' ' + fmt(p[1])).join(' ') + ' Z ' + circlePath(G.grooveRadius);
+  const waxPath = polyPath(waxOutline()) + ' ' + polyPath(imprintOutline(G.grooveWidth));
+  const imprintPath = polyPath(imprintOutline()) + ' ' + circlePath(G.holeRadius);
   const fillSpec = (k) => [
     { value: { solid: srgb(PALETTE[k].light) } },
     { appearance: 'dark', value: { solid: srgb(PALETTE[k].dark) } },
@@ -105,8 +116,10 @@ import SwiftUI
 enum LogoGeometry {
     static let canvas: CGFloat = ${G.canvas}
     static let center: CGFloat = ${G.center}
-    static let imprintRadius: CGFloat = ${G.imprintRadius}
-    static let grooveRadius: CGFloat = ${G.grooveRadius}
+    static let imprintScale: CGFloat = ${G.imprintScale}
+    static let imprintRotation: CGFloat = ${G.imprintRotation}
+    static let holeRadius: CGFloat = ${G.holeRadius}
+    static let grooveWidth: CGFloat = ${G.grooveWidth}
     static let tileCornerRadius: CGFloat = ${G.tileCornerRadius}
     static let waxBase: CGFloat = ${G.waxBase}
     /// Lobi della cera: angolo in gradi (y verso il basso), distanza dal centro, raggio.
@@ -122,13 +135,15 @@ enum LogoGeometry {
     static let tileBottom: UInt32 = ${swiftHex(PALETTE.tileBottom)}
     static let tileDark: UInt32 = ${swiftHex(PALETTE.tileDark)}
 
-    /// Contorno della cera sulla griglia 1024: smooth-max dei punti d'uscita del raggio dai cerchi (come il generatore).
-    static let waxOutline: [CGPoint] = {
-        var circles = [(x: CGFloat(0), y: CGFloat(0), r: waxBase)]
+    /// Contorno a lobi sulla griglia 1024: smooth-max dei punti d'uscita del raggio dai cerchi della cera scalati,
+    /// ruotati e allontanati lungo il raggio (come il generatore).
+    static func lobedOutline(scale: CGFloat = 1, rotation: CGFloat = 0, offset: CGFloat = 0) -> [CGPoint] {
+        var circles = [(x: CGFloat(0), y: CGFloat(0), r: waxBase * scale)]
         for l in waxLobes {
-            let a = l.angle * .pi / 180
-            circles.append((x: l.distance * cos(a), y: l.distance * sin(a), r: l.radius))
+            let a = (l.angle + rotation) * .pi / 180
+            circles.append((x: l.distance * scale * cos(a), y: l.distance * scale * sin(a), r: l.radius * scale))
         }
+        let k = smoothing / scale
         return (0..<samples).map { i in
             let t = 2 * CGFloat.pi * CGFloat(i) / CGFloat(samples), ux = cos(t), uy = sin(t)
             let hits = circles.compactMap { c -> CGFloat? in
@@ -136,37 +151,47 @@ enum LogoGeometry {
                 return disc >= 0 ? p + disc.squareRoot() : nil
             }
             let m = hits.max() ?? waxBase
-            let r = m + log(hits.reduce(0) { $0 + exp(smoothing * ($1 - m)) }) / smoothing
+            let r = m + log(hits.reduce(0) { $0 + exp(k * ($1 - m)) }) / k + offset
             return CGPoint(x: center + r * ux, y: center + r * uy)
         }
-    }()
+    }
+
+    static let waxOutline = lobedOutline()
+    static let grooveOutline = lobedOutline(scale: imprintScale, rotation: imprintRotation, offset: grooveWidth)
+    static let imprintOutline = lobedOutline(scale: imprintScale, rotation: imprintRotation)
+
+    /// Aggiunge un contorno della griglia 1024 scalato nel rettangolo.
+    static func add(_ outline: [CGPoint], to p: inout Path, in rect: CGRect) {
+        let s = rect.width / canvas
+        p.addLines(outline.map { CGPoint(x: rect.minX + $0.x * s, y: rect.minY + $0.y * s) })
+        p.closeSubpath()
+    }
 }
 
 /// Cera del sigillo con la scanalatura vuota: riempire con FillStyle(eoFill: true).
 struct LogoWaxShape: Shape {
     func path(in rect: CGRect) -> Path {
-        let s = rect.width / LogoGeometry.canvas
         var p = Path()
-        p.addLines(LogoGeometry.waxOutline.map { CGPoint(x: rect.minX + $0.x * s, y: rect.minY + $0.y * s) })
-        p.closeSubpath()
-        let g = LogoGeometry.grooveRadius * s
-        let c = CGPoint(x: rect.minX + LogoGeometry.center * s, y: rect.minY + LogoGeometry.center * s)
-        p.addEllipse(in: CGRect(x: c.x - g, y: c.y - g, width: g * 2, height: g * 2))
+        LogoGeometry.add(LogoGeometry.waxOutline, to: &p, in: rect)
+        LogoGeometry.add(LogoGeometry.grooveOutline, to: &p, in: rect)
         return p
     }
 }
 
-/// Impronta blu al centro del sigillo.
+/// Impronta blu al centro del sigillo, col foro vuoto: riempire con FillStyle(eoFill: true).
 struct LogoImprintShape: Shape {
     func path(in rect: CGRect) -> Path {
-        let s = rect.width / LogoGeometry.canvas, r = LogoGeometry.imprintRadius * s
+        var p = Path()
+        LogoGeometry.add(LogoGeometry.imprintOutline, to: &p, in: rect)
+        let s = rect.width / LogoGeometry.canvas, r = LogoGeometry.holeRadius * s
         let c = CGPoint(x: rect.minX + LogoGeometry.center * s, y: rect.minY + LogoGeometry.center * s)
-        return Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2))
+        p.addEllipse(in: CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2))
+        return p
     }
 }
 `;
   return {
-    [path.join(ICON, 'Assets', LAYERS[0])]: svg(circlePath(G.imprintRadius), PALETTE.imprint.light),
+    [path.join(ICON, 'Assets', LAYERS[0])]: svg(imprintPath, PALETTE.imprint.light, true),
     [path.join(ICON, 'Assets', LAYERS[1])]: svg(waxPath, PALETTE.wax.light, true),
     [path.join(ICON, 'icon.json')]: JSON.stringify(json, null, 2) + '\n',
     [SWIFT]: swift,

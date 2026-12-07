@@ -250,7 +250,7 @@ struct CouncilLogo: View {
                 LinearGradient(colors: [Brand.logoTileTop, Brand.logoTileBottom], startPoint: .top, endPoint: .bottom)
             }
             LogoWaxShape().fill(Brand.logoWax, style: FillStyle(eoFill: true))
-            LogoImprintShape().fill(Brand.logoImprint)
+            LogoImprintShape().fill(Brand.logoImprint, style: FillStyle(eoFill: true))
         }
         .frame(width: size, height: size)
         .clipShape(RoundedRectangle(cornerRadius: tile ? size * LogoGeometry.tileCornerRadius / LogoGeometry.canvas : 0, style: .continuous))
