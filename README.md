@@ -11,8 +11,7 @@ OpenRouter) or with your Claude subscription.
 
 **[⬇ Download the latest DMG](https://github.com/krites-mac/Krites/releases/latest)** · [Website](https://krites-mac.github.io) · macOS 26+ · Apple Silicon and Intel
 
-*Krites* (κριτής) is Greek for "judge". The app was called Conclave until version 0.5.16.
-
+*Krites* (κριτής) is Greek for "judge".
 Everything runs on your Mac: the app bundles a small local engine and talks only to the model
 providers you configure. No account, no server, no telemetry.
 

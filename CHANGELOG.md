@@ -212,7 +212,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (on an older Intel Mac the window is ready about 1.5 s sooner).
 - The sidebar reacts faster to the pointer: hovering a row no longer redraws the whole list. Resizing the window is
   lighter too.
-- A Gemini per-minute limit is no longer reported as an exhausted quota: Conclave waits and tries again.
+- A Gemini per-minute limit is no longer reported as an exhausted quota: the app waits and tries again.
 
 ### Fixed
 - Reopening a discussion brings back the exact reading position (it was off by the toolbar height).
@@ -270,13 +270,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.4.1] - 2026-11-16
 
 ### Changed
-- No changes to the app: this release checks that Conclave 0.4.0 updates itself with "Install and Relaunch".
+- No changes to the app: this release checks that version 0.4.0 updates itself with "Install and Relaunch".
 
 ## [0.4.0] - 2026-11-16
 
 ### Added
 - Updates install from inside the app: "Install and Relaunch" downloads the release for your Mac, checks its
-  checksum and code signature, then quits and reopens Conclave on the new version. If a discussion is in
+  checksum and code signature, then quits and reopens the app on the new version. If a discussion is in
   progress it can wait until it finishes; if anything fails, the download page is offered as before.
 - Print and export discussions as PDF from the File menu.
 
