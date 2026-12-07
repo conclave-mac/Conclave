@@ -469,6 +469,7 @@ struct ModelsTab: View {
                     Text(err)
                 } actions: {
                     Button("Riprova") { Task { await model.load() } }
+                        .buttonStyle(.brand)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
@@ -487,6 +488,7 @@ struct ModelsTab: View {
                 // Senza Esc: nel campo di ricerca Esc deve solo svuotarlo.
                 // dirty = false subito: la chiusura non deve chiedere di salvare ciò che si annulla.
                 Button("Annulla") { model.dirty = false; Task { await model.load() }; close() }
+                    .buttonStyle(.brand)
                 Button(ui.modelsSaving ? L("Salvataggio…") : L("Salva e attiva")) {
                     ui.modelsSaving = true
                     Task {
@@ -494,7 +496,7 @@ struct ModelsTab: View {
                         ui.modelsSaving = false
                     }
                 }
-                .buttonStyle(.glassProminent)
+                .buttonStyle(.brandProminent)
                 .keyboardShortcut(.defaultAction)
                 .disabled(!model.dirty || ui.modelsSaving)
             }
@@ -517,6 +519,7 @@ struct ModelsTab: View {
                     Text("Verifica dei modelli in corso…").foregroundStyle(Brand.secondaryText)
                 }
                 Button("Aggiorna stato") { Task { await model.recheckHealth() } }
+                    .fixedSize()
             }
 
             SettingsRow(L("Scelta automatica all'avvio"),
@@ -746,8 +749,7 @@ struct ModelsTab: View {
                 }
             } else {
                 Button("Prova") { model.probe(item) }
-                    .buttonStyle(.glass)
-                    .buttonBorderShape(.capsule)
+                    .buttonStyle(.brand)
                     .controlSize(.small)
                     .fixedSize()
                     .help("Manda una richiesta minima per vedere se risponde con il tuo account")

@@ -194,6 +194,19 @@ enum Brand {
             : NSColor(srgbRed: 0xf7 / 255, green: 0xf8 / 255, blue: 0xfe / 255, alpha: 1)
     })
 
+    /// Testo sul pulsante principale (`primaryFill`): bianco, 5,1:1 a riposo.
+    static let onPrimary = Color.white
+    /// Velo che scurisce il pulsante principale: metà al passaggio, intero premuto (testo bianco 5,8 e 6,6:1).
+    static let primaryShade = Color(nsColor: NSColor(white: 0, alpha: 0.16))
+    /// Fondo rosso tenue del pulsante distruttivo: a riposo, al passaggio, premuto. Testo `danger` ≥ 4,5:1 su
+    /// tutti e tre (chiaro 5,3/5,0/4,6 sul fondo; scuro ≥ 5,2 anche sulla superficie).
+    static let dangerFill: [Color] = [(0.10, 0.18), (0.15, 0.24), (0.20, 0.30)].enumerated().map { i, a in
+        Color(nsColor: NSColor(name: "BrandDangerFill\(i)") { app in
+            let dark = app.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            return NSColor(srgbRed: 0xe0 / 255, green: 0x43 / 255, blue: 0x4a / 255, alpha: dark ? a.1 : a.0)
+        })
+    }
+
     // Raggi comuni (pt).
     enum Radius {
         static let control: CGFloat = 8, card: CGFloat = 12, panel: CGFloat = 20, composer: CGFloat = 24
@@ -205,6 +218,92 @@ enum Brand {
             ? NSColor(white: 1, alpha: 0.10)
             : NSColor(srgbRed: 0x2b / 255, green: 0x22 / 255, blue: 0x14 / 255, alpha: 0.10)
     })
+}
+
+// MARK: - Pulsanti
+
+/// Pulsante del marchio, ricavato dal componente Button di Claude desktop (8 dic 2026, cache di claude.ai, design
+/// system "cds"): rettangolo arrotondato senza bordo (raggio 8, altezza 30, margini 12; piccolo 24/6/10), varianti
+/// principale (pieno, testo medio), secondaria (fondo neutro tenue, testo normale), ghost (solo fondo al passaggio) e
+/// distruttiva (fondo rosso tenue, testo rosso medio). Hover e pressione aggiungono un velo, 60 ms come in Claude.
+/// Differenze volute: il principale resta blu (`primaryFill`, accento del marchio) invece del nero di Claude, e al
+/// passaggio si scurisce invece di schiarirsi, così il testo bianco resta ≥ 4,5:1 (5,1 → 5,8 → 6,6).
+/// La variante distruttiva viene dal ruolo (`Button(role: .destructive)`), mai dal nome dello stile; il pulsante
+/// di default resta `.keyboardShortcut(.defaultAction)` (Invio) e la cornice di fuoco della tastiera è di sistema.
+struct BrandButtonStyle: ButtonStyle {
+    enum Kind { case primary, secondary, ghost }
+    var kind: Kind = .secondary
+
+    func makeBody(configuration: Configuration) -> some View { Styled(configuration: configuration, kind: kind) }
+
+    struct Styled: View {
+        let configuration: ButtonStyleConfiguration
+        let kind: Kind
+        @State private var hover = false
+        @Environment(\.isEnabled) private var enabled
+        @Environment(\.controlSize) private var size
+        @Environment(\.colorSchemeContrast) private var contrast
+
+        private var small: Bool { size == .small || size == .mini }
+        private var destructive: Bool { configuration.role == .destructive && kind != .primary }
+        /// 0 a riposo, 1 al passaggio, 2 premuto.
+        private var step: Int { !enabled ? 0 : configuration.isPressed ? 2 : hover ? 1 : 0 }
+
+        var body: some View {
+            let shape = RoundedRectangle(cornerRadius: small ? 6 : Brand.Radius.control, style: .continuous)
+            configuration.label
+                .font(font)
+                .lineLimit(1)
+                .foregroundStyle(foreground)
+                .padding(.horizontal, small ? 10 : 12)
+                .frame(minHeight: small ? 24 : 30)
+                .background(shape.fill(fill))
+                .overlay(shape.fill(veil).allowsHitTesting(false))
+                // "Aumenta contrasto": i fondi tenui da soli non bastano a vedere il pulsante.
+                .overlay(shape.strokeBorder(contrast == .increased && kind != .primary && enabled ? Brand.secondaryText : .clear, lineWidth: 1)
+                    .allowsHitTesting(false))
+                .contentShape(shape)
+                .onHover { hover = $0 }
+                .animation(.easeOut(duration: 0.06), value: step)
+        }
+
+        private var font: Font {
+            let medium = kind == .primary || destructive
+            return small ? (medium ? Brand.Fonts.smallMedium : Brand.Fonts.small) : (medium ? Brand.Fonts.bodyMedium : Brand.Fonts.body)
+        }
+
+        private var foreground: AnyShapeStyle {
+            if !enabled { return AnyShapeStyle(Brand.tertiaryText) }
+            if kind == .primary { return AnyShapeStyle(Brand.onPrimary) }
+            return AnyShapeStyle(destructive ? Brand.danger : Brand.text)
+        }
+
+        private var fill: AnyShapeStyle {
+            if !enabled { return AnyShapeStyle(kind == .ghost ? Color.clear : Brand.chipFill) }
+            if destructive { return AnyShapeStyle(Brand.dangerFill[step]) }
+            switch kind {
+            case .primary: return AnyShapeStyle(Brand.primaryFill)
+            case .secondary: return AnyShapeStyle(Brand.hover)
+            case .ghost: return AnyShapeStyle(Color.clear)
+            }
+        }
+
+        /// Velo dello stato sopra il fondo (la variante distruttiva cambia già il fondo).
+        private var veil: AnyShapeStyle {
+            guard step > 0, !destructive else { return AnyShapeStyle(Color.clear) }
+            if kind == .primary { return AnyShapeStyle(Brand.primaryShade.opacity(step == 2 ? 1 : 0.5)) }
+            return AnyShapeStyle(step == 2 ? Brand.pressedFill : Brand.hover)
+        }
+    }
+}
+
+extension ButtonStyle where Self == BrandButtonStyle {
+    /// Pulsante secondario del marchio (Annulla, Mostra nel Finder, Verifica…); distruttivo col ruolo.
+    static var brand: BrandButtonStyle { BrandButtonStyle() }
+    /// Pulsante principale (uno per vista, di solito anche `.defaultAction`).
+    static var brandProminent: BrandButtonStyle { BrandButtonStyle(kind: .primary) }
+    /// Solo testo, fondo al passaggio (azioni minori dentro una riga).
+    static var brandGhost: BrandButtonStyle { BrandButtonStyle(kind: .ghost) }
 }
 
 /// Opzioni di visualizzazione di Accessibilità ("Aumenta contrasto", "Riduci trasparenza"), lette

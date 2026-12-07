@@ -228,8 +228,7 @@ struct OnboardingView: View {
         .foregroundStyle(Brand.text)
         .padding(24)
         .frame(width: 560)
-        .buttonStyle(.glass)
-        .buttonBorderShape(.capsule)
+        .buttonStyle(.brand)
         .background(Brand.canvas)
     }
 
@@ -348,7 +347,7 @@ struct OnboardingView: View {
                     .disabled(keys.saving)
             }
             Button(model.step == .question ? L("Inizia") : L("Avanti")) { model.next() }
-                .buttonStyle(.glassProminent)
+                .buttonStyle(.brandProminent)
                 .keyboardShortcut(.defaultAction)
                 .disabled(keys.saving)
         }

@@ -563,9 +563,8 @@ struct SettingsPage<Content: View>: View {
             .font(Brand.Fonts.body)
             .foregroundStyle(Brand.text)
         }
-        // Pulsanti nativi in Liquid Glass a capsula, come "Nuova discussione" nella barra laterale.
-        .buttonStyle(.glass)
-        .buttonBorderShape(.capsule)
+        // Pulsanti del marchio con la forma di quelli di Claude desktop (`BrandButtonStyle` in Brand.swift).
+        .buttonStyle(.brand)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(title)
@@ -1010,13 +1009,14 @@ struct SettingsView: View {
                     Text(L("Salvataggio…")).foregroundStyle(Brand.secondaryText)
                 }
                 Button("Annulla") { model.reload(); close() }
+                    .buttonStyle(.brand)
                     .disabled(model.saving)
                 Button("Salva e attiva") {
                     Task {
                         do { try await model.save(); ui.keysError = nil; close() } catch { ui.keysError = error.localizedDescription }
                     }
                 }
-                .buttonStyle(.glassProminent)
+                .buttonStyle(.brandProminent)
                 .keyboardShortcut(.defaultAction)
                 .disabled(!model.dirty || model.saving)
             }
@@ -1027,6 +1027,7 @@ struct SettingsView: View {
 // MARK: - Pagina Informazioni
 
 let projectURL = URL(string: "https://github.com/krites-mac/Krites")!
+let websiteURL = URL(string: "https://krites-mac.github.io")!
 
 struct AboutPage: View {
     private var version: String {
@@ -1052,6 +1053,10 @@ struct AboutPage: View {
                 .fixedSize(horizontal: false, vertical: true)
 
             SettingsSection(L("Collegamenti")) {
+                SettingsRow(L("Sito web"), detail: L("Presentazione, download e guida")) {
+                    Button("Apri il sito…") { NSWorkspace.shared.open(websiteURL) }
+                        .help(websiteURL.absoluteString)
+                }
                 SettingsRow(L("Progetto"), detail: L("Codice sorgente e novità")) {
                     // Pulsante come "Mostra nel Finder": stessa forma per entrambe le azioni della sezione.
                     // Ellissi: apre un'altra app (HIG Buttons ▸ Push buttons).
@@ -1192,6 +1197,7 @@ private struct PendingSelectionNote: View {
                     Button(L("Riavvia ora")) {
                         NSApp.sendAction(Selector(("restartServer:")), to: NSApp.delegate, from: nil)
                     }
+                    .buttonStyle(.brand)
                     .help(L("Interrompe la discussione in corso."))
                 }
                 .padding(.horizontal, 20).padding(.vertical, 8)
