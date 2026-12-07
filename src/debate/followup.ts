@@ -1,7 +1,7 @@
 // Chat continua: ricostruisce dal DB la conversazione che precede un turno ≥ 1
 // (domanda originale, allegati, ricerca, verdetto del turno 0 e scambi successivi).
 import { getConversationRows, getAttachments } from "../db.ts";
-import { ROLES, type Conversation, type Exchange, type Role } from "./prompts.ts";
+import { ROLES, priorLetters, type Conversation, type Exchange, type Role } from "./prompts.ts";
 
 /** Messaggi che non sono risposte di un partecipante: note, metadati, domande, ricerca, giudice. */
 const notAnswer = (id: string) => id.startsWith("_") || id.startsWith("research") || id.startsWith("judge:");
@@ -42,7 +42,9 @@ export function buildConversation(debateId: number, question: string, turn: numb
     const answer = rs.filter((r) => (r.phase === "answer" || r.phase === "verdict") && r.content).at(-1)?.content ?? null;
     exchanges.push({ question: q, answer, council });
   }
-  return { question, attachments, research, verdict, answers: verdict ? [] : [...last.values()], exchanges };
+  // Lettere già assegnate: un consiglio rilanciato le conserva (vedi `assignLetters`).
+  const letters = priorLetters(rows.filter((r) => r.model_id === "_meta" && r.phase === "start").map((r) => ({ turn: r.turn, content: r.content })));
+  return { question, attachments, research, verdict, answers: verdict ? [] : [...last.values()], exchanges, letters };
 }
 
 /**

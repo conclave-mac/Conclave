@@ -378,3 +378,35 @@ SCENARIOS.zd3 = async function zd3() {
 };
 DESCR.zd3 = "GET /api/selection con un riavvio rimandato";
 
+
+// Lettere stabili nella discussione: in un consiglio rilanciato chi c'era tiene la sua lettera (il verdetto
+// precedente cita [A] e deve restare lo stesso membro), chi entra ne prende una mai usata; idem al turno 2.
+SCENARIOS.va = async function va() {
+  const started = Date.now();
+  const secs = () => (Date.now() - started) / 1000;
+  const r = await debate("lettere-stabili", ["ok-a", "html"], 0, "ok-a", 60_000);
+  const bad = expectDone(r, 60);
+  if (bad) return [false, `dibattito di partenza: ${bad}`, secs()];
+  const lettersOf = (events) => Object.fromEntries((events.find((e) => e.type === "start")?.participants ?? []).map((p) => [p.id, p.letter]));
+  const l0 = lettersOf(r.events);
+  if (Object.keys(l0).length !== 2) return [false, `lettere del turno 0: ${JSON.stringify(l0)}`, secs()];
+  const wrong = [];
+  const t1 = await turnOf(r.id, { question: FQ("lettere-stabili", "E ora?"), mode: "council", models: ["html", "ok-b", "ok-a"], rounds: 0, judge: "ok-a" }, 90_000);
+  if (t1.state?.status !== "done") return [false, `turno 1: ${t1.post.status} ${t1.state?.status}`, secs()];
+  const l1 = lettersOf(t1.events);
+  for (const id of ["ok-a", "html"]) if (l1[id] !== l0[id]) wrong.push(`turno 1: ${id} ${l0[id]} → ${l1[id]}`);
+  if (!l1["ok-b"] || Object.values(l0).includes(l1["ok-b"])) wrong.push(`turno 1: ok-b con lettera ${l1["ok-b"]} già usata (${JSON.stringify(l0)})`);
+  // Anche quelle salvate in _meta (le rilegge l'app).
+  const meta = turnMsgs(t1.state, 1).find((m) => m.model_id === "_meta" && m.phase === "start");
+  try {
+    const saved = Object.fromEntries(JSON.parse(meta?.content ?? "[]").map((p) => [p.id, p.letter]));
+    if (JSON.stringify(saved) !== JSON.stringify(l1)) wrong.push(`_meta del turno 1 diverso dallo start: ${meta?.content}`);
+  } catch { wrong.push("_meta del turno 1 illeggibile"); }
+  const t2 = await turnOf(r.id, { question: FQ("lettere-stabili", "Ultima"), mode: "council", models: ["ok-b", "html"], rounds: 0, judge: "ok-a" }, 90_000);
+  if (t2.state?.status !== "done") wrong.push(`turno 2: ${t2.post.status} ${t2.state?.status}`);
+  const l2 = lettersOf(t2.events);
+  for (const id of ["ok-b", "html"]) if (l2[id] !== l1[id]) wrong.push(`turno 2: ${id} ${l1[id]} → ${l2[id]}`);
+  if (wrong.length) return [false, wrong.slice(0, 4).join("; "), secs()];
+  return [true, `lettere conservate nei turni (${JSON.stringify(l2)}), voce nuova con lettera mai usata`, secs()];
+};
+DESCR.va = "lettere stabili nei turni del consiglio";

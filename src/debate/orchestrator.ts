@@ -102,7 +102,6 @@ export function withJudgeUsed<M extends { model_id: string; phase: string; conte
   });
 }
 
-const LETTERS = "ABCDEFGHIJKL";
 
 /** Tetto totale per un intervento (riserve e attese comprese): oltre, il modello salta il round. Con lo
  *  streaming un modello fermo lo ferma prima l'attesa senza pezzi (`STREAM_IDLE_MS`), quindi il tetto
@@ -443,8 +442,8 @@ export async function runDebate(
   models = models.map(withClaude);
   const chosenJudge = withClaude(opts.judge);
   const parent = opts.parentContext ? { question: opts.parentContext.question, verdict: opts.parentContext.verdict } : undefined;
-  // Lettere assegnate a caso: "A" non è sempre lo stesso modello.
-  const letters = shuffle(LETTERS.slice(0, models.length).split(""));
+  // Lettere assegnate a caso: "A" non è sempre lo stesso modello. Nei turni ≥ 1 chi c'era tiene la sua.
+  const letters = P.assignLetters(models.map((m) => m.id), turn > 0 ? opts.conversation?.letters : undefined, shuffle);
   const ds: Debater[] = models.map((def, i) => ({ def, letter: letters[i], alive: true }));
   // Ruolo scelto dall'utente (campo additivo): solo se c'è il round di critica, dove agisce.
   const roleOf = (id: string) => (opts.rounds >= 1 ? opts.roles?.[id] : undefined);
