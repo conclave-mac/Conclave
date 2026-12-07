@@ -619,8 +619,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NSS
 
     // ⌘Q con modifiche non salvate nelle Impostazioni: si chiede prima, come per la chiusura della finestra.
     // Con un foglio attaccato a una finestra AppKit rifiuta l'uscita (⌘Q e Dock) senza chiamare questo metodo:
-    // per questo l'avanzamento dell'aggiornamento è una finestra a sé e `quit(_:)` chiude prima il primo avvio.
-    // Un aggiornamento ancora in preparazione si annulla in `applicationWillTerminate` (launchIfStaged).
+    // per questo l'avanzamento dell'aggiornamento sta nella barra laterale (mai in un foglio) e `quit(_:)` chiude
+    // prima ogni foglio aperto. Un aggiornamento ancora in preparazione non ferma l'uscita: si annulla in
+    // `applicationWillTerminate` (launchIfStaged) e si ripropone al prossimo avvio.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         // Chiusura annullata: un aggiornamento pronto non deve riaprire l'app alla prossima; si rimanda.
         // Lo stesso per il riavvio chiesto dalla lingua.
