@@ -27,11 +27,13 @@ enum VerdictNames {
 
     /// Sostituisce solo le citazioni riconoscibili (`[A]`, "Risposta A", "(A, C)", intestazioni di tabella):
     /// una "A" sola nel testo può essere la preposizione. Lettere sconosciute restano come sono.
-    static func apply(_ text: String, names: [String: String]) -> String {
+    /// `bracketsOnly`: solo `[A]` (risposta rapida: un testo libero, dove "(B)" è più spesso un'opzione).
+    static func apply(_ text: String, names: [String: String], bracketsOnly: Bool = false) -> String {
         guard !names.isEmpty else { return text }
         // Con le citazioni tra parentesi quadre il verdetto è nel formato attuale: "(B)" e "Risposta B" possono
         // essere le opzioni della domanda. Le altre forme valgono solo per i verdetti che non ne hanno.
         let quoted = "\\[(?:Risposta )?(\(list))\\](?!\\()"
+        if bracketsOnly { return replace(text, quoted, names) { _, joined in joined } }
         let current = replace(text, quoted, names) { _, joined in joined } != text
         var lines = text.components(separatedBy: "\n")
         for i in lines.indices.dropLast() where isRow(lines[i]) && isSeparator(lines[i + 1]) {
@@ -44,6 +46,11 @@ enum VerdictNames {
         var out = lines.joined(separator: "\n")
         out = replace(out, quoted, names) { _, joined in joined }
         if current { return out }
+        // Verdetti vecchi: due o più lettere a inizio riga seguite dai due punti ("- **A e B**: concordano").
+        // Una lettera sola no: "A: sì" può essere un'opzione della domanda.
+        let atLineStart = "(?m)^([ \\t]*(?:[-+*][ \\t]+|\\d+[.)][ \\t]+)?(?:\\*\\*|__)?)"
+            + "(\(letter)(?:(?:[ \\t]*,[ \\t]*|[ \\t]+(?:e|ed|and)[ \\t]+)\(letter)\\b)+)(?=(?:\\*\\*|__)?[ \\t]*:)"
+        out = replace(out, atLineStart, names) { prefix, joined in prefix + joined }
         out = replace(out, "\\b([Rr]ispost[ae]|[Rr]esponses?)[ \\t]+(\(list))\\b(?![’'])", names) { word, joined in
             word.lowercased().hasPrefix("rispost") ? "\(word) di \(joined)" : joined
         }
@@ -96,8 +103,9 @@ enum MachineLine {
     /// testo da mostrare e il valore in italiano; nil se la riga non c'è (il testo resta com'è).
     static func rewrite(_ text: String, kind: Kind, sentence: (String) -> String) -> (text: String, value: String)? {
         let words = kind.words.keys.joined(separator: "|")
-        let pattern = "^[ \\t]*(?:(?:[-+>]|\\*(?=[ \\t])|#{1,6})[ \\t]*)?[*_` \\t]*(?:\(kind.keys.joined(separator: "|")))"
-            + "[ \\t]*[*_]*[ \\t]*:[ \\t]*[*_` \\t]*(\(words))(?!\\p{L})(.*)$"
+        // Gruppi: 1 e 2 i segni prima e dopo la chiave, 3 il valore, 4 il resto della riga.
+        let pattern = "^[ \\t]*(?:(?:[-+>]|\\*(?=[ \\t])|#{1,6})[ \\t]*)?([*_` \\t]*)(?:\(kind.keys.joined(separator: "|")))"
+            + "([ \\t]*[*_]*[ \\t]*:[ \\t]*[*_` \\t]*)(\(words))(?!\\p{L})(.*)$"
         guard let re = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) else { return nil }
         let lines = text.components(separatedBy: "\n")
         var found: (line: Int, value: String, rest: String)?
@@ -109,8 +117,9 @@ enum MachineLine {
             if fence { continue }
             let ns = line as NSString
             guard let m = re.firstMatch(in: line, range: NSRange(location: 0, length: ns.length)),
-                  let value = kind.words[ns.substring(with: m.range(at: 1)).lowercased()] else { continue }
-            let rest = comment(ns.substring(with: m.range(at: 2)))
+                  let value = kind.words[ns.substring(with: m.range(at: 3)).lowercased()] else { continue }
+            let rest = comment(ns.substring(with: m.range(at: 4)),
+                               opening: ns.substring(with: m.range(at: 1)) + ns.substring(with: m.range(at: 2)))
             // "nessuno | minori | sostanziali": il modello ha ricopiato le istruzioni, non ha scelto.
             if rest.hasPrefix("|") { continue }
             found = (i, value, rest)
@@ -125,15 +134,35 @@ enum MachineLine {
     }
 
     /// Commento scritto dopo il valore: si tolgono i segni che chiudono il grassetto del valore e i
-    /// separatori, non il Markdown del commento.
-    private static func comment(_ tail: String) -> String {
-        var s = Substring(tail).drop { "*_`".contains($0) }.drop { " \t.;,:—–-".contains($0) }
+    /// separatori, non il Markdown del commento. `opening`: i segni scritti prima del valore.
+    private static func comment(_ tail: String, opening: String) -> String {
+        let lead = Substring(tail).prefix { "*_`".contains($0) }
+        var s = Substring(tail).dropFirst(lead.count).drop { " \t.;,:—–-".contains($0) }
         while let c = s.last, " \t\r.;,:—–-".contains(c) { s = s.dropLast() }
-        // Un segno di chiusura rimasto senza apertura ("**CAMBIAMENTI: minori, sì**").
-        for mark in ["**", "__", "`", "*", "_"] where s.hasSuffix(mark) && (s.components(separatedBy: mark).count - 1) % 2 == 1 {
-            s = s.dropLast(mark.count)
+        // Si toglie in coda solo la chiusura di un segno aperto prima del valore e non ancora chiuso
+        // ("**CAMBIAMENTI: minori, sì**"); un `*` o `_` dispari del commento stesso ("max_", "p*") resta.
+        // Il primo aperto è l'ultimo a chiudersi, cioè il più esterno in coda.
+        for run in openRuns(opening + lead) where s.hasSuffix(run) {
+            s = s.dropLast(run.count)
         }
         return s.trimmingCharacters(in: .whitespaces)
+    }
+
+    /// Sequenze di `*`, `_` o `` ` `` rimaste aperte in `marks` (una uguale alla precedente aperta la chiude),
+    /// nell'ordine in cui sono state aperte.
+    private static func openRuns<S: StringProtocol>(_ marks: S) -> [String] {
+        var stack: [String] = []
+        var i = marks.startIndex
+        while i < marks.endIndex {
+            let c = marks[i]
+            var j = marks.index(after: i)
+            guard "*_`".contains(c) else { i = j; continue }
+            while j < marks.endIndex, marks[j] == c { j = marks.index(after: j) }
+            let run = String(marks[i..<j])
+            if stack.last == run { stack.removeLast() } else { stack.append(run) }
+            i = j
+        }
+        return stack
     }
 
     private static func trimmingBlankLines(_ lines: ArraySlice<String>) -> String {

@@ -118,10 +118,17 @@ struct DebateState: Equatable {
     var turns: [DebateState] = []
     var isRunning: Bool { status == "running" }
     var isQuick: Bool { mode == "quick" }
-    /// Verdetto con i nomi dei modelli al posto delle lettere anonime (vedi `VerdictNames`).
-    func named(_ verdict: String) -> String {
-        VerdictNames.apply(verdict, names: Dictionary(participants.values.map { ($0.letter, $0.label) }, uniquingKeysWith: { a, _ in a }))
+    /// Turni ≥ 1: lettera → nome dei membri dei turni precedenti (dibattito originale e consigli rilanciati).
+    /// Il motore tiene la stessa lettera alla stessa voce in tutta la discussione, quindi un [C] del verdetto
+    /// precedente citato in questo turno è lo stesso membro anche se ora non partecipa.
+    var letterNames: [String: String] = [:]
+    /// Lettera → nome per i testi di questo turno: prima i partecipanti del turno, poi `letterNames`.
+    var names: [String: String] {
+        letterNames.merging(Dictionary(participants.values.filter { !$0.letter.isEmpty }.map { ($0.letter, $0.label) },
+                                       uniquingKeysWith: { a, _ in a })) { _, own in own }
     }
+    /// Verdetto con i nomi dei modelli al posto delle lettere anonime (vedi `VerdictNames`).
+    func named(_ verdict: String) -> String { VerdictNames.apply(verdict, names: names) }
     /// true se il motore sta lavorando su questa discussione: dibattito originale o domanda di seguito.
     var busy: Bool { isRunning || turns.contains(where: \.isRunning) }
 
@@ -841,6 +848,9 @@ final class CouncilStore: ObservableObject {
         t.mode = mode
         // Dal dibattito originale solo nomi e lettere: i ruoli del turno arrivano dal suo `start`/`_meta`.
         if mode == "council" { t.participants = d.participants.mapValues { ($0.label, $0.letter, nil) } }
+        // Lettere già citate nella discussione: dibattito originale, poi i turni precedenti (il più recente vince).
+        t.letterNames = d.names
+        for p in d.turns where p.turn < n { t.letterNames.merge(p.names) { _, newer in newer } }
         return t
     }
 
@@ -967,6 +977,8 @@ final class CouncilStore: ObservableObject {
         var card = d.answer ?? CardState(id: "answer", title: L("Risposta rapida"))
         if !id.isEmpty { card.title = String(format: L("Risposta rapida · %@"), judgeName(id, in: d)) }
         change(&card)
+        // Il risponditore cita i membri come il verdetto, [A]: il nome lo mette l'app (il testo non torna al motore).
+        if let text = card.text { card.text = VerdictNames.apply(text, names: d.letterNames, bracketsOnly: true) }
         d.answer = card
     }
 

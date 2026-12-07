@@ -216,6 +216,28 @@ for broken in ["\\frac", "{{{", "}", "x^", "\\", "\\sqrt[", String(repeating: "{
     check(latexToUnicode(broken).count >= 0, true, "mai in errore")
 }
 
+// MARK: Nomi nel verdetto: lettere nude dei verdetti vecchi, risposta rapida (accodate)
+
+let vn = ["A": "Gemini", "B": "Qwen", "C": "Claude"]
+check(VerdictNames.apply("- A e B: concordano\n**A, B e C**: no\n2. B e C: forse", names: vn),
+      "- Gemini e Qwen: concordano\n**Gemini, Qwen e Claude**: no\n2. Qwen e Claude: forse", "verdetto vecchio, lettere nude a inizio riga")
+check(VerdictNames.apply("Vitamine A e B: utili\nA: sì\nA e D: boh\nA e Bari: no", names: vn),
+      "Vitamine A e B: utili\nA: sì\nA e D: boh\nA e Bari: no", "lettere nude: niente falsi positivi")
+check(VerdictNames.apply("[A] ha ragione.\nA e B: ok", names: vn), "Gemini ha ragione.\nA e B: ok", "formato attuale: lettere nude intatte")
+check(VerdictNames.apply("Come diceva [C], la (B) è giusta; Risposta A no.", names: vn, bracketsOnly: true),
+      "Come diceva Claude, la (B) è giusta; Risposta A no.", "risposta rapida: solo le parentesi quadre")
+
+// MARK: MachineLine: segni in coda al commento (accodate)
+
+check(rewritten("a\nCAMBIAMENTI: minori, usato A*"), "a\n\n*<minori>* — usato A*", "asterisco del commento intatto")
+check(rewritten("a\nFIDUCIA: alta — vedi MAX_", .trust), "a\n\n*<alta>* — vedi MAX_", "trattino basso del commento intatto")
+check(rewritten("a\nFIDUCIA: media — i dati su p* sono *parziali*", .trust), "a\n\n*<media>* — i dati su p* sono *parziali*", "corsivo dopo un asterisco dispari")
+check(rewritten("a\n**CAMBIAMENTI: minori, sì**"), "a\n\n*<minori>* — sì", "grassetto aperto prima della chiave")
+check(rewritten("a\n*FIDUCIA: alta, **fonti solide***", .trust), "a\n\n*<alta>* — **fonti solide**", "corsivo esterno, grassetto interno")
+check(rewritten("a\n**_FIDUCIA: alta, sì_**", .trust), "a\n\n*<alta>* — sì", "due segni annidati")
+check(rewritten("a\nCAMBIAMENTI: **minori, sì**"), "a\n\n*<minori>* — sì", "grassetto aperto dopo i due punti")
+check(rewritten("a\n**FIDUCIA:** alta — *nota*", .trust), "a\n\n*<alta>* — *nota*", "chiave in grassetto chiusa")
+
 if failures.isEmpty {
     print("swift: \(total) prove, tutte passate")
 } else {
