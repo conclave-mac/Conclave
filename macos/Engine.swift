@@ -40,7 +40,10 @@ enum Engine {
         req.httpBody = body
         let (data, resp) = try await session.data(for: req)
         if let h = resp as? HTTPURLResponse, h.statusCode >= 400 {
-            let msg = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["error"] as? String
+            let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+            let raw = obj?["error"] as? String
+            // Codici stabili del motore (additivi): testo tradotto, con ripiego su quello italiano.
+            let msg = raw.map { HTTPErrorText.text(code: obj?["error_code"] as? String, args: obj?["error_args"] as? [String], raw: $0) }
             throw NSError(domain: "council", code: h.statusCode, userInfo: [NSLocalizedDescriptionKey: msg ?? String(format: L("errore %d"), h.statusCode)])
         }
         return data
