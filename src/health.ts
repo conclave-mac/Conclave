@@ -12,6 +12,14 @@ export interface Health {
   using?: string;      // modello effettivamente in uso (se diverso dal configurato)
   chain?: string[];    // ordine dei modelli da provare: primo = in uso, poi le riserve
   note?: string;
+  /** Codice stabile della nota (additivo): l'app mostra il testo tradotto, con `note_args` al posto dei %@; senza app resta `note`. */
+  note_code?: string;
+  note_args?: string[];
+}
+
+/** Nota con il suo codice stabile: `note` resta il testo italiano (cronologia, motore senza app). */
+function noted(note: string, note_code: string, ...args: string[]): Pick<Health, "note" | "note_code" | "note_args"> {
+  return { note, note_code, ...(args.length ? { note_args: args } : {}) };
 }
 
 const health = new Map<string, Health>();
@@ -37,7 +45,7 @@ export function promote(voiceId: string, model: string, failed: string[]): void 
   const rest = chain.filter((x) => x !== model && !failed.includes(x));
   h.using = model;
   h.chain = [model, ...rest, ...failed.filter((x) => x !== model)];
-  h.note = `${failed[0]} non ha risposto: la voce ora usa ${model}`;
+  Object.assign(h, noted(`${failed[0]} non ha risposto: la voce ora usa ${model}`, "health_promoted", failed[0], model));
   health.set(voiceId, h);
 }
 let running: Promise<void> | null = null;
@@ -65,6 +73,8 @@ function voiceFamily(m: ModelDef): string {
 }
 
 const MAX_REPLACEMENT_PROBES = 4;
+/** Tempo massimo del controllo di una voce (le prove di una voce che non risponde durano fino a 45 s l'una). */
+const VOICE_TIMEOUT_MS = Number(process.env.COUNCIL_HEALTH_VOICE_TIMEOUT_MS) || 90_000;
 
 /** Aggiorna in modo permanente un membro del consiglio il cui modello è stato ritirato. */
 function replaceForever(m: ModelDef, model: string, label: string): void {
@@ -76,9 +86,17 @@ function replaceForever(m: ModelDef, model: string, label: string): void {
   try { saveReplacement(m, old); } catch { /* resta valido almeno per questa sessione */ }
 }
 
+const generation = new Map<string, number>();
+const bump = (id: string) => generation.set(id, (generation.get(id) ?? 0) + 1);
+
 async function checkOne(m: ModelDef): Promise<void> {
-  if (!isAvailable(m)) { health.set(m.id, { status: "nokey" }); return; }
-  health.set(m.id, { status: "checking" });
+  // Se il controllo scade (checkGuarded) la generazione cambia: gli esiti tardivi di questa esecuzione si scartano,
+  // così non sovrascrivono lo stato di un controllo più recente né sondano oltre in parallelo.
+  const gen = generation.get(m.id) ?? 0;
+  const stale = () => (generation.get(m.id) ?? 0) !== gen;
+  const put = (h: Health) => { if (!stale()) health.set(m.id, h); };
+  if (!isAvailable(m)) { put({ status: "nokey" }); return; }
+  put({ status: "checking" });
   const provider = m.provider!;
   const fixed = m.model === AUTO ? undefined : m.model;
 
@@ -100,48 +118,68 @@ async function checkOne(m: ModelDef): Promise<void> {
       const old = m.label;
       replaceForever(m, AUTO, familyOf(voiceFamily(m)).label);
       chain = chain.filter((x) => x !== fixed);
-      health.set(m.id, { status: "checking", note: `${old} non esiste più: ora la voce sceglie da sola il modello migliore` });
+      put({ status: "checking", ...noted(`${old} non esiste più: ora la voce sceglie da sola il modello migliore`, "health_retired", old) });
     }
   }
   if (chain.length === 0) {
     // Famiglia rimasta solo a pagamento (es. DeepSeek tra i ":free" di OpenRouter, nov 2026): lo si dice,
     // così l'utente sa che deve sostituire la voce. La voce salvata resta com'è: cambiarla è una sua scelta.
     const paidOnly = catalogOk && catalog.some((c) => c.family === voiceFamily(m));
-    health.set(m.id, { status: "down", note: paidOnly
-      ? "questa famiglia non ha più modelli gratuiti presso il provider: sostituisci la voce nelle Impostazioni"
-      : "nessun modello di questa famiglia disponibile" });
+    put({ status: "down", ...(paidOnly
+      ? noted("questa famiglia non ha più modelli gratuiti presso il provider: sostituisci la voce nelle Impostazioni", "health_paid_only")
+      : noted("nessun modello di questa famiglia disponibile", "health_no_family_model")) });
     return;
   }
 
   let lastBusy = false;
   const notes: string[] = [];
-  const prevNote = health.get(m.id)?.note;
+  const prev = health.get(m.id);
+  const prevNote = prev?.note ? { note: prev.note, note_code: prev.note_code, note_args: prev.note_args } : undefined;
   for (const name of chain.slice(0, MAX_REPLACEMENT_PROBES)) {
     const r = await probe(provider, name);
+    if (stale()) return;
     if (r.status === "ok") {
       const rest = chain.filter((x) => x !== name);
       const first = fixed && m.model !== AUTO ? fixed : undefined;
-      const note = prevNote ?? (first && name !== first ? `${first} non risponde: uso ${name}` : undefined);
-      health.set(m.id, { status: "ok", using: name, chain: [name, ...rest], note });
+      const nota = prevNote ?? (first && name !== first ? noted(`${first} non risponde: uso ${name}`, "health_using_other", first, name) : undefined);
+      put({ status: "ok", using: name, chain: [name, ...rest], ...nota });
       return;
     }
     if (r.status === "busy") lastBusy = true;
-    if (r.status === "auth") { health.set(m.id, { status: "down", note: "chiave non valida" }); return; }
+    if (r.status === "auth") { put({ status: "down", ...noted("chiave non valida", "health_invalid_key") }); return; }
     notes.push(`${name}: ${r.status}`);
   }
-  health.set(m.id, lastBusy
-    ? { status: "busy", chain, note: "tutte le varianti sono sovraccariche: durante il dibattito riproverà" }
-    : { status: "down", chain, note: `non risponde nessuna variante (${notes.slice(0, 3).join(", ")})` });
+  put(lastBusy
+    ? { status: "busy", chain, ...noted("tutte le varianti sono sovraccariche: durante il dibattito riproverà", "health_all_busy") }
+    : { status: "down", chain, ...noted(`non risponde nessuna variante (${notes.slice(0, 3).join(", ")})`, "health_no_variant", notes.slice(0, 3).join(", ")) });
 }
 
 /**
  * Controllo di una voce che non lascia mai eccezioni: un errore imprevisto diventa "down" con la sua nota,
  * così la voce non resta in "checking", le altre del provider vengono controllate e la cache si scrive.
  */
-export async function checkGuarded(m: ModelDef, check: (m: ModelDef) => Promise<void> = checkOne): Promise<void> {
-  try { await check(m); } catch (e) {
-    health.set(m.id, { status: "down", note: `controllo non riuscito: ${redact((e as Error)?.message ?? String(e)).slice(0, 200)}` });
-  }
+export async function checkGuarded(m: ModelDef, check: (m: ModelDef) => Promise<void> = checkOne, timeoutMs = VOICE_TIMEOUT_MS): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  bump(m.id);
+  try {
+    // Tempo massimo per voce: una voce che non risponde (ogni variante attende fino a 45 s) non tiene "in corso"
+    // il controllo per minuti, né fa aspettare le altre voci dello stesso provider (si controllano in sequenza).
+    await Promise.race([
+      check(m),
+      new Promise<void>((resolve) => {
+        timer = setTimeout(() => {
+          bump(m.id);
+          if (health.get(m.id)?.status === "checking" || !health.has(m.id)) {
+            health.set(m.id, { status: "down", ...noted("non ha risposto nel tempo previsto", "health_timeout") });
+          }
+          resolve();
+        }, timeoutMs);
+      }),
+    ]);
+  } catch (e) {
+    const msg = redact((e as Error)?.message ?? String(e)).slice(0, 200);
+    health.set(m.id, { status: "down", ...noted(`controllo non riuscito: ${msg}`, "health_check_failed", msg) });
+  } finally { clearTimeout(timer); }
 }
 
 /**

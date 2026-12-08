@@ -296,7 +296,7 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
   const host = (req.headers.host ?? "").split(":")[0];
   if (host !== "localhost" && host !== "127.0.0.1") return json(res, 403, { error: "host non consentito" });
   // Solo l'app che ha avviato il motore: non altri processi locali né pagine web.
-  if (!authorized(req)) return json(res, 401, { error: "non autorizzato" });
+  if (!authorized(req)) return json(res, 401, { error: "non autorizzato", error_code: "unauthorized" });
 
   const url = new URL(req.url ?? "/", `http://${req.headers.host}`);
   const path = url.pathname;
@@ -367,7 +367,7 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
     } catch (e) {
       // Disco pieno, permessi: è un errore del motore, non della richiesta.
       logError("salvataggio della selezione")(e);
-      return json(res, 500, { error: redact(`selezione non salvata: ${(e as Error).message}`) });
+      return json(res, 500, { error: redact(`selezione non salvata: ${(e as Error).message}`), error_code: "selection_not_saved", error_args: [redact((e as Error).message)] });
     }
     return json(res, 200, { ok: true });
   }
@@ -410,7 +410,7 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
 
     if (req.method === "GET" && sub === "/events") {
       const r = running.get(id);
-      if (!r) return json(res, 404, { error: "dibattito non in corso" });
+      if (!r) return json(res, 404, { error: "dibattito non in corso", error_code: "debate_not_running" });
       res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-store", Connection: "keep-alive" });
       for (const e of r.events) res.write(`data: ${JSON.stringify(e)}\n\n`);
       // Messaggi a metà: tutto il testo arrivato finora in un solo pezzo (`reset`), poi i pezzi nuovi.
@@ -429,9 +429,9 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
       const body = await readObject(req);
       // Da qui a startTurn nessun await: due richieste insieme non aprono due turni.
       const debate = getDebate(id);
-      if (!debate) return json(res, 404, { error: "non trovato" });
+      if (!debate) return json(res, 404, { error: "non trovato", error_code: "not_found" });
       const live = running.get(id);
-      if (debate.status === "running" || (live && !live.finished)) return json(res, 409, { error: "la discussione è ancora in corso" });
+      if (debate.status === "running" || (live && !live.finished)) return json(res, 409, { error: "la discussione è ancora in corso", error_code: "debate_busy" });
       const f = parseFollowupRequest(body);
       if (!hasTurnZeroContent(id)) throw new BadRequest(400, "il dibattito originale non ha né un verdetto né una risposta");
 
@@ -487,7 +487,7 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
 
     if (req.method === "GET" && !sub) {
       const d = getDebate(id);
-      return d ? json(res, 200, { ...d, messages: withJudgeUsed(d.messages), live: running.has(id) && d.status === "running" }) : json(res, 404, { error: "non trovato" });
+      return d ? json(res, 200, { ...d, messages: withJudgeUsed(d.messages), live: running.has(id) && d.status === "running" }) : json(res, 404, { error: "non trovato", error_code: "not_found" });
     }
 
     // Rinomina dalla cronologia: `{title}` → `{ok, title}`. Non cambia `updated_at` (la cronologia non si riordina)
@@ -495,12 +495,12 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
     if (req.method === "PATCH" && !sub) {
       if (!isJsonPost()) return json(res, 415, { error: "serve JSON" });
       const b = await readObject(req);
-      if (typeof b.title !== "string") return json(res, 400, { error: "titolo mancante" });
+      if (typeof b.title !== "string") return json(res, 400, { error: "titolo mancante", error_code: "title_missing" });
       const title = b.title.trim();
-      if (!title) return json(res, 400, { error: "titolo vuoto" });
-      if (title.length > MAX_TITLE) return json(res, 400, { error: `titolo troppo lungo (max ${MAX_TITLE} caratteri)` });
-      if (/[\r\n\v\f\u0085\u2028\u2029]/.test(title)) return json(res, 400, { error: "il titolo non può andare a capo" });
-      if (!renameDebate(id, title)) return json(res, 404, { error: "non trovato" });
+      if (!title) return json(res, 400, { error: "titolo vuoto", error_code: "title_empty" });
+      if (title.length > MAX_TITLE) return json(res, 400, { error: `titolo troppo lungo (max ${MAX_TITLE} caratteri)`, error_code: "title_too_long", error_args: [String(MAX_TITLE)] });
+      if (/[\r\n\v\f\u0085\u2028\u2029]/.test(title)) return json(res, 400, { error: "il titolo non può andare a capo", error_code: "title_multiline" });
+      if (!renameDebate(id, title)) return json(res, 404, { error: "non trovato", error_code: "not_found" });
       return json(res, 200, { ok: true, title });
     }
 
@@ -511,7 +511,7 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
     }
   }
 
-  json(res, 404, { error: "non trovato" });
+  json(res, 404, { error: "non trovato", error_code: "not_found" });
 }
 
 createServer((req, res) => {

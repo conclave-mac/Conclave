@@ -26,3 +26,21 @@ test("checkGuarded: un controllo riuscito resta com'è", async () => {
   assert.equal(called, 1);
   assert.equal(getHealth("guard-ok").status, "unchecked");
 });
+
+test("checkGuarded: una voce che non risponde va in down entro il tempo massimo, con note_code", async () => {
+  const t0 = Date.now();
+  await checkGuarded({ ...voice, id: "guard-hang" }, async () => {
+    await new Promise(() => {}); // una prova che non torna mai
+  }, 150);
+  const h = getHealth("guard-hang");
+  assert.equal(h.status, "down");
+  assert.equal(h.note_code, "health_timeout");
+  assert.ok(Date.now() - t0 < 2000);
+});
+
+test("checkGuarded: un errore imprevisto ha note_code e argomento", async () => {
+  await checkGuarded({ ...voice, id: "guard-code" }, async () => { throw new Error("boom"); });
+  const h = getHealth("guard-code");
+  assert.equal(h.note_code, "health_check_failed");
+  assert.deepEqual(h.note_args, ["boom"]);
+});

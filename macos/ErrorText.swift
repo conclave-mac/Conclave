@@ -3,7 +3,7 @@ import Foundation
 /// Testo e azione per i codici d'errore stabili del motore (`error_code` su messaggi ed eventi,
 /// vedi `src/errors.ts`). Il motore scrive sempre anche il testo italiano (`error`): resta per la
 /// cronologia, le esportazioni e come dettaglio; all'utente si mostra il testo tradotto con un'azione.
-/// Codici sconosciuti (motore più nuovo), `unknown`, `cancelled` o assenti (discussioni vecchie):
+/// Codici sconosciuti (motore più nuovo), `unknown` o assenti (discussioni vecchie):
 /// si mostra il testo del motore com'è.
 enum ErrorText {
     struct Info: Equatable {
@@ -54,6 +54,48 @@ enum ErrorText {
 
     /// Testo da mostrare per un errore: tradotto con l'azione se il codice è noto, altrimenti quello del motore.
     static func text(code: String?, raw: String) -> String {
-        info(code)?.text ?? raw
+        // "cancelled" non ha un'azione da suggerire: il motore manda "Turno annullato" o "Dibattito annullato".
+        if code == "cancelled" { return raw.hasPrefix("Turno") ? L("Turno annullato") : L("Dibattito annullato") }
+        return info(code)?.text ?? raw
+    }
+}
+
+/// Note dei controlli dei modelli (`note_code` e `note_args` in `health`, vedi `src/health.ts`): il motore scrive sempre
+/// anche il testo italiano (`note`), che resta il ripiego per codici sconosciuti o argomenti mancanti.
+enum HealthNote {
+    static func text(code: String?, args: [String]?, raw: String) -> String {
+        let a = args ?? []
+        switch (code, a.count) {
+        case ("health_promoted", 2): return String(format: L("%@ non ha risposto: la voce ora usa %@"), a[0], a[1])
+        case ("health_retired", 1): return String(format: L("%@ non esiste più: ora la voce sceglie da sola il modello migliore"), a[0])
+        case ("health_using_other", 2): return String(format: L("%@ non risponde: uso %@"), a[0], a[1])
+        case ("health_no_variant", 1): return String(format: L("non risponde nessuna variante (%@)"), a[0])
+        case ("health_check_failed", 1): return String(format: L("controllo non riuscito: %@"), a[0])
+        case ("health_paid_only", _): return L("questa famiglia non ha più modelli gratuiti presso il provider: sostituisci la voce nelle Impostazioni")
+        case ("health_no_family_model", _): return L("nessun modello di questa famiglia disponibile")
+        case ("health_invalid_key", _): return L("chiave non valida")
+        case ("health_all_busy", _): return L("tutte le varianti sono sovraccariche: durante il dibattito riproverà")
+        case ("health_timeout", _): return L("non ha risposto nel tempo previsto")
+        default: return raw
+        }
+    }
+}
+
+/// Errori delle richieste HTTP al motore (`error_code` e `error_args` accanto a `error`, vedi `src/server.ts`).
+enum HTTPErrorText {
+    static func text(code: String?, args: [String]?, raw: String) -> String {
+        let a = args ?? []
+        switch (code, a.count) {
+        case ("not_found", _): return L("non trovato")
+        case ("debate_busy", _): return L("la discussione è ancora in corso")
+        case ("debate_not_running", _): return L("dibattito non in corso")
+        case ("title_missing", _): return L("titolo mancante")
+        case ("title_empty", _): return L("titolo vuoto")
+        case ("title_too_long", 1): return String(format: L("titolo troppo lungo (max %@ caratteri)"), a[0])
+        case ("title_multiline", _): return L("il titolo non può andare a capo")
+        case ("selection_not_saved", 1): return String(format: L("selezione non salvata: %@"), a[0])
+        case ("unauthorized", _): return L("non autorizzato")
+        default: return raw
+        }
     }
 }
