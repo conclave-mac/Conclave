@@ -127,6 +127,8 @@ final class ModelsModel: ObservableObject {
             selection = try await get("/api/selection", as: SelectionDTO.self)
             dirty = false
             await refreshHealth()
+            // Aperta durante il controllo d'avvio: senza questa attesa lo stato resterebbe "in corso" anche a controllo finito.
+            if checking { Task { await watchHealth() } }
             if provider.isEmpty || !providers.contains(where: { $0.id == provider && $0.hasKey }) {
                 provider = providers.first(where: \.hasKey)?.id ?? ""
             }
@@ -152,6 +154,11 @@ final class ModelsModel: ObservableObject {
     /// si attende fino a 10 minuti e, se il motore non risponde per 5 letture di fila, ci si ferma (lo spinner non resta acceso).
     func recheckHealth() async {
         _ = try? await send("POST", "/api/health", body: Data("{}".utf8))
+        await watchHealth()
+    }
+
+    /// Rilegge lo stato finché il controllo è in corso (anche se è partito da solo, all'avvio).
+    func watchHealth() async {
         var failures = 0
         for _ in 0..<300 {
             if let r = try? await get("/api/models", as: ModelsResponse.self) {
