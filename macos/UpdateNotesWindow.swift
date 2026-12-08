@@ -13,7 +13,7 @@ enum ReleaseNotesMarkdown {
         var out: [String] = []
         for var line in raw.replacingOccurrences(of: "\r\n", with: "\n").components(separatedBy: "\n") {
             let lower = line.trimmingCharacters(in: .whitespaces).lowercased()
-            if lower.contains("full changelog") || lower.hasPrefix("## what's changed") || lower.hasPrefix("## new contributors")
+            if lower.hasPrefix("**full changelog**") || lower.hasPrefix("full changelog") || lower.hasPrefix("## what's changed") || lower.hasPrefix("## new contributors")
                 || lower.contains("made their first contribution") { continue }
             if let r = line.range(of: #" by @[\w-]+ in https?://\S+\s*$"#, options: .regularExpression) { line.removeSubrange(r) }
             // Al massimo una riga vuota di fila.
@@ -72,17 +72,18 @@ final class UpdateNotesWindow: NSObject, NSWindowDelegate {
         window.makeKeyAndOrderFront(nil)
     }
 
-    private func respond(_ choice: Choice) {
+    private func respond(_ choice: Choice, closing: Bool = true) {
         guard !answered else { return }
         answered = true
-        window.close()
+        // Dal delegate la finestra si sta già chiudendo: non richiamare close().
+        if closing { window.close() }
         if Self.current === self { Self.current = nil }
         answer(choice)
     }
 
     /// Chiudere la finestra (pallino rosso, ⌘W) vale "Più tardi".
     func windowWillClose(_ notification: Notification) {
-        respond(.later)
+        respond(.later, closing: false)
     }
 }
 

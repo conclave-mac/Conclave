@@ -20,6 +20,8 @@ permissions:
 
 jobs:
   render:
+    # Solo da main: il commit viene spinto su main, mai da un altro ramo avviato a mano.
+    if: github.ref == 'refs/heads/main'
     runs-on: macos-26
     timeout-minutes: 15
     steps:
@@ -43,7 +45,8 @@ jobs:
 
       - name: Commit se i file sono cambiati
         run: |
-          git add docs/screenshots/icon.png docs/screenshots/favicon.svg docs/screenshots/og.png macos/AppIcon.icon macos/BrandLogoGeometry.swift
+          # Solo le immagini pubbliche: icona e geometria le controlla la CI (generate.mjs --check), qui non passerebbero dalla CI.
+          git add docs/screenshots/icon.png docs/screenshots/favicon.svg docs/screenshots/og.png
           if git diff --cached --quiet; then
             echo "Immagini già aggiornate: niente da committare."
             exit 0
@@ -52,4 +55,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "chore(assets): regenerate brand images"
+          git pull --rebase origin main
           git push origin HEAD:main
