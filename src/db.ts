@@ -55,6 +55,8 @@ db.exec(`
   for (const name of ["model_used", "replaced", "confidence", "error_code"]) if (!mcols.has(name)) db.exec(`ALTER TABLE messages ADD COLUMN ${name} TEXT`);
   // Turni della chat continua: 0 = il dibattito originale (anche per tutte le righe già esistenti).
   if (!mcols.has("turn")) db.exec(`ALTER TABLE messages ADD COLUMN turn INTEGER NOT NULL DEFAULT 0`);
+  // Round saltato (1): la voce resta nel dibattito. Le righe vecchie restano NULL (l'app ripiega sul testo).
+  if (!mcols.has("skipped")) db.exec(`ALTER TABLE messages ADD COLUMN skipped INTEGER`);
   const acols = new Set((db.prepare(`PRAGMA table_info(attachments)`).all() as { name: string }[]).map((c) => c.name));
   if (!acols.has("turn")) db.exec(`ALTER TABLE attachments ADD COLUMN turn INTEGER NOT NULL DEFAULT 0`);
   // Immagine ridotta (JPEG base64) di un allegato "image": solo per le voci Gemini, mai restituita all'app.
@@ -86,6 +88,8 @@ export interface MessageRow {
   turn?: number;
   /** Codice stabile dell'errore (vedi errors.ts), solo con `error`; le righe vecchie non l'hanno. */
   error_code?: string | null;
+  /** Solo con `error`: la voce ha saltato il round ma resta nel dibattito. Nel GET c'è solo quando è vero. */
+  skipped?: boolean;
 }
 
 export interface StoredOptions {
@@ -104,9 +108,9 @@ export function createDebate(question: string, models: string[], options: Stored
 
 export function saveMessage(debateId: number, m: MessageRow): void {
   // Solo se il dibattito esiste ancora: una risposta arrivata dopo l'eliminazione non lascia righe orfane.
-  db.prepare(`INSERT INTO messages (debate_id, model_id, phase, content, error, ms, model_used, replaced, turn, confidence, error_code)
-              SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM debates WHERE id = ?)`)
-    .run(debateId, m.model_id, m.phase, m.content, m.error, m.ms, m.model_used ?? null, m.replaced ?? null, m.turn ?? 0, m.confidence ?? null, m.error_code ?? null, debateId);
+  db.prepare(`INSERT INTO messages (debate_id, model_id, phase, content, error, ms, model_used, replaced, turn, confidence, error_code, skipped)
+              SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM debates WHERE id = ?)`)
+    .run(debateId, m.model_id, m.phase, m.content, m.error, m.ms, m.model_used ?? null, m.replaced ?? null, m.turn ?? 0, m.confidence ?? null, m.error_code ?? null, m.skipped ? 1 : null, debateId);
 }
 
 /** Esegue `fn` in una transazione: tutto o niente (un errore a metà annulla anche le scritture già fatte). */
@@ -205,7 +209,9 @@ export function getDebate(id: number) {
       }
     | undefined;
   if (!d) return undefined;
-  const messages = db.prepare(`SELECT model_id, phase, content, error, ms, model_used, replaced, turn, confidence, error_code FROM messages WHERE debate_id = ? ORDER BY turn, id`).all(id) as unknown as MessageRow[];
+  const rows = db.prepare(`SELECT model_id, phase, content, error, ms, model_used, replaced, turn, confidence, error_code, skipped FROM messages WHERE debate_id = ? ORDER BY turn, id`).all(id) as unknown as (Omit<MessageRow, "skipped"> & { skipped: number | null })[];
+  // `skipped` solo sulle righe dei round saltati (true): le altre restano come prima.
+  const messages: MessageRow[] = rows.map(({ skipped, ...m }) => (skipped ? { ...m, skipped: true } : m));
   let options: StoredOptions | null = null;
   try { options = d.options ? (JSON.parse(d.options) as StoredOptions) : null; } catch { /* valore rovinato */ }
   return { ...d, models: parseModels(d.models), options, messages };

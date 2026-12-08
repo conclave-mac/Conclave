@@ -46,8 +46,9 @@ export type DebateEvent = (
       parentId: number | null;
     }
   | { type: "phase"; phase: Phase; note?: string }
-  | { type: "message"; phase: Phase; modelId: string; text: string; ms: number; model?: string; replaced?: string; confidence?: "alta" | "media" | "bassa" | null }
-  | { type: "error"; phase: Phase; modelId: string; error: string; error_code?: ErrorCode }
+  | { type: "message"; phase: Phase; modelId: string; text: string; ms: number; model?: string; replaced?: string; confidence?: "alta" | "media" | "bassa" | null; judge_used?: JudgeUsed }
+  /** `skipped: true` (additivo): la voce ha saltato questo round ma resta nel dibattito (salvato anche nel messaggio). */
+  | { type: "error"; phase: Phase; modelId: string; error: string; error_code?: ErrorCode; skipped?: true }
   | { type: "done"; status: "done" | "failed" | "cancelled"; verdict?: string; title?: string; confidence?: "alta" | "media" | "bassa" | null; error?: string; error_code?: ErrorCode; judge_used?: JudgeUsed }
   /**
    * Streaming (additivo): pezzo di testo del messaggio in corso di `modelId` in `phase`. `reset` = il testo
@@ -287,10 +288,10 @@ export function streamer(ctx: TurnCtx, phase: Phase, modelId: string, transform?
   };
 }
 
-/** Evento `error` e messaggio salvato con lo stesso codice. */
-function failure(ctx: TurnCtx, phase: Phase, modelId: string, error: string, code: ErrorCode): void {
-  save(ctx, { model_id: modelId, phase, content: null, error, ms: null, error_code: code });
-  ctx.emit({ type: "error", phase, modelId, error, error_code: code });
+/** Evento `error` e messaggio salvato con lo stesso codice; `skipped`: round saltato, la voce resta nel dibattito. */
+function failure(ctx: TurnCtx, phase: Phase, modelId: string, error: string, code: ErrorCode, skipped = false): void {
+  save(ctx, { model_id: modelId, phase, content: null, error, ms: null, error_code: code, ...(skipped ? { skipped: true } : {}) });
+  ctx.emit({ type: "error", phase, modelId, error, error_code: code, ...(skipped ? { skipped: true as const } : {}) });
 }
 
 /** Lo stesso modello è una voce del consiglio: stesso id, o la Claude CLI da entrambe le parti. */
@@ -559,7 +560,7 @@ export async function runDebate(
           // mantiene la posizione precedente e rientra nel round dopo.
           let error = raw;
           if (keep) { keep(d); (d.skipped ??= []).push(ROUND_OF[name] ?? 0); error = `ha saltato questo round (${raw})`; } else d.alive = false;
-          failure(ctx, name, d.def.id, error, code);
+          failure(ctx, name, d.def.id, error, code, !!keep);
         } finally {
           finished(run, ok);
         }
@@ -681,7 +682,7 @@ export async function runDebate(
       save(ctx, { model_id: `judge:${j.id}`, phase: "verdict", content: verdict, error: null, ms: r.ms, confidence });
       judgeUsed = { id: j.id, label: j.label, participated: isParticipant(j, models) };
       save(ctx, { model_id: "_judge", phase: "judge", content: JSON.stringify(judgeUsed), error: null, ms: null });
-      emit({ type: "message", phase: "verdict", modelId: `judge:${j.id}`, text: verdict, ms: r.ms, confidence });
+      emit({ type: "message", phase: "verdict", modelId: `judge:${j.id}`, text: verdict, ms: r.ms, confidence, judge_used: judgeUsed });
     }, (j, error, code) => failure(ctx, "verdict", `judge:${j.id}`, error, code), VERDICT_BUDGET_MS);
     if (!verdict) throw new CodedError("no_verdict", "Nessun giudice ha prodotto il verdetto.");
 
