@@ -46,7 +46,7 @@ export type DebateEvent = (
       parentId: number | null;
     }
   | { type: "phase"; phase: Phase; note?: string }
-  | { type: "message"; phase: Phase; modelId: string; text: string; ms: number; model?: string; replaced?: string; confidence?: "alta" | "media" | "bassa" | null; judge_used?: JudgeUsed }
+  | { type: "message"; phase: Phase; modelId: string; text: string; ms: number; model?: string; replaced?: string; confidence?: "alta" | "media" | "bassa" | null }
   /** `skipped: true` (additivo): la voce ha saltato questo round ma resta nel dibattito (salvato anche nel messaggio). */
   | { type: "error"; phase: Phase; modelId: string; error: string; error_code?: ErrorCode; skipped?: true }
   | { type: "done"; status: "done" | "failed" | "cancelled"; verdict?: string; title?: string; confidence?: "alta" | "media" | "bassa" | null; error?: string; error_code?: ErrorCode; judge_used?: JudgeUsed }
@@ -682,7 +682,7 @@ export async function runDebate(
       save(ctx, { model_id: `judge:${j.id}`, phase: "verdict", content: verdict, error: null, ms: r.ms, confidence });
       judgeUsed = { id: j.id, label: j.label, participated: isParticipant(j, models) };
       save(ctx, { model_id: "_judge", phase: "judge", content: JSON.stringify(judgeUsed), error: null, ms: null });
-      emit({ type: "message", phase: "verdict", modelId: `judge:${j.id}`, text: verdict, ms: r.ms, confidence, judge_used: judgeUsed });
+      emit({ type: "message", phase: "verdict", modelId: `judge:${j.id}`, text: verdict, ms: r.ms, confidence });
     }, (j, error, code) => failure(ctx, "verdict", `judge:${j.id}`, error, code), VERDICT_BUDGET_MS);
     if (!verdict) throw new CodedError("no_verdict", "Nessun giudice ha prodotto il verdetto.");
 
