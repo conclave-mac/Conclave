@@ -473,6 +473,63 @@ check(accU.merge(["type": "delta", "phase": "initial", "modelId": "a", "text": "
 check(accU.drop(["phase": "initial", "modelId": "a"], debateId: 1), "1|0|initial|a", "delta: chiave")
 check(accU.texts.keys.sorted(), ["1|1|initial|a"], "delta: testo chiuso tolto")
 
+// MARK: String Catalog: ogni lingua ha tutte le chiavi e gli stessi segnaposto della sorgente (accodate)
+
+/// Segnaposto di un formato printf/NSString, normalizzati a "posizione:tipo" e ordinati (%% escluso).
+func formatSpecifiers(_ s: String) -> [String] {
+    let re = try! NSRegularExpression(pattern: "%(?:(\\d+)\\$)?[-+ #0]*\\d*(?:\\.\\d+)?(hh|h|ll|l|q|z|t|j)?([@dDiuUxXoOfFeEgGcCsSpaA%])")
+    var next = 0
+    var out: [String] = []
+    for m in re.matches(in: s, range: NSRange(s.startIndex..., in: s)) {
+        let conv = String(s[Range(m.range(at: 3), in: s)!])
+        if conv == "%" { continue }
+        let len = Range(m.range(at: 2), in: s).map { String(s[$0]) } ?? ""
+        let pos: Int
+        if let r = Range(m.range(at: 1), in: s), let n = Int(s[r]) { pos = n } else { next += 1; pos = next }
+        out.append("\(pos):\(len)\(conv)")
+    }
+    return out.sorted()
+}
+
+/// Tutti i testi di una localizzazione: il valore semplice o quelli delle varianti (plurale, dispositivo).
+func catalogValues(_ loc: Any?) -> [String] {
+    guard let d = loc as? [String: Any] else { return [] }
+    var out: [String] = []
+    if let v = (d["stringUnit"] as? [String: Any])?["value"] as? String { out.append(v) }
+    for group in (d["variations"] as? [String: Any] ?? [:]).values {
+        for variant in (group as? [String: Any] ?? [:]).values { out += catalogValues(variant) }
+    }
+    return out
+}
+
+check(formatSpecifiers("%1$@ e %2$d di %d, 100%%"), ["1:@", "1:d", "2:d"], "segnaposto normalizzati")
+do {
+    let url = URL(fileURLWithPath: "macos/l10n/Localizable.xcstrings")
+    let root = (try? JSONSerialization.jsonObject(with: Data(contentsOf: url))) as? [String: Any] ?? [:]
+    let source = root["sourceLanguage"] as? String
+    check(source, "it", "catalogo: lingua sorgente italiana")
+    let strings = root["strings"] as? [String: [String: Any]] ?? [:]
+    check(strings.count > 500, true, "catalogo letto (\(strings.count) chiavi)")
+    let langs = Set(strings.values.flatMap { (($0["localizations"] as? [String: Any]) ?? [:]).keys }).subtracting(["it"])
+    check(langs.isSuperset(of: ["en", "es", "fr", "de", "pt-BR", "zh-Hans", "ja"]), true, "catalogo: lingue \(langs.sorted())")
+    for lang in langs.sorted() {
+        var missing: [String] = []
+        var mismatched: [String] = []
+        for (key, entry) in strings.sorted(by: { $0.key < $1.key }) {
+            let values = catalogValues((entry["localizations"] as? [String: Any])?[lang])
+            if values.isEmpty || values.contains(where: \.isEmpty) { missing.append(key); continue }
+            let want = formatSpecifiers(key)
+            // Le varianti di plurale possono omettere il numero ("un modello"): basta che non ne inventino.
+            let plural = values.count > 1
+            for v in values where plural ? !Set(formatSpecifiers(v)).isSubset(of: Set(want)) : formatSpecifiers(v) != want {
+                mismatched.append(key); break
+            }
+        }
+        check(missing.count, 0, "\(lang): chiavi senza traduzione \(missing.prefix(5))")
+        check(mismatched.count, 0, "\(lang): segnaposto diversi dalla sorgente \(mismatched.prefix(5))")
+    }
+}
+
 if failures.isEmpty {
     print("swift: \(total) prove, tutte passate")
 } else {
