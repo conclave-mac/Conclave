@@ -22,9 +22,7 @@ enum AttachmentLimits {
     static let questionWarning = 15_000
 }
 
-enum AttachmentKind: String {
-    case pdf, text, image
-
+extension AttachmentKind {
     var symbol: String {
         switch self {
         case .pdf: return "doc.richtext"
@@ -69,13 +67,6 @@ struct AttachmentItem: Identifiable, Equatable {
             && a.error == b.error && a.truncated == b.truncated
             && (a.imageData == nil) == (b.imageData == nil)
     }
-}
-
-/// Allegato di una discussione salvata: solo i metadati (il testo resta al motore).
-struct AttachmentMeta: Equatable {
-    let name: String
-    let kind: AttachmentKind
-    let chars: Int
 }
 
 /// Numero con i separatori delle migliaia della lingua dell'interfaccia ("15.234").
