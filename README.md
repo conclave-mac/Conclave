@@ -52,8 +52,9 @@ fallbacks when a free model is slow or retired, and no server to run.
   every member then works from.
 - **Fast, Standard or Deep** debates, with an estimate of calls and time.
 - History searchable by question, title and verdict (case- and accent-insensitive), Markdown export.
-- **Native interface** (AppKit + SwiftUI, Liquid Glass), light and dark mode, Italian and English UI.
-  Models answer in the language of the question.
+- **Native interface** (AppKit + SwiftUI, Liquid Glass), light and dark mode. The interface is available in Italian, English, Spanish, French, German,
+  Brazilian Portuguese, Simplified Chinese and Japanese (pick one in Settings, or follow the system language;
+  the change applies after a restart). Models answer in the language of the question.
 - **Works with free tiers** (Gemini AI Studio, Groq, OpenRouter `:free` models, Mistral, Cerebras)
   and with an existing Claude subscription through the official Claude Code CLI.
 
