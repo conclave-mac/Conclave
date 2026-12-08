@@ -112,3 +112,15 @@ struct DebateState: Equatable {
             && a.verdictBy == b.verdictBy && a.verdictJudge == b.verdictJudge && a.verdictDraft == b.verdictDraft && a.confidence == b.confidence && a.turn == b.turn && a.mode == b.mode && a.answer == b.answer && a.turns == b.turns
     }
 }
+
+/// Tipo di allegato (simbolo ed etichette in `Attachments.swift`).
+enum AttachmentKind: String {
+    case pdf, text, image
+}
+
+/// Allegato di una discussione salvata: solo i metadati (il testo resta al motore).
+struct AttachmentMeta: Equatable {
+    let name: String
+    let kind: AttachmentKind
+    let chars: Int
+}

@@ -244,9 +244,6 @@ check(rewritten("a\n**FIDUCIA:** alta — *nota*", .trust), "a\n\n*<alta>* — *
 // a metà dello streaming (cut, `delta` con reset), un round saltato (flaky, `skipped`), giudice scelto che fallisce e
 // riserva esterna (`judge_used`); poi una risposta rapida (turno 1), un consiglio rilanciato (turno 2) e un annullamento.
 
-/// Stub degli allegati: il tipo vero sta in Attachments.swift (AppKit); il riduttore non li tocca.
-struct AttachmentMeta: Equatable {}
-
 func fixture(_ name: String) -> Any {
     let url = URL(fileURLWithPath: "tests/swift/fixtures/\(name).json")
     guard let data = try? Data(contentsOf: url), let v = try? JSONSerialization.jsonObject(with: data) else {
