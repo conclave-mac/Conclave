@@ -31,6 +31,8 @@ jobs:
 
       - run: npm ci
       - run: npm run typecheck
+      # Icona, CouncilLogo e favicon devono corrispondere alla geometria di scripts/icon/generate.mjs.
+      - run: node scripts/icon/generate.mjs --check
       - run: npm test
       - run: npm run test:chaos
       # Banco di valutazione col mock (prova di struttura, ~20 s): mai provider veri in CI.
