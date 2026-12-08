@@ -27,117 +27,12 @@ struct VoiceInfo: Identifiable, Equatable {
     }
 }
 
-struct CardState: Identifiable, Equatable {
-    let id: String            // id della voce (o "judge:…")
-    var title: String         // es. "Gemini · Risposta B"
-    var text: String?
-    var error: String?
-    var skipped = false       // ha saltato il round ma resta nel dibattito
-    var seconds: Double?
-    var usedModel: String?
-    var replaced: String?
-    /// Codice stabile dell'errore (`error_code` del motore); nil nelle discussioni vecchie.
-    var errorCode: String?
-    /// Streaming: testo arrivato finora mentre il modello scrive (nil quando arriva `text` o `error`).
-    /// Resta separato da `text`: per le viste `text != nil` vuol dire risposta conclusa.
-    var partial: String?
-    /// Streaming: variante che sta scrivendo (può cambiare se riparte una riserva).
-    var partialModel: String?
-    /// Riga macchina attesa in questa card (revisione e posizione finale): in `text` è già una frase.
-    var machineKind: MachineLine.Kind?
-    /// Valore letto dalla riga macchina ("minori", "alta"), per il riassunto della fase compressa.
-    var machineValue: String?
-    var waiting: Bool { text == nil && error == nil }
-    /// Parziale da mostrare: senza gli spazi e gli a capo iniziali che alcuni modelli mandano per primi
-    /// (lasciavano ~80 pt vuoti in testa alla card); nil finché non arriva testo vero. Come in Claude
-    /// desktop, dove il Markdown in arrivo non mostra righe vuote prima del primo carattere.
-    var visiblePartial: String? {
-        guard var p = partial else { return nil }
-        if let machineKind { p = MachineLine.hidingTrailing(p, kind: machineKind) }
-        guard let i = p.firstIndex(where: { !$0.isWhitespace }) else { return nil }
-        return String(p[i...])
-    }
-    /// Sta scrivendo: testo in arrivo ma risposta non ancora conclusa.
-    var streaming: Bool { waiting && visiblePartial != nil }
+/// Testi tradotti di una card (gli stati stanno in `DebateModel.swift`, solo Foundation).
+extension CardState {
     /// Errore da mostrare: tradotto con l'azione da fare se il codice è noto, altrimenti il testo del motore.
     var errorText: String? { error.map { ErrorText.text(code: errorCode, raw: $0) } }
     /// Azione suggerita per l'errore (nil se il codice non è noto).
     var errorAction: String? { error == nil ? nil : ErrorText.info(errorCode)?.action }
-}
-
-struct PhaseState: Identifiable, Equatable {
-    let id: String            // initial / critique / revise / final
-    var title: String
-    var note: String?
-    var cards: [CardState]
-    var startedAt: Date? = nil    // quando è iniziata la fase (solo in diretta): per "In attesa · 12 s"
-}
-
-struct DebateState: Equatable {
-    let id: Int
-    var question: String
-    var title: String?
-    var displayTitle: String { debateTitle(title, question: question) }
-    var rounds: Int?
-    var judgeLabel: String?
-    /// Il giudice è anche una delle voci (`judgeParticipated` di `start`, `judge: true` in `_meta`).
-    var judgeParticipated = false
-    var status: String        // running, done, failed, cancelled, interrupted
-    var statusText: String
-    var startedAt: Date?
-    var finishedAt: Date?
-    var phases: [PhaseState] = []
-    var verdict: String?
-    var verdictBy: String?
-    /// Giudice che ha davvero scritto il verdetto (`judge_used`, anche una riserva); nil con motori o
-    /// discussioni vecchie: allora valgono `verdictBy` e `judgeParticipated` come prima.
-    var verdictJudge: JudgeUsed?
-    /// Il giudice del verdetto ha anche partecipato: quello vero se noto, altrimenti quello scelto (solo
-    /// nel dibattito originale: per i turni il dato c'è solo con `judge_used`).
-    var verdictJudgeParticipated: Bool { verdictJudge?.participated ?? (turn == 0 && judgeParticipated) }
-    /// Streaming: verdetto mentre il giudice lo scrive (senza righe TITOLO/AFFIDABILITÀ); nil quando
-    /// arriva `verdict`. La sintesi del dibattito si sposta in fondo solo nel testo definitivo.
-    var verdictDraft: String?
-    /// Affidabilità del verdetto secondo il giudice: "alta", "media", "bassa" (nil se manca).
-    var confidence: String?
-    /// Partecipanti per id: nome, lettera e ruolo scelto dall'utente ("devil", "checker"; nil senza ruolo).
-    var participants: [String: (label: String, letter: String, role: String?)] = [:]
-    var judging = false       // il giudice sta scrivendo il verdetto
-    var attachments: [AttachmentMeta] = []
-    var webSearch = false     // richiesta la ricerca sul web prima del dibattito
-    /// Giudice della discussione (id della voce o "claude") e modello Claude scelto.
-    var judgeId: String?
-    var judgeModel: String?
-    /// Turno: 0 = dibattito originale; 1, 2, … = domande di seguito nella stessa discussione.
-    var turn = 0
-    /// Solo turni ≥ 1: "quick" (risponde un modello) o "council" (il consiglio ridiscute).
-    var mode: String?
-    /// Risposta rapida del turno (modo "quick").
-    var answer: CardState?
-    /// Domande di seguito (turni ≥ 1), in ordine; solo nella discussione principale.
-    var turns: [DebateState] = []
-    var isRunning: Bool { status == "running" }
-    var isQuick: Bool { mode == "quick" }
-    /// Turni ≥ 1: lettera → nome dei membri dei turni precedenti (dibattito originale e consigli rilanciati).
-    /// Il motore tiene la stessa lettera alla stessa voce in tutta la discussione, quindi un [C] del verdetto
-    /// precedente citato in questo turno è lo stesso membro anche se ora non partecipa.
-    var letterNames: [String: String] = [:]
-    /// Lettera → nome per i testi di questo turno: prima i partecipanti del turno, poi `letterNames`.
-    var names: [String: String] {
-        letterNames.merging(Dictionary(participants.values.filter { !$0.letter.isEmpty }.map { ($0.letter, $0.label) },
-                                       uniquingKeysWith: { a, _ in a })) { _, own in own }
-    }
-    /// Verdetto con i nomi dei modelli al posto delle lettere anonime (vedi `VerdictNames`).
-    func named(_ verdict: String) -> String { VerdictNames.apply(verdict, names: names) }
-    /// true se il motore sta lavorando su questa discussione: dibattito originale o domanda di seguito.
-    var busy: Bool { isRunning || turns.contains(where: \.isRunning) }
-
-    static func == (a: DebateState, b: DebateState) -> Bool {
-        a.id == b.id && a.status == b.status && a.phases == b.phases && a.verdict == b.verdict
-            && a.statusText == b.statusText && a.question == b.question && a.title == b.title && a.finishedAt == b.finishedAt
-            && a.judging == b.judging && a.attachments == b.attachments && a.webSearch == b.webSearch
-            && a.verdictBy == b.verdictBy && a.verdictJudge == b.verdictJudge && a.verdictDraft == b.verdictDraft && a.confidence == b.confidence && a.turn == b.turn && a.mode == b.mode && a.answer == b.answer && a.turns == b.turns
-    }
 }
 
 /// Dove vanno gli allegati: composer (nuova discussione) o campo in fondo alla discussione.
@@ -237,16 +132,10 @@ final class CouncilStore: ObservableObject {
     private let defaults = UserDefaults.standard
 
     /// Fasi dei round: la posizione è il numero del round (0 = risposte iniziali).
-    static let phaseOrder = ["initial", "critique", "revise", "final"]
+    static let phaseOrder = DebateReducer.phaseOrder
     /// Ordine di visualizzazione: la ricerca sul web precede le risposte.
-    static let phaseSort = ["research"] + phaseOrder
-    static let phaseTitles = [
-        "research": L("Ricerca sul web"),
-        "initial": L("Risposte iniziali"),
-        "critique": L("Round 1 · Critica incrociata"),
-        "revise": L("Round 2 · Revisione"),
-        "final": L("Round 3 · Posizione finale"),
-    ]
+    static let phaseSort = DebateReducer.phaseSort
+    static let phaseTitles = DebateReducer.phaseTitles(L)
     static let roundsTitles = [3: L("Approfondita — 3 round"), 2: L("Standard — 2 round"), 1: L("1 round — solo critica"), 0: L("Rapida — solo risposte e verdetto")]
     /// Nome breve del preset per l'etichetta del menu Round.
     static func roundsLabel(_ r: Int) -> String {
@@ -744,24 +633,15 @@ final class CouncilStore: ObservableObject {
     /// aggiornamento): come Claude, che non ridisegna a ogni pezzo ma a intervalli.
     static let deltaFlushInterval: TimeInterval = 0.08
     /// Testo accumulato per messaggio in corso ("debate|turn|phase|modelId") e ultimo evento da applicare.
-    private var streamTexts: [String: String] = [:]
+    private var streamTexts = DeltaAccumulator()
     private var pendingDeltas: [String: (debateId: Int, event: [String: Any])] = [:]
     /// Timer sul run loop (modi comuni), non `Task.sleep`: vedi `MainRunLoop`.
     private var flushTimer: Timer?
 
-    private static func streamKey(_ debateId: Int, _ e: [String: Any]) -> String {
-        "\(debateId)|\(e["turn"] as? Int ?? 0)|\(e["phase"] as? String ?? "")|\(e["modelId"] as? String ?? "")"
-    }
-
     /// Un pezzo (`delta`): si accumula subito, la vista si aggiorna al più ogni `deltaFlushInterval`.
     private func bufferDelta(_ e: [String: Any], debateId: Int) {
-        let key = Self.streamKey(debateId, e)
-        let piece = e["text"] as? String ?? ""
-        let text = (e["reset"] as? Bool == true) ? piece : (streamTexts[key] ?? "") + piece
-        streamTexts[key] = text
-        var merged = e
-        merged["text"] = text
-        pendingDeltas[key] = (debateId, merged)
+        let merged = streamTexts.merge(e, debateId: debateId)
+        pendingDeltas[merged.key] = (debateId, merged.event)
         guard flushTimer == nil else { return }
         flushTimer = MainRunLoop.timer(after: Self.deltaFlushInterval) { [weak self] in
             guard let self else { return }
@@ -774,275 +654,39 @@ final class CouncilStore: ObservableObject {
 
     /// Messaggio concluso (o fallito): il testo in corso non serve più e nessun pezzo in coda deve arrivare dopo.
     private func dropStream(_ e: [String: Any], debateId: Int) {
-        let key = Self.streamKey(debateId, e)
-        streamTexts[key] = nil
-        pendingDeltas[key] = nil
+        pendingDeltas[streamTexts.drop(e, debateId: debateId)] = nil
     }
 
     /// Discussione lasciata o finita: via tutti i pezzi in corso.
     private func resetStreams() {
         flushTimer?.invalidate()
         flushTimer = nil
-        streamTexts = [:]
+        streamTexts.removeAll()
         pendingDeltas = [:]
-    }
-
-    /// Toglie i testi a metà (fine del turno: annullato o fallito).
-    private static func clearPartials(_ d: inout DebateState) {
-        d.verdictDraft = nil
-        for i in d.phases.indices { for j in d.phases[i].cards.indices { d.phases[i].cards[j].partial = nil; d.phases[i].cards[j].partialModel = nil } }
-        d.answer?.partial = nil
-        d.answer?.partialModel = nil
     }
 
     /// true se un dibattito è in corso, mostrato o in background.
     var hasRunning: Bool { current?.busy == true || !watchers.isEmpty }
+
+    /// Riduttore degli eventi (puro, `DebateReducer.swift`) con i testi tradotti e i nomi delle voci note.
+    private lazy var reducer = DebateReducer(L: L, errorText: ErrorText.text(code:raw:),
+                                             voiceLabel: { [weak self] id in self?.voices.first { $0.id == id }?.label })
 
     private func apply(_ e: [String: Any], debateId: Int, flushing: Bool = false) {
         guard let type = e["type"] as? String else { return }
         if type == "delta" && !flushing { bufferDelta(e, debateId: debateId); return }
         if type == "message" || type == "error" { dropStream(e, debateId: debateId) }
         guard var d = current, d.id == debateId else { return }
-        let n = e["turn"] as? Int ?? 0
-        if type == "turn" {
-            // Inizio di una domanda di seguito: di solito il turno c'è già (aggiunto all'invio).
-            guard n > 0, !d.turns.contains(where: { $0.turn == n }) else { return }
-            d.turns.append(newTurn(d, n: n, question: e["question"] as? String ?? "",
-                                   mode: e["mode"] as? String == "council" ? "council" : "quick"))
-            d.turns.sort { $0.turn < $1.turn }
-            current = d
-            return
-        }
-        if n == 0 {
-            // Eventi ripetuti di un dibattito originale già concluso: niente da aggiornare
-            // (né notifiche doppie).
-            guard d.isRunning else { return }
-            applyEvent(type, e, to: &d)
-            if type == "done" {
-                if let t = e["title"] as? String { d.title = customTitles[d.id] ?? t }
-                if d.status == "done" { onVerdictReady?(d.displayTitle) }
-                onHistoryChanged?()
-            }
-        } else {
-            if !d.turns.contains(where: { $0.turn == n }) {
-                // Evento "turn" perso: il turno si ricostruisce dagli eventi che seguono.
-                d.turns.append(newTurn(d, n: n, question: "", mode: e["phase"] as? String == "answer" ? "quick" : "council"))
-                d.turns.sort { $0.turn < $1.turn }
-            }
-            guard let i = d.turns.firstIndex(where: { $0.turn == n }), d.turns[i].isRunning else { return }
-            applyEvent(type, e, to: &d.turns[i])
-            if type == "done" {
-                if d.turns[i].status == "done" { onVerdictReady?(d.displayTitle) }
-                onHistoryChanged?()
-            }
+        let out = reducer.apply(e, to: &d, customTitle: customTitles[d.id])
+        guard out.applied else { return }
+        if out.finished {
+            if let t = out.verdictReady { onVerdictReady?(t) }
+            onHistoryChanged?()
         }
         current = d
     }
 
-    /// Turno n di una discussione, appena iniziato.
-    private func newTurn(_ d: DebateState, n: Int, question: String, mode: String) -> DebateState {
-        var t = DebateState(id: d.id, question: question, rounds: mode == "council" ? d.rounds : nil,
-                            judgeLabel: mode == "council" ? d.judgeLabel : nil, status: "running",
-                            statusText: mode == "quick" ? L("Risposta in corso…") : Self.statusText("running"), startedAt: .now)
-        t.turn = n
-        t.mode = mode
-        // Dal dibattito originale solo nomi e lettere: i ruoli del turno arrivano dal suo `start`/`_meta`.
-        if mode == "council" { t.participants = d.participants.mapValues { ($0.label, $0.letter, nil) } }
-        // Lettere già citate nella discussione: dibattito originale, poi i turni precedenti (il più recente vince).
-        t.letterNames = d.names
-        for p in d.turns where p.turn < n { t.letterNames.merge(p.names) { _, newer in newer } }
-        return t
-    }
-
-    /// Applica un evento del flusso al dibattito originale o a un turno di seguito.
-    private func applyEvent(_ type: String, _ e: [String: Any], to d: inout DebateState) {
-        switch type {
-        case "start":
-            Self.readParticipants(e["participants"], into: &d)
-            if let r = e["rounds"] as? Int { d.rounds = r }
-            if let j = e["judge"] as? String { d.judgeLabel = j }
-            if let p = e["judgeParticipated"] as? Bool { d.judgeParticipated = p }
-            d.statusText = Self.statusText("running")
-        case "phase":
-            let phase = e["phase"] as? String ?? ""
-            let note = e["note"] as? String
-            if phase == "verdict" { d.statusText = L("Il giudice sta valutando…"); d.judging = true; break }
-            if phase == "answer" {
-                if d.answer == nil { d.answer = CardState(id: "answer", title: L("Risposta rapida")) }
-                d.statusText = L("Risposta in corso…")
-                break
-            }
-            if let i = d.phases.firstIndex(where: { $0.id == phase }) {
-                if let note { d.phases[i].note = note }
-            } else {
-                // Le voci ancora in gioco ricevono una card in attesa; la ricerca ne ha una sola.
-                let active = note != nil ? [] : phase == "research" ? ["research"] : activeIds(d)
-                d.phases.append(PhaseState(id: phase, title: Self.phaseTitles[phase] ?? phase, note: note,
-                                           cards: active.map { CardState(id: $0, title: title(for: $0, in: d)) },
-                                           startedAt: .now))
-                d.phases.sort { Self.sortIndex($0.id) < Self.sortIndex($1.id) }
-            }
-            d.statusText = "\(Self.phaseTitles[phase] ?? phase)…"
-        case "delta":
-            let phase = e["phase"] as? String ?? ""
-            let modelId = e["modelId"] as? String ?? ""
-            let text = e["text"] as? String ?? ""
-            let model = e["model"] as? String
-            if phase == "verdict" {
-                if d.verdict == nil { d.verdictDraft = text.firstIndex { !$0.isWhitespace }.map { String(text[$0...]) } }
-            } else if phase == "answer" {
-                guard d.answer?.text == nil else { break }
-                setAnswer(&d, modelId: modelId) {
-                    $0.partial = text.isEmpty ? nil : text
-                    $0.partialModel = model
-                    // Scrive una riserva: l'errore del modello precedente non vale più.
-                    if !text.isEmpty { $0.error = nil; $0.errorCode = nil }
-                }
-            } else {
-                // Compresa la ricerca sul web, di cui arrivano i passi. Solo card ancora in attesa: un pezzo in ritardo non riapre una risposta già arrivata.
-                guard let p = d.phases.first(where: { $0.id == phase }),
-                      p.cards.first(where: { $0.id == modelId })?.waiting ?? true else { break }
-                upsert(&d, phase: phase, modelId: modelId) { $0.partial = text.isEmpty ? nil : text; $0.partialModel = model }
-            }
-        case "message":
-            let phase = e["phase"] as? String ?? ""
-            let modelId = e["modelId"] as? String ?? ""
-            let text = e["text"] as? String ?? ""
-            if phase == "verdict" {
-                d.verdictDraft = nil
-                d.verdict = text
-                d.verdictBy = judgeName(modelId.replacingOccurrences(of: "judge:", with: ""), in: d)
-                Self.applyJudgeUsed(e["judge_used"], into: &d)
-                if let c = e["confidence"] as? String { d.confidence = c }
-            } else if phase == "answer" {
-                setAnswer(&d, modelId: modelId) {
-                    $0.text = text
-                    $0.partial = nil
-                    $0.partialModel = nil
-                    $0.error = nil
-                    $0.errorCode = nil
-                    $0.seconds = (e["ms"] as? Double).map { $0 / 1000 }
-                    $0.usedModel = e["model"] as? String
-                    $0.replaced = e["replaced"] as? String
-                }
-            } else {
-                upsert(&d, phase: phase, modelId: modelId) {
-                    $0.text = text
-                    $0.partial = nil
-                    $0.partialModel = nil
-                    $0.error = nil
-                    $0.errorCode = nil
-                    $0.seconds = (e["ms"] as? Double).map { $0 / 1000 }
-                    $0.usedModel = e["model"] as? String
-                    $0.replaced = e["replaced"] as? String
-                }
-            }
-        case "error":
-            let phase = e["phase"] as? String ?? ""
-            let modelId = e["modelId"] as? String ?? ""
-            let error = e["error"] as? String ?? L("errore")
-            let code = e["error_code"] as? String
-            if phase == "verdict" {
-                d.verdictDraft = nil
-                d.statusText = L("Giudice non disponibile, provo un altro modello…")
-            } else if phase == "answer" {
-                setAnswer(&d, modelId: modelId) { $0.error = error; $0.errorCode = code; $0.partial = nil; $0.partialModel = nil }
-            } else {
-                upsert(&d, phase: phase, modelId: modelId) {
-                    $0.error = error
-                    $0.errorCode = code
-                    $0.skipped = error.hasPrefix("ha saltato")
-                    $0.partial = nil
-                    $0.partialModel = nil
-                }
-            }
-        case "done":
-            let status = e["status"] as? String ?? "done"
-            d.status = status
-            d.judging = false
-            d.finishedAt = .now
-            if let c = e["confidence"] as? String { d.confidence = c }
-            Self.applyJudgeUsed(e["judge_used"], into: &d)
-            Self.clearPartials(&d)
-            let failure = (e["error"] as? String).map { ErrorText.text(code: e["error_code"] as? String, raw: $0) }
-            d.statusText = status == "done" ? Self.statusText("done") : (failure ?? Self.statusText(status))
-        default:
-            break
-        }
-    }
-
-    /// Aggiorna la risposta rapida del turno; il titolo dice chi ha risposto.
-    private func setAnswer(_ d: inout DebateState, modelId: String, _ change: (inout CardState) -> Void) {
-        let id = modelId.replacingOccurrences(of: "judge:", with: "")
-        var card = d.answer ?? CardState(id: "answer", title: L("Risposta rapida"))
-        if !id.isEmpty { card.title = String(format: L("Risposta rapida · %@"), judgeName(id, in: d)) }
-        change(&card)
-        // Il risponditore cita i membri come il verdetto, [A]: il nome lo mette l'app (il testo non torna al motore).
-        if let text = card.text { card.text = VerdictNames.apply(text, names: d.letterNames, bracketsOnly: true) }
-        d.answer = card
-    }
-
-    /// Nome leggibile del giudice: "Claude", oppure il nome della voce.
-    private func judgeName(_ id: String, in d: DebateState) -> String {
-        if id == "claude" { return "Claude" }
-        return d.participants[id]?.label ?? voices.first { $0.id == id }?.label ?? id
-    }
-
-    private func activeIds(_ d: DebateState) -> [String] {
-        // In gioco = partecipanti che non sono stati esclusi (errore definitivo nella fase iniziale).
-        let excluded = Set(d.phases.first { $0.id == "initial" }?.cards.filter { $0.error != nil }.map(\.id) ?? [])
-        return d.participants.keys.sorted { (d.participants[$0]?.letter ?? "") < (d.participants[$1]?.letter ?? "") }
-            .filter { !excluded.contains($0) }
-    }
-
-    private func title(for modelId: String, in d: DebateState) -> String {
-        if modelId == "research" { return L("Ricerca sul web") }
-        if modelId.hasPrefix("research:") {
-            let id = String(modelId.dropFirst(9))
-            let name = id == "claude" ? "Claude" : d.participants[id]?.label ?? voices.first { $0.id == id }?.label ?? id
-            return String(format: L("Ricerca sul web · %@"), name)
-        }
-        if let p = d.participants[modelId] { return p.letter.isEmpty ? p.label : String(format: L("%@ · Risposta %@"), p.label, p.letter) }
-        return voices.first { $0.id == modelId }?.label ?? modelId
-    }
-
-    private func upsert(_ d: inout DebateState, phase: String, modelId: String, _ change: (inout CardState) -> Void) {
-        var pi = d.phases.firstIndex { $0.id == phase }
-        if pi == nil {
-            d.phases.append(PhaseState(id: phase, title: Self.phaseTitles[phase] ?? phase, note: nil, cards: []))
-            pi = d.phases.count - 1
-        }
-        var ci = d.phases[pi!].cards.firstIndex { $0.id == modelId }
-        if ci == nil, phase == "research" {
-            // La card in attesa della ricerca ("research") lascia il posto all'esito di chi l'ha fatta.
-            d.phases[pi!].cards.removeAll { $0.waiting }
-        }
-        if ci == nil {
-            d.phases[pi!].cards.append(CardState(id: modelId, title: title(for: modelId, in: d)))
-            ci = d.phases[pi!].cards.count - 1
-        }
-        let before = d.phases[pi!].cards[ci!].text
-        change(&d.phases[pi!].cards[ci!])
-        if let kind: MachineLine.Kind = phase == "revise" ? .changes : phase == "final" ? .trust : nil {
-            Self.readMachineLine(&d.phases[pi!].cards[ci!], kind: kind, previous: before)
-        }
-        d.phases.sort { Self.sortIndex($0.id) < Self.sortIndex($1.id) }
-    }
-
-    /// Riga macchina di una risposta appena arrivata: nella card diventa una frase (anche in copia,
-    /// esportazione e VoiceOver, che leggono `text`) e il valore resta a parte per il riassunto.
-    private static func readMachineLine(_ card: inout CardState, kind: MachineLine.Kind, previous: String?) {
-        card.machineKind = kind
-        guard card.text != previous, let text = card.text else { return }
-        let r = MachineLine.rewrite(text, kind: kind) { value in
-            kind == .changes ? String(format: L("Dopo le critiche: %@"), changeNames[value] ?? value)
-                : String(format: L("Il modello dichiara %@"), trustNames[value] ?? value)
-        }
-        card.machineValue = r?.value ?? machineValue(text, keys: kind.keys.joined(separator: "|"), map: kind.words)
-        if let r { card.text = r.text }
-    }
-
-    static func sortIndex(_ phase: String) -> Int { phaseSort.firstIndex(of: phase) ?? 9 }
+    static func sortIndex(_ phase: String) -> Int { DebateReducer.sortIndex(phase) }
 
     // MARK: Apertura, nuova discussione, annullamento
 
@@ -1105,12 +749,12 @@ final class CouncilStore: ObservableObject {
         if lastTurn > 0 {
             for n in 1...lastTurn {
                 guard let msgs = byTurn[n] else { continue }
-                var t = newTurn(d, n: n, question: "", mode: "quick")
+                var t = reducer.newTurn(d, n: n, question: "", mode: "quick")
                 t.participants = d.participants.mapValues { ($0.label, $0.letter, nil) }
                 t.startedAt = Self.date(msgs.first?["created_at"])
                 // Fine del turno: l'ultimo messaggio salvato (il motore non salva la fine dei turni di seguito).
                 t.finishedAt = Self.date(msgs.last?["created_at"])
-                t.status = n < lastTurn ? (Self.hasResult(msgs) ? "done" : "failed") : (live ? "running" : status)
+                t.status = n < lastTurn ? (DebateReducer.hasResult(msgs) ? "done" : "failed") : (live ? "running" : status)
                 t.statusText = t.isRunning ? t.statusText : Self.statusText(t.status)
                 // Turno in corso: le risposte le rimanda il flusso, dalla cronologia solo domanda e opzioni.
                 fill(&t, msgs, onlyHeader: t.isRunning)
@@ -1125,122 +769,26 @@ final class CouncilStore: ObservableObject {
         if live { listen(id) }
     }
 
-    /// true se il turno ha almeno una risposta o un verdetto.
-    private static func hasResult(_ msgs: [[String: Any]]) -> Bool {
-        msgs.contains { m in
-            let mid = m["model_id"] as? String ?? ""
-            return !mid.hasPrefix("_") && (m["content"] as? String).map { !$0.isEmpty } == true
-        }
-    }
-
-    /// Partecipanti `[{id, label, letter, role?}]` dell'evento `start` e del messaggio `_meta`.
-    /// Il ruolo si riscrive sempre: un turno del consiglio non eredita quelli della discussione.
-    private static func readParticipants(_ value: Any?, into d: inout DebateState) {
-        let list = value as? [[String: Any]] ?? []
-        // Un turno del consiglio parte con i nomi del dibattito originale: chi non vi partecipa va tolto,
-        // altrimenti la sua vecchia lettera si sovrappone a quelle nuove.
-        if !list.isEmpty { d.participants = [:] }
-        for p in list {
-            guard let id = p["id"] as? String else { continue }
-            let role = (p["role"] as? String).flatMap { ["devil", "checker"].contains($0) ? $0 : nil }
-            d.participants[id] = (p["label"] as? String ?? id, p["letter"] as? String ?? "", role)
-            if p["judge"] as? Bool == true { d.judgeParticipated = true }
-        }
-    }
-
-    /// `judge_used` del verdetto (messaggio o evento `done`): il nome nell'intestazione diventa quello del
-    /// giudice che ha scritto davvero, anche se è una riserva. Assente: resta il comportamento di prima.
-    private static func applyJudgeUsed(_ value: Any?, into d: inout DebateState) {
-        guard let j = JudgeUsed(value) else { return }
-        d.verdictJudge = j
-        d.verdictBy = j.label
-    }
-
     /// Nome del giudice nell'intestazione: "Claude Sonnet" (o solo "Claude" senza modello), altrimenti la voce.
-    private func judgeLabel(_ id: String, claudeModel: String?) -> String {
-        if id == "claude" { return claudeModel.map { "Claude \($0.capitalized)" } ?? "Claude" }
-        return voices.first { $0.id == id }?.label ?? id
+    private func judgeLabel(_ id: String, claudeModel: String?) -> String { reducer.judgeLabel(id, claudeModel: claudeModel) }
+
+    /// Metadati degli allegati salvati (`_attachments`): solo nome, tipo e lunghezza.
+    private static func attachmentMetas(_ list: [[String: Any]]) -> [AttachmentMeta] {
+        list.compactMap { a in
+            guard let name = a["name"] as? String else { return nil }
+            return AttachmentMeta(name: name, kind: AttachmentKind(rawValue: a["kind"] as? String ?? "") ?? .text,
+                                  chars: a["chars"] as? Int ?? 0)
+        }
     }
 
     /// Partecipanti, opzioni del turno e allegati dai messaggi tecnici (`_meta`, `_attachments`, `_user`).
     private func readMeta(_ msgs: [[String: Any]], into d: inout DebateState) {
-        for m in msgs {
-            let mid = m["model_id"] as? String ?? ""
-            let content = m["content"] as? String ?? ""
-            switch mid {
-            case "_user":
-                d.question = content
-            case "_meta":
-                guard let c = content.data(using: .utf8), let v = try? JSONSerialization.jsonObject(with: c) else { continue }
-                if v is [Any] {
-                    Self.readParticipants(v, into: &d)
-                } else if let o = v as? [String: Any], d.turn > 0 {
-                    // Opzioni della domanda di seguito: {"mode","rounds","judge","webSearch"}.
-                    d.mode = o["mode"] as? String == "council" ? "council" : "quick"
-                    d.webSearch = o["webSearch"] as? Bool ?? false
-                    if d.mode == "council" {
-                        if d.isRunning { d.statusText = Self.statusText("running") }
-                        if let r = o["rounds"] as? Int { d.rounds = r }
-                        if let jid = o["judge"] as? String { d.judgeLabel = judgeLabel(jid, claudeModel: nil) }
-                    } else {
-                        d.rounds = nil
-                        d.judgeLabel = nil
-                        d.statusText = d.isRunning ? L("Risposta in corso…") : d.statusText
-                    }
-                }
-            case "_attachments":
-                guard let c = content.data(using: .utf8),
-                      let list = try? JSONSerialization.jsonObject(with: c) as? [[String: Any]] else { continue }
-                d.attachments = list.compactMap { a in
-                    guard let name = a["name"] as? String else { return nil }
-                    return AttachmentMeta(name: name, kind: AttachmentKind(rawValue: a["kind"] as? String ?? "") ?? .text,
-                                          chars: a["chars"] as? Int ?? 0)
-                }
-            default:
-                break
-            }
-        }
+        reducer.readMeta(msgs, into: &d, attachments: Self.attachmentMetas)
     }
 
     /// Riempie un turno (o il dibattito originale) con i messaggi salvati.
     private func fill(_ d: inout DebateState, _ msgs: [[String: Any]], onlyHeader: Bool = false) {
-        readMeta(msgs, into: &d)
-        if onlyHeader { return }
-        for m in msgs {
-            let mid = m["model_id"] as? String ?? ""
-            let phase = m["phase"] as? String ?? ""
-            if ["_meta", "_attachments", "_user"].contains(mid) { continue }
-            if mid == "_note" {
-                if let i = d.phases.firstIndex(where: { $0.id == phase }) { d.phases[i].note = m["content"] as? String }
-                else { d.phases.append(PhaseState(id: phase, title: Self.phaseTitles[phase] ?? phase, note: m["content"] as? String, cards: [])) }
-                continue
-            }
-            let change: (inout CardState) -> Void = {
-                $0.text = m["content"] as? String
-                $0.error = m["error"] as? String
-                $0.errorCode = m["error_code"] as? String
-                $0.skipped = ($0.error ?? "").hasPrefix("ha saltato")
-                $0.seconds = (m["ms"] as? Double).map { $0 / 1000 }
-                $0.usedModel = m["model_used"] as? String
-                $0.replaced = m["replaced"] as? String
-            }
-            if phase == "verdict" {
-                if let v = m["content"] as? String {
-                    d.verdictBy = judgeName(mid.replacingOccurrences(of: "judge:", with: ""), in: d)
-                    Self.applyJudgeUsed(m["judge_used"], into: &d)
-                    // Il verdetto del dibattito originale arriva da `debates.verdict`.
-                    if d.turn > 0 { d.verdict = v }
-                    if let c = m["confidence"] as? String { d.confidence = c }
-                }
-                continue
-            }
-            if phase == "answer" {
-                setAnswer(&d, modelId: mid, change)
-                continue
-            }
-            upsert(&d, phase: phase, modelId: mid, change)
-        }
-        d.phases.sort { Self.sortIndex($0.id) < Self.sortIndex($1.id) }
+        reducer.fill(&d, msgs, onlyHeader: onlyHeader, attachments: Self.attachmentMetas)
     }
 
     func newDiscussion() {
@@ -1392,7 +940,7 @@ final class CouncilStore: ObservableObject {
             followupAttachments = []
             followupNotice = nil
             if !cur.turns.contains(where: { $0.turn == n }) {
-                var t = newTurn(cur, n: n, question: q, mode: council ? "council" : "quick")
+                var t = reducer.newTurn(cur, n: n, question: q, mode: council ? "council" : "quick")
                 t.attachments = sent.meta
                 t.webSearch = web
                 if council {
@@ -1457,16 +1005,7 @@ final class CouncilStore: ObservableObject {
 
     // MARK: Testi ed esportazione
 
-    static func statusText(_ s: String) -> String {
-        switch s {
-        case "done": return L("Concluso")
-        case "failed": return L("Non riuscito")
-        case "cancelled": return L("Annullato")
-        case "interrupted": return L("Interrotto (motore riavviato)")
-        case "running": return L("Dibattito in corso…")
-        default: return s
-        }
-    }
+    static func statusText(_ s: String) -> String { DebateReducer.statusText(s, L) }
 
     private static let sqlDate: DateFormatter = {
         let f = DateFormatter()
