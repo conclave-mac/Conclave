@@ -238,6 +238,244 @@ check(rewritten("a\n**_FIDUCIA: alta, sì_**", .trust), "a\n\n*<alta>* — sì",
 check(rewritten("a\nCAMBIAMENTI: **minori, sì**"), "a\n\n*<minori>* — sì", "grassetto aperto dopo i due punti")
 check(rewritten("a\n**FIDUCIA:** alta — *nota*", .trust), "a\n\n*<alta>* — *nota*", "chiave in grassetto chiusa")
 
+
+// MARK: DebateReducer: flussi SSE registrati dal motore col provider finto (accodate)
+// Fixture in tests/swift/fixtures/ (mock-provider su 4993): dibattito a 3 round con una voce esclusa (vuoto), una che cade
+// a metà dello streaming (cut, `delta` con reset), un round saltato (flaky, `skipped`), giudice scelto che fallisce e
+// riserva esterna (`judge_used`); poi una risposta rapida (turno 1), un consiglio rilanciato (turno 2) e un annullamento.
+
+/// Stub degli allegati: il tipo vero sta in Attachments.swift (AppKit); il riduttore non li tocca.
+struct AttachmentMeta: Equatable {}
+
+func fixture(_ name: String) -> Any {
+    let url = URL(fileURLWithPath: "tests/swift/fixtures/\(name).json")
+    guard let data = try? Data(contentsOf: url), let v = try? JSONSerialization.jsonObject(with: data) else {
+        print("fixture mancante: \(url.path)"); exit(1)
+    }
+    return v
+}
+func events(_ name: String) -> [[String: Any]] { fixture(name) as? [[String: Any]] ?? [] }
+
+/// Come lo store: i `delta` passano dall'accumulatore (testo intero), `message` ed `error` chiudono il testo in corso.
+@discardableResult
+func replay(_ list: [[String: Any]], into d: inout DebateState, _ r: DebateReducer, _ acc: inout DeltaAccumulator,
+            until stop: (([String: Any]) -> Bool)? = nil) -> [DebateReducer.Outcome] {
+    var outs: [DebateReducer.Outcome] = []
+    for e in list {
+        if let stop, stop(e) { break }
+        var ev = e
+        let type = e["type"] as? String
+        if type == "delta" { ev = acc.merge(e, debateId: d.id).event }
+        if type == "message" || type == "error" { acc.drop(e, debateId: d.id) }
+        outs.append(r.apply(ev, to: &d, customTitle: nil, now: Date(timeIntervalSince1970: 0)))
+    }
+    return outs
+}
+func running(_ id: Int = 7) -> DebateState {
+    DebateState(id: id, question: "Conviene usare il treno o l'aereo per Roma–Milano?", rounds: 3, judgeLabel: "Voce tj",
+                status: "running", statusText: "", startedAt: nil)
+}
+func card(_ d: DebateState, _ phase: String, _ id: String) -> CardState? {
+    d.phases.first { $0.id == phase }?.cards.first { $0.id == id }
+}
+
+let red = DebateReducer()
+let evMain = events("debate-events")
+let startEv = evMain.first { $0["type"] as? String == "start" } ?? [:]
+let letterOf: [String: String] = Dictionary(uniqueKeysWithValues: (startEv["participants"] as? [[String: Any]] ?? []).map {
+    ($0["id"] as? String ?? "", $0["letter"] as? String ?? "") })
+let doneEv = evMain.last { $0["type"] as? String == "done" } ?? [:]
+let verdictMsg = evMain.first { $0["type"] as? String == "message" && $0["phase"] as? String == "verdict" } ?? [:]
+
+// Dibattito completo.
+var acc = DeltaAccumulator()
+var deb = running()
+let outs = replay(evMain, into: &deb, red, &acc)
+check(evMain.count > 50 && evMain.contains { $0["type"] as? String == "delta" }, true, "fixture con i delta dello streaming")
+check(outs.allSatisfy(\.applied), true, "dibattito: ogni evento applicato")
+check(outs.filter(\.finished).count, 1, "dibattito: un solo done")
+check(deb.status, "done", "dibattito: stato finale")
+check(deb.statusText, "Concluso", "dibattito: testo dello stato")
+check(deb.judging, false, "dibattito: giudice non più al lavoro")
+check(outs.last?.verdictReady, deb.displayTitle, "dibattito: avviso verdetto pronto col titolo")
+check(deb.phases.map(\.id), ["initial", "critique", "revise", "final"], "dibattito: fasi in ordine")
+check(deb.verdict, verdictMsg["text"] as? String, "dibattito: verdetto definitivo")
+check(deb.verdictDraft, nil, "dibattito: bozza del verdetto tolta")
+check(deb.verdictJudge, JudgeUsed(["id": "ext", "label": "Voce ext", "participated": false]), "dibattito: giudice di riserva (judge_used)")
+check(deb.verdictBy, "Voce ext", "dibattito: nome del giudice di riserva")
+check(deb.verdictJudgeParticipated, false, "dibattito: riserva esterna")
+check(deb.judgeParticipated, false, "dibattito: giudice scelto non partecipante")
+check(deb.participants.count, 5, "dibattito: partecipanti da start")
+check(card(deb, "initial", "oka")?.title, "Voce oka · Risposta \(letterOf["oka"] ?? "?")", "dibattito: titolo della card con la lettera")
+check(card(deb, "initial", "vuoto")?.error != nil && card(deb, "initial", "vuoto")?.skipped == false, true, "risposta iniziale mancata: errore, non salto")
+check(card(deb, "initial", "cut")?.error != nil && card(deb, "initial", "cut")?.partial == nil, true, "caduta a metà streaming: errore e niente parziale")
+check(card(deb, "critique", "flaky")?.skipped, true, "round saltato (skipped)")
+check(card(deb, "critique", "flaky")?.errorCode != nil, true, "round saltato: codice dell'errore")
+check(Set(deb.phases.first { $0.id == "critique" }?.cards.map(\.id) ?? []), ["oka", "pac", "flaky"], "critica: solo le voci in gioco")
+check(card(deb, "revise", "oka")?.machineValue, "minori", "revisione: riga CAMBIAMENTI letta")
+check(card(deb, "final", "oka")?.machineValue, "media", "posizione finale: riga FIDUCIA letta")
+check(card(deb, "final", "oka")?.text?.contains("FIDUCIA:"), false, "posizione finale: riga macchina riscritta")
+check(deb.phases.flatMap(\.cards).allSatisfy { $0.partial == nil && $0.partialModel == nil }, true, "fine: nessun testo a metà")
+check(card(deb, "initial", "pac")?.text, (evMain.first { $0["type"] as? String == "message" && $0["modelId"] as? String == "pac" && $0["phase"] as? String == "initial" }?["text"] as? String), "messaggio: testo definitivo")
+check(acc.texts.isEmpty, true, "accumulatore vuoto dopo i messaggi")
+
+// Eventi ripetuti dopo la fine (ricollegamento): ignorati, stato invariato.
+var again = deb
+check(replay(evMain, into: &again, red, &acc).contains(where: \.applied), false, "eventi ripetuti dopo il done: ignorati")
+check(again, deb, "eventi ripetuti: stato invariato")
+
+// A metà: lo streaming di pac nella fase iniziale e la bozza del verdetto.
+var mid = running()
+var acc2 = DeltaAccumulator()
+let firstPacDelta = evMain.firstIndex { $0["type"] as? String == "delta" && $0["modelId"] as? String == "pac" } ?? 0
+replay(Array(evMain[...firstPacDelta]), into: &mid, red, &acc2)
+check(card(mid, "initial", "pac")?.streaming, true, "streaming: card che sta scrivendo")
+check(card(mid, "initial", "pac")?.text, nil, "streaming: testo definitivo non ancora arrivato")
+check(mid.isRunning, true, "streaming: dibattito in corso")
+let pacDeltas = evMain.filter { $0["type"] as? String == "delta" && $0["modelId"] as? String == "pac" && $0["phase"] as? String == "initial" }
+replay(Array(pacDeltas.dropFirst().prefix(2)), into: &mid, red, &acc2)
+check(card(mid, "initial", "pac")?.partial, pacDeltas.prefix(3).map { $0["text"] as? String ?? "" }.joined(), "streaming: pezzi accumulati")
+var verdictMid = running()
+var acc3 = DeltaAccumulator()
+replay(evMain, into: &verdictMid, red, &acc3, until: { $0["type"] as? String == "message" && $0["phase"] as? String == "verdict" })
+check(verdictMid.judging, true, "verdetto in arrivo: giudice al lavoro")
+check(verdictMid.verdict, nil, "verdetto in arrivo: niente verdetto definitivo")
+check(verdictMid.verdictDraft?.isEmpty, false, "verdetto in arrivo: bozza")
+// Il reset ("" = tentativo fallito) toglie il parziale.
+let cutReset = evMain.first { $0["type"] as? String == "delta" && $0["reset"] as? Bool == true }
+check(cutReset != nil, true, "fixture con un delta di reset")
+var resetState = running()
+var acc4 = DeltaAccumulator()
+let resetAt = evMain.firstIndex { $0["type"] as? String == "delta" && $0["reset"] as? Bool == true } ?? 0
+replay(Array(evMain[...resetAt]), into: &resetState, red, &acc4)
+let resetId = cutReset?["modelId"] as? String ?? ""
+check(card(resetState, cutReset?["phase"] as? String ?? "", resetId)?.partial,
+      (cutReset?["text"] as? String).flatMap { $0.isEmpty ? nil : $0 }, "reset: il testo accumulato viene sostituito")
+
+// Fine a metà scrittura (annullato o fallito): via parziali e bozza del verdetto.
+var cut1 = mid
+_ = red.apply(["type": "done", "status": "failed", "error": "rotto", "error_code": "network"], to: &cut1)
+check(card(cut1, "initial", "pac")?.partial, nil, "fallito a metà: parziale tolto")
+check(cut1.statusText, "rotto", "fallito: testo del motore")
+var cut2 = verdictMid
+_ = red.apply(["type": "done", "status": "cancelled"], to: &cut2)
+check(cut2.verdictDraft, nil, "annullato durante il verdetto: bozza tolta")
+check(cut2.judging, false, "annullato durante il verdetto: giudice fermo")
+
+// Ripiego "ha saltato" per gli eventi senza il campo skipped (motori vecchi).
+let legacy = evMain.map { e -> [String: Any] in var x = e; x["skipped"] = nil; return x }
+var old = running()
+var acc5 = DeltaAccumulator()
+replay(legacy, into: &old, red, &acc5)
+check(card(old, "critique", "flaky")?.skipped, true, "senza skipped: riconosciuto dal testo")
+check(SkippedRound.isSkipped(["skipped": true], error: "altro testo"), true, "skipped vince sul testo")
+check(SkippedRound.isSkipped(["skipped": false], error: "ha saltato questo round (x)"), false, "skipped false vince sul testo")
+check(SkippedRound.isSkipped([:], error: "ha saltato questo round (x)"), true, "ripiego sul prefisso")
+check(SkippedRound.isSkipped([:], error: "timeout"), false, "errore normale")
+check(SkippedRound.reason("ha saltato questo round (troppo lento)"), "troppo lento", "motivo del round saltato")
+
+// Turno 1: risposta rapida.
+let evQuick = events("followup-quick-events")
+var withQuick = deb
+var acc6 = DeltaAccumulator()
+let qOuts = replay(evQuick, into: &withQuick, red, &acc6)
+check(withQuick.turns.map(\.turn), [1], "rapida: turno aggiunto da \"turn\"")
+check(withQuick.turns.first?.mode, "quick", "rapida: modo")
+check(withQuick.turns.first?.status, "done", "rapida: turno concluso")
+check(withQuick.status, "done", "rapida: dibattito originale invariato")
+// Il turno rapido non ha partecipanti: il nome viene dal catalogo delle voci (qui assente → id).
+check(withQuick.turns.first?.answer?.title, "Risposta rapida · pac", "rapida: chi ha risposto (id senza catalogo)")
+var withQuickNamed = deb
+var acc6b = DeltaAccumulator()
+replay(evQuick, into: &withQuickNamed, DebateReducer(voiceLabel: { "Catalogo \($0)" }), &acc6b)
+check(withQuickNamed.turns.first?.answer?.title, "Risposta rapida · Catalogo pac", "rapida: nome dal catalogo delle voci")
+let quickMsg = evQuick.first { $0["type"] as? String == "message" }?["text"] as? String ?? ""
+check(withQuick.turns.first?.answer?.text, VerdictNames.apply(quickMsg, names: withQuick.turns.first?.letterNames ?? [:], bracketsOnly: true), "rapida: testo con i nomi")
+check(withQuick.turns.first?.answer?.partial, nil, "rapida: niente parziale")
+check(qOuts.last?.verdictReady, deb.displayTitle, "rapida: avviso col titolo della discussione")
+check(withQuick.turns.first?.letterNames.count, 5, "rapida: lettere del dibattito originale")
+
+// Turno 2: consiglio rilanciato.
+let evCouncil = events("followup-council-events")
+var withCouncil = withQuick
+var acc7 = DeltaAccumulator()
+replay(evCouncil, into: &withCouncil, red, &acc7)
+let t2 = withCouncil.turns.last
+check(withCouncil.turns.map(\.turn), [1, 2], "consiglio: secondo turno")
+check(t2?.mode, "council", "consiglio: modo")
+check(t2?.status, "done", "consiglio: concluso")
+check(Set(t2?.participants.keys.map { $0 } ?? []), ["oka", "pac"], "consiglio: partecipanti del turno (non quelli vecchi)")
+check(t2?.phases.map(\.id), ["initial", "critique"], "consiglio: fasi del turno")
+check(t2?.verdict != nil, true, "consiglio: verdetto del turno")
+check(t2?.verdictJudge?.id, "pac", "consiglio: giudice del turno")
+check(t2?.verdictJudgeParticipated, true, "consiglio: giudice partecipante")
+check(withCouncil.verdict, deb.verdict, "consiglio: verdetto originale invariato")
+// Evento "turn" perso: il turno si ricostruisce dagli eventi successivi.
+var lost = deb
+var acc8 = DeltaAccumulator()
+replay(evCouncil.filter { $0["type"] as? String != "turn" }, into: &lost, red, &acc8)
+check(lost.turns.map(\.turn), [2], "turn perso: turno ricostruito")
+check(lost.turns.first?.mode, "council", "turn perso: modo dedotto dalle fasi")
+check(lost.turns.first?.status, "done", "turn perso: concluso")
+
+// Annullamento.
+var canc = running()
+var acc9 = DeltaAccumulator()
+let cOuts = replay(events("cancelled-events"), into: &canc, red, &acc9)
+check(canc.status, "cancelled", "annullato: stato")
+check(canc.statusText, "Dibattito annullato", "annullato: testo del motore senza traduzione")
+check(cOuts.last?.verdictReady, nil, "annullato: nessun avviso di verdetto")
+check(cOuts.last?.finished, true, "annullato: cronologia da ricaricare")
+check(canc.phases.flatMap(\.cards).allSatisfy { $0.partial == nil }, true, "annullato: parziali tolti")
+let translated = DebateReducer(L: { "[\($0)]" }, errorText: { code, raw in "\(code ?? "-"): \(raw)" })
+var canc2 = running()
+var acc10 = DeltaAccumulator()
+replay(events("cancelled-events"), into: &canc2, translated, &acc10)
+check(canc2.statusText, "cancelled: Dibattito annullato", "annullato: testo dal codice d'errore")
+check(canc2.phases.first?.title, "[Risposte iniziali]", "testi tradotti dal parametro L")
+
+// Titolo del giudice nel done; uno dato dall'utente non viene sostituito.
+var titled = evMain
+titled[titled.count - 1]["title"] = "Titolo del giudice"
+for custom in [nil, "Mio titolo"] as [String?] {
+    var s = running()
+    var a = DeltaAccumulator()
+    for e in titled {
+        var ev = e
+        if e["type"] as? String == "delta" { ev = a.merge(e, debateId: s.id).event }
+        let o = red.apply(ev, to: &s, customTitle: custom)
+        if e["type"] as? String == "done" { check(o.verdictReady, custom ?? "Titolo del giudice", "avviso col titolo mostrato") }
+    }
+    check(s.title, custom ?? "Titolo del giudice", custom == nil ? "titolo dal done" : "titolo dato dall'utente")
+}
+
+// Cronologia (GET /api/debates/:id): stesso stato delle card.
+let hist = fixture("debate-history") as? [String: Any] ?? [:]
+let msgs0 = (hist["messages"] as? [[String: Any]] ?? []).filter { ($0["turn"] as? Int ?? 0) == 0 }
+var fromHist = DebateState(id: 7, question: "", rounds: 3, judgeLabel: nil, status: "done", statusText: "", startedAt: nil)
+red.fill(&fromHist, msgs0)
+check(fromHist.phases.map(\.id), ["initial", "critique", "revise", "final"], "cronologia: fasi")
+check(card(fromHist, "critique", "flaky")?.skipped, true, "cronologia: round saltato dal campo skipped")
+check(card(fromHist, "initial", "vuoto")?.skipped, false, "cronologia: esclusione non è un salto")
+check(fromHist.verdictJudge?.id, "ext", "cronologia: judge_used del verdetto")
+check(card(fromHist, "final", "oka")?.machineValue, "media", "cronologia: riga FIDUCIA")
+check(fromHist.participants.count, 5, "cronologia: partecipanti da _meta")
+var fromOld = DebateState(id: 7, question: "", rounds: 3, judgeLabel: nil, status: "done", statusText: "", startedAt: nil)
+red.fill(&fromOld, msgs0.map { var m = $0; m["skipped"] = nil; return m })
+check(card(fromOld, "critique", "flaky")?.skipped, true, "cronologia vecchia: salto dal testo")
+let histTurns = Dictionary(grouping: hist["messages"] as? [[String: Any]] ?? []) { $0["turn"] as? Int ?? 0 }
+check(DebateReducer.hasResult(histTurns[1] ?? []), true, "cronologia: turno con risultato")
+check(DebateReducer.hasResult([["model_id": "_user", "content": "x"]]), false, "cronologia: solo la domanda")
+
+// Accumulatore dei pezzi.
+var accU = DeltaAccumulator()
+_ = accU.merge(["type": "delta", "phase": "initial", "modelId": "a", "text": "Ciao"], debateId: 1)
+check(accU.merge(["type": "delta", "phase": "initial", "modelId": "a", "text": " mondo"], debateId: 1).event["text"] as? String, "Ciao mondo", "delta: pezzi accodati")
+check(accU.merge(["type": "delta", "phase": "initial", "modelId": "a", "text": "Da capo", "reset": true], debateId: 1).event["text"] as? String, "Da capo", "delta: reset")
+check(accU.merge(["type": "delta", "phase": "initial", "modelId": "a", "text": "x", "turn": 1], debateId: 1).event["text"] as? String, "x", "delta: turni separati")
+check(accU.drop(["phase": "initial", "modelId": "a"], debateId: 1), "1|0|initial|a", "delta: chiave")
+check(accU.texts.keys.sorted(), ["1|1|initial|a"], "delta: testo chiuso tolto")
+
 if failures.isEmpty {
     print("swift: \(total) prove, tutte passate")
 } else {

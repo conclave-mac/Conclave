@@ -1,0 +1,1972 @@
+[
+ {
+  "type": "start",
+  "debateId": 1,
+  "participants": [
+   {
+    "id": "oka",
+    "label": "Voce oka",
+    "letter": "E"
+   },
+   {
+    "id": "pac",
+    "label": "Voce pac",
+    "letter": "C"
+   },
+   {
+    "id": "flaky",
+    "label": "Voce flaky",
+    "letter": "D"
+   },
+   {
+    "id": "vuoto",
+    "label": "Voce vuoto",
+    "letter": "B"
+   },
+   {
+    "id": "cut",
+    "label": "Voce cut",
+    "letter": "A"
+   }
+  ],
+  "rounds": 3,
+  "judge": "Voce tj",
+  "judgeParticipated": false,
+  "parentId": null
+ },
+ {
+  "type": "phase",
+  "phase": "initial"
+ },
+ {
+  "type": "message",
+  "phase": "initial",
+  "modelId": "oka",
+  "text": "**Risposta di prova** del modello ok-a.\n\n| Voce | Valore |\n|---|---|\n| Uno<br>due | 10 000 persone |\n| Tre<br>quattro | effetto non-lineare |\n\n- primo punto con *corsivo* e `codice`\n- secondo punto: 3 % in più, anno-2026",
+  "ms": 8,
+  "model": "ok-a"
+ },
+ {
+  "type": "message",
+  "phase": "initial",
+  "modelId": "flaky",
+  "text": "**Risposta di prova** del modello flaky-critique.\n\n| Voce | Valore |\n|---|---|\n| Uno<br>due | 10 000 persone |\n| Tre<br>quattro | effetto non-lineare |\n\n- primo punto con *corsivo* e `codice`\n- secondo punto: 3 % in più, anno-2026",
+  "ms": 11,
+  "model": "flaky-critique"
+ },
+ {
+  "type": "error",
+  "phase": "initial",
+  "modelId": "vuoto",
+  "error": "risposta vuota dal modello",
+  "error_code": "empty"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "**Risposta di prova** de",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "cut",
+  "text": "**Risposta di prova** de",
+  "model": "stream-cut"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "l modello paced.\n\n| Voce",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": " | Valore |\n|---|---|\n| ",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "Uno<br>due | 10 000 pers",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "cut",
+  "text": "l modello stream-cut.\n\n|",
+  "model": "stream-cut"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "one |\n| Tre<br>quattro |",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": " effetto non-lineare |\n\n",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "- primo punto con *corsi",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "cut",
+  "text": " Voce | Valore |\n|---|--",
+  "model": "stream-cut"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "vo* e `codice`\n- secondo",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": " punto: 3 % in più, anno",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "-2026\n\n**Risposta di pro",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "va** del modello paced.\n",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "cut",
+  "text": "-|\n| Uno<br>due | 10 000",
+  "model": "stream-cut"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "\n| Voce | Valore |\n|---|",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "---|\n| Uno<br>due | 10 0",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "00 persone |\n| Tre<br>qu",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "cut",
+  "text": "",
+  "reset": true,
+  "model": "stream-cut"
+ },
+ {
+  "type": "error",
+  "phase": "initial",
+  "modelId": "cut",
+  "error": "risposta interrotta: connessione chiusa a metà (terminated)",
+  "error_code": "interrupted"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "attro | effetto non-line",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "are |\n\n- primo punto con",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": " *corsivo* e `codice`\n- ",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "secondo punto: 3 % in pi",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "ù, anno-2026\n\n**Risposta",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": " di prova** del modello ",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "paced.\n\n| Voce | Valore ",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "|\n|---|---|\n| Uno<br>due",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": " | 10 000 persone |\n| Tr",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "e<br>quattro | effetto n",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "on-lineare |\n\n- primo pu",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "nto con *corsivo* e `cod",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "ice`\n- secondo punto: 3 ",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "% in più, anno-2026\n\n**R",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "isposta di prova** del m",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "odello paced.\n\n| Voce | ",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "Valore |\n|---|---|\n| Uno",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "<br>due | 10 000 persone",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": " |\n| Tre<br>quattro | ef",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "fetto non-lineare |\n\n- p",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "rimo punto con *corsivo*",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": " e `codice`\n- secondo pu",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "nto: 3 % in più, anno-20",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "26\n\n**Risposta di prova*",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "* del modello paced.\n\n| ",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "Voce | Valore |\n|---|---",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "|\n| Uno<br>due | 10 000 ",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "persone |\n| Tre<br>quatt",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "ro | effetto non-lineare",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": " |\n\n- primo punto con *c",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "orsivo* e `codice`\n- sec",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "ondo punto: 3 % in più, ",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "anno-2026\n\n**Risposta di",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": " prova** del modello pac",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "ed.\n\n| Voce | Valore |\n|",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "---|---|\n| Uno<br>due | ",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "10 000 persone |\n| Tre<b",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "r>quattro | effetto non-",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "lineare |\n\n- primo punto",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": " con *corsivo* e `codice",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "`\n- secondo punto: 3 % i",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "n più, anno-2026",
+  "model": "paced"
+ },
+ {
+  "type": "message",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "**Risposta di prova** del modello paced.\n\n| Voce | Valore |\n|---|---|\n| Uno<br>due | 10 000 persone |\n| Tre<br>quattro | effetto non-lineare |\n\n- primo punto con *corsivo* e `codice`\n- secondo punto: 3 % in più, anno-2026\n\n**Risposta di prova** del modello paced.\n\n| Voce | Valore |\n|---|---|\n| Uno<br>due | 10 000 persone |\n| Tre<br>quattro | effetto non-lineare |\n\n- primo punto con *corsivo* e `codice`\n- secondo punto: 3 % in più, anno-2026\n\n**Risposta di prova** del modello paced.\n\n| Voce | Valore |\n|---|---|\n| Uno<br>due | 10 000 persone |\n| Tre<br>quattro | effetto non-lineare |\n\n- primo punto con *corsivo* e `codice`\n- secondo punto: 3 % in più, anno-2026\n\n**Risposta di prova** del modello paced.\n\n| Voce | Valore |\n|---|---|\n| Uno<br>due | 10 000 persone |\n| Tre<br>quattro | effetto non-lineare |\n\n- primo punto con *corsivo* e `codice`\n- secondo punto: 3 % in più, anno-2026\n\n**Risposta di prova** del modello paced.\n\n| Voce | Valore |\n|---|---|\n| Uno<br>due | 10 000 persone |\n| Tre<br>quattro | effetto non-lineare |\n\n- primo punto con *corsivo* e `codice`\n- secondo punto: 3 % in più, anno-2026\n\n**Risposta di prova** del modello paced.\n\n| Voce | Valore |\n|---|---|\n| Uno<br>due | 10 000 persone |\n| Tre<br>quattro | effetto non-lineare |\n\n- primo punto con *corsivo* e `codice`\n- secondo punto: 3 % in più, anno-2026",
+  "ms": 6448,
+  "model": "paced"
+ },
+ {
+  "type": "phase",
+  "phase": "critique"
+ },
+ {
+  "type": "message",
+  "phase": "critique",
+  "modelId": "oka",
+  "text": "**Risposta di prova** del modello ok-a.\n\n| Voce | Valore |\n|---|---|\n| Uno<br>due | 10 000 persone |\n| Tre<br>quattro | effetto non-lineare |\n\n- primo punto con *corsivo* e `codice`\n- secondo punto: 3 % in più, anno-2026",
+  "ms": 7,
+  "model": "ok-a"
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "**Risposta di prova** de",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "l modello paced.\n\n| Voce",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": " | Valore |\n|---|---|\n| ",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "Uno<br>due | 10 000 pers",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "one |\n| Tre<br>quattro |",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": " effetto non-lineare |\n\n",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "- primo punto con *corsi",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "vo* e `codice`\n- secondo",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": " punto: 3 % in più, anno",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "-2026\n\n**Risposta di pro",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "va** del modello paced.\n",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "\n| Voce | Valore |\n|---|",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "---|\n| Uno<br>due | 10 0",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "00 persone |\n| Tre<br>qu",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "attro | effetto non-line",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "are |\n\n- primo punto con",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": " *corsivo* e `codice`\n- ",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "secondo punto: 3 % in pi",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "ù, anno-2026\n\n**Risposta",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": " di prova** del modello ",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "paced.\n\n| Voce | Valore ",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "|\n|---|---|\n| Uno<br>due",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": " | 10 000 persone |\n| Tr",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "e<br>quattro | effetto n",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "on-lineare |\n\n- primo pu",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "nto con *corsivo* e `cod",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "ice`\n- secondo punto: 3 ",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "% in più, anno-2026\n\n**R",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "isposta di prova** del m",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "odello paced.\n\n| Voce | ",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "Valore |\n|---|---|\n| Uno",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "<br>due | 10 000 persone",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": " |\n| Tre<br>quattro | ef",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "fetto non-lineare |\n\n- p",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "rimo punto con *corsivo*",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": " e `codice`\n- secondo pu",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "nto: 3 % in più, anno-20",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "26\n\n**Risposta di prova*",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "* del modello paced.\n\n| ",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "Voce | Valore |\n|---|---",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "|\n| Uno<br>due | 10 000 ",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "persone |\n| Tre<br>quatt",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "ro | effetto non-lineare",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": " |\n\n- primo punto con *c",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "orsivo* e `codice`\n- sec",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "ondo punto: 3 % in più, ",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "anno-2026\n\n**Risposta di",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": " prova** del modello pac",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "ed.\n\n| Voce | Valore |\n|",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "---|---|\n| Uno<br>due | ",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "10 000 persone |\n| Tre<b",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "r>quattro | effetto non-",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "lineare |\n\n- primo punto",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": " con *corsivo* e `codice",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "`\n- secondo punto: 3 % i",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "n più, anno-2026",
+  "model": "paced"
+ },
+ {
+  "type": "message",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "**Risposta di prova** del modello paced.\n\n| Voce | Valore |\n|---|---|\n| Uno<br>due | 10 000 persone |\n| Tre<br>quattro | effetto non-lineare |\n\n- primo punto con *corsivo* e `codice`\n- secondo punto: 3 % in più, anno-2026\n\n**Risposta di prova** del modello paced.\n\n| Voce | Valore |\n|---|---|\n| Uno<br>due | 10 000 persone |\n| Tre<br>quattro | effetto non-lineare |\n\n- primo punto con *corsivo* e `codice`\n- secondo punto: 3 % in più, anno-2026\n\n**Risposta di prova** del modello paced.\n\n| Voce | Valore |\n|---|---|\n| Uno<br>due | 10 000 persone |\n| Tre<br>quattro | effetto non-lineare |\n\n- primo punto con *corsivo* e `codice`\n- secondo punto: 3 % in più, anno-2026\n\n**Risposta di prova** del modello paced.\n\n| Voce | Valore |\n|---|---|\n| Uno<br>due | 10 000 persone |\n| Tre<br>quattro | effetto non-lineare |\n\n- primo punto con *corsivo* e `codice`\n- secondo punto: 3 % in più, anno-2026\n\n**Risposta di prova** del modello paced.\n\n| Voce | Valore |\n|---|---|\n| Uno<br>due | 10 000 persone |\n| Tre<br>quattro | effetto non-lineare |\n\n- primo punto con *corsivo* e `codice`\n- secondo punto: 3 % in più, anno-2026\n\n**Risposta di prova** del modello paced.\n\n| Voce | Valore |\n|---|---|\n| Uno<br>due | 10 000 persone |\n| Tre<br>quattro | effetto non-lineare |\n\n- primo punto con *corsivo* e `codice`\n- secondo punto: 3 % in più, anno-2026",
+  "ms": 6532,
+  "model": "paced"
+ },
+ {
+  "type": "error",
+  "phase": "critique",
+  "modelId": "flaky",
+  "error": "ha saltato questo round (HTTP 500: Internal server error (flaky))",
+  "error_code": "provider_error",
+  "skipped": true
+ },
+ {
+  "type": "phase",
+  "phase": "revise"
+ },
+ {
+  "type": "message",
+  "phase": "revise",
+  "modelId": "oka",
+  "text": "**Risposta di prova** del modello ok-a.\n\n| Voce | Valore |\n|---|---|\n| Uno<br>due | 10 000 persone |\n| Tre<br>quattro | effetto non-lineare |\n\n- primo punto con *corsivo* e `codice`\n- secondo punto: 3 % in più, anno-2026\n\nCAMBIAMENTI: minori",
+  "ms": 3,
+  "model": "ok-a"
+ },
+ {
+  "type": "message",
+  "phase": "revise",
+  "modelId": "flaky",
+  "text": "**Risposta di prova** del modello flaky-critique.\n\n| Voce | Valore |\n|---|---|\n| Uno<br>due | 10 000 persone |\n| Tre<br>quattro | effetto non-lineare |\n\n- primo punto con *corsivo* e `codice`\n- secondo punto: 3 % in più, anno-2026\n\nCAMBIAMENTI: minori",
+  "ms": 5,
+  "model": "flaky-critique"
+ },
+ {
+  "type": "delta",
+  "phase": "revise",
+  "modelId": "pac",
+  "text": "**Risposta di prova** de",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "revise",
+  "modelId": "pac",
+  "text": "l modello paced.\n\n| Voce",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "revise",
+  "modelId": "pac",
+  "text": " | Valore |\n|---|---|\n| ",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "revise",
+  "modelId": "pac",
+  "text": "Uno<br>due | 10 000 pers",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "revise",
+  "modelId": "pac",
+  "text": "one |\n| Tre<br>quattro |",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "revise",
+  "modelId": "pac",
+  "text": " effetto non-lineare |\n\n",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "revise",
+  "modelId": "pac",
+  "text": "- primo punto con *corsi",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "revise",
+  "modelId": "pac",
+  "text": "vo* e `codice`\n- secondo",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "revise",
+  "modelId": "pac",
+  "text": " punto: 3 % in più, anno",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "revise",
+  "modelId": "pac",
+  "text": "-2026\n\nCAMBIAMENTI: mino",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "revise",
+  "modelId": "pac",
+  "text": "ri\n\n**Risposta di prova*",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "revise",
+  "modelId": "pac",
+  "text": "* del modello paced.\n\n| ",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "revise",
+  "modelId": "pac",
+  "text": "Voce | Valore |\n|---|---",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "revise",
+  "modelId": "pac",
+  "text": "|\n| Uno<br>due | 10 000 ",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "revise",
+  "modelId": "pac",
+  "text": "persone |\n| Tre<br>quatt",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "revise",
+  "modelId": "pac",
+  "text": "ro | effetto non-lineare",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "revise",
+  "modelId": "pac",
+  "text": " |\n\n- primo punto con *c",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "revise",
+  "modelId": "pac",
+  "text": "orsivo* e `codice`\n- sec",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "revise",
+  "modelId": "pac",
+  "text": "ondo punto: 3 % in più, ",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "revise",
+  "modelId": "pac",
+  "text": "anno-2026\n\nCAMBIAMENTI: ",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "revise",
+  "modelId": "pac",
+  "text": "minori\n\n**Risposta di pr",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "revise",
+  "modelId": "pac",
+  "text": "ova** del modello paced.",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "revise",
+  "modelId": "pac",
+  "text": "\n\n| Voce | Valore |\n|---",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "revise",
+  "modelId": "pac",
+  "text": "|---|\n| Uno<br>due | 10 ",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "revise",
+  "modelId": "pac",
+  "text": "000 persone |\n| Tre<br>q",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "revise",
+  "modelId": "pac",
+  "text": "uattro | effetto non-lin",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "revise",
+  "modelId": "pac",
+  "text": "eare |\n\n- primo punto co",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "revise",
+  "modelId": "pac",
+  "text": "n *corsivo* e `codice`\n-",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "revise",
+  "modelId": "pac",
+  "text": " secondo punto: 3 % in p",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "revise",
+  "modelId": "pac",
+  "text": "iù, anno-2026\n\nCAMBIAMEN",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "revise",
+  "modelId": "pac",
+  "text": "TI: minori\n\n**Risposta d",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "revise",
+  "modelId": "pac",
+  "text": "i prova** del modello pa",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "revise",
+  "modelId": "pac",
+  "text": "ced.\n\n| Voce | Valore |\n",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "revise",
+  "modelId": "pac",
+  "text": "|---|---|\n| Uno<br>due |",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "revise",
+  "modelId": "pac",
+  "text": " 10 000 persone |\n| Tre",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "revise",
+  "modelId": "pac",
+  "text": "<br>quattro | effetto non",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "revise",
+  "modelId": "pac",
+  "text": "-lineare |\n\n- primo punt",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "revise",
+  "modelId": "pac",
+  "text": "o con *corsivo* e `codic",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "revise",
+  "modelId": "pac",
+  "text": "e`\n- secondo punto: 3 % ",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "revise",
+  "modelId": "pac",
+  "text": "in più, anno-2026\n\nCAMBI",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "revise",
+  "modelId": "pac",
+  "text": "AMENTI: minori\n\n**Rispos",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "revise",
+  "modelId": "pac",
+  "text": "ta di prova** del modell",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "revise",
+  "modelId": "pac",
+  "text": "o paced.\n\n| Voce | Valor",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "revise",
+  "modelId": "pac",
+  "text": "e |\n|---|---|\n| Uno<br>d",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "revise",
+  "modelId": "pac",
+  "text": "ue | 10 000 persone |\n| ",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "revise",
+  "modelId": "pac",
+  "text": "Tre<br>quattro | effetto",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "revise",
+  "modelId": "pac",
+  "text": " non-lineare |\n\n- primo ",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "revise",
+  "modelId": "pac",
+  "text": "punto con *corsivo* e `c",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "revise",
+  "modelId": "pac",
+  "text": "odice`\n- secondo punto: ",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "revise",
+  "modelId": "pac",
+  "text": "3 % in più, anno-2026\n\nC",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "revise",
+  "modelId": "pac",
+  "text": "AMBIAMENTI: minori\n\n**Ri",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "revise",
+  "modelId": "pac",
+  "text": "sposta di prova** del mo",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "revise",
+  "modelId": "pac",
+  "text": "dello paced.\n\n| Voce | V",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "revise",
+  "modelId": "pac",
+  "text": "alore |\n|---|---|\n| Uno",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "revise",
+  "modelId": "pac",
+  "text": "<br>due | 10 000 persone ",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "revise",
+  "modelId": "pac",
+  "text": "|\n| Tre<br>quattro | eff",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "revise",
+  "modelId": "pac",
+  "text": "etto non-lineare |\n\n- pr",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "revise",
+  "modelId": "pac",
+  "text": "imo punto con *corsivo* ",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "revise",
+  "modelId": "pac",
+  "text": "e `codice`\n- secondo pun",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "revise",
+  "modelId": "pac",
+  "text": "to: 3 % in più, anno-202",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "revise",
+  "modelId": "pac",
+  "text": "6\n\nCAMBIAMENTI: minori",
+  "model": "paced"
+ },
+ {
+  "type": "message",
+  "phase": "revise",
+  "modelId": "pac",
+  "text": "**Risposta di prova** del modello paced.\n\n| Voce | Valore |\n|---|---|\n| Uno<br>due | 10 000 persone |\n| Tre<br>quattro | effetto non-lineare |\n\n- primo punto con *corsivo* e `codice`\n- secondo punto: 3 % in più, anno-2026\n\nCAMBIAMENTI: minori\n\n**Risposta di prova** del modello paced.\n\n| Voce | Valore |\n|---|---|\n| Uno<br>due | 10 000 persone |\n| Tre<br>quattro | effetto non-lineare |\n\n- primo punto con *corsivo* e `codice`\n- secondo punto: 3 % in più, anno-2026\n\nCAMBIAMENTI: minori\n\n**Risposta di prova** del modello paced.\n\n| Voce | Valore |\n|---|---|\n| Uno<br>due | 10 000 persone |\n| Tre<br>quattro | effetto non-lineare |\n\n- primo punto con *corsivo* e `codice`\n- secondo punto: 3 % in più, anno-2026\n\nCAMBIAMENTI: minori\n\n**Risposta di prova** del modello paced.\n\n| Voce | Valore |\n|---|---|\n| Uno<br>due | 10 000 persone |\n| Tre<br>quattro | effetto non-lineare |\n\n- primo punto con *corsivo* e `codice`\n- secondo punto: 3 % in più, anno-2026\n\nCAMBIAMENTI: minori\n\n**Risposta di prova** del modello paced.\n\n| Voce | Valore |\n|---|---|\n| Uno<br>due | 10 000 persone |\n| Tre<br>quattro | effetto non-lineare |\n\n- primo punto con *corsivo* e `codice`\n- secondo punto: 3 % in più, anno-2026\n\nCAMBIAMENTI: minori\n\n**Risposta di prova** del modello paced.\n\n| Voce | Valore |\n|---|---|\n| Uno<br>due | 10 000 persone |\n| Tre<br>quattro | effetto non-lineare |\n\n- primo punto con *corsivo* e `codice`\n- secondo punto: 3 % in più, anno-2026\n\nCAMBIAMENTI: minori",
+  "ms": 3396,
+  "model": "paced"
+ },
+ {
+  "type": "phase",
+  "phase": "final"
+ },
+ {
+  "type": "message",
+  "phase": "final",
+  "modelId": "oka",
+  "text": "**Risposta di prova** del modello ok-a.\n\n| Voce | Valore |\n|---|---|\n| Uno<br>due | 10 000 persone |\n| Tre<br>quattro | effetto non-lineare |\n\n- primo punto con *corsivo* e `codice`\n- secondo punto: 3 % in più, anno-2026\n\nFIDUCIA: media",
+  "ms": 3,
+  "model": "ok-a"
+ },
+ {
+  "type": "message",
+  "phase": "final",
+  "modelId": "flaky",
+  "text": "**Risposta di prova** del modello flaky-critique.\n\n| Voce | Valore |\n|---|---|\n| Uno<br>due | 10 000 persone |\n| Tre<br>quattro | effetto non-lineare |\n\n- primo punto con *corsivo* e `codice`\n- secondo punto: 3 % in più, anno-2026\n\nFIDUCIA: media",
+  "ms": 5,
+  "model": "flaky-critique"
+ },
+ {
+  "type": "delta",
+  "phase": "final",
+  "modelId": "pac",
+  "text": "**Risposta di prova** de",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "final",
+  "modelId": "pac",
+  "text": "l modello paced.\n\n| Voce",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "final",
+  "modelId": "pac",
+  "text": " | Valore |\n|---|---|\n| ",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "final",
+  "modelId": "pac",
+  "text": "Uno<br>due | 10 000 pers",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "final",
+  "modelId": "pac",
+  "text": "one |\n| Tre<br>quattro |",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "final",
+  "modelId": "pac",
+  "text": " effetto non-lineare |\n\n",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "final",
+  "modelId": "pac",
+  "text": "- primo punto con *corsi",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "final",
+  "modelId": "pac",
+  "text": "vo* e `codice`\n- secondo",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "final",
+  "modelId": "pac",
+  "text": " punto: 3 % in più, anno",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "final",
+  "modelId": "pac",
+  "text": "-2026\n\nFIDUCIA: media\n\n*",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "final",
+  "modelId": "pac",
+  "text": "*Risposta di prova** del",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "final",
+  "modelId": "pac",
+  "text": " modello paced.\n\n| Voce ",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "final",
+  "modelId": "pac",
+  "text": "| Valore |\n|---|---|\n| U",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "final",
+  "modelId": "pac",
+  "text": "no<br>due | 10 000 perso",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "final",
+  "modelId": "pac",
+  "text": "ne |\n| Tre<br>quattro | ",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "final",
+  "modelId": "pac",
+  "text": "effetto non-lineare |\n\n-",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "final",
+  "modelId": "pac",
+  "text": " primo punto con *corsiv",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "final",
+  "modelId": "pac",
+  "text": "o* e `codice`\n- secondo ",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "final",
+  "modelId": "pac",
+  "text": "punto: 3 % in più, anno-",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "final",
+  "modelId": "pac",
+  "text": "2026\n\nFIDUCIA: media\n\n**",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "final",
+  "modelId": "pac",
+  "text": "Risposta di prova** del ",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "final",
+  "modelId": "pac",
+  "text": "modello paced.\n\n| Voce |",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "final",
+  "modelId": "pac",
+  "text": " Valore |\n|---|---|\n| Un",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "final",
+  "modelId": "pac",
+  "text": "o<br>due | 10 000 person",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "final",
+  "modelId": "pac",
+  "text": "e |\n| Tre<br>quattro | e",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "final",
+  "modelId": "pac",
+  "text": "ffetto non-lineare |\n\n- ",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "final",
+  "modelId": "pac",
+  "text": "primo punto con *corsivo",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "final",
+  "modelId": "pac",
+  "text": "* e `codice`\n- secondo p",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "final",
+  "modelId": "pac",
+  "text": "unto: 3 % in più, anno-2",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "final",
+  "modelId": "pac",
+  "text": "026\n\nFIDUCIA: media\n\n**R",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "final",
+  "modelId": "pac",
+  "text": "isposta di prova** del m",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "final",
+  "modelId": "pac",
+  "text": "odello paced.\n\n| Voce | ",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "final",
+  "modelId": "pac",
+  "text": "Valore |\n|---|---|\n| Uno",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "final",
+  "modelId": "pac",
+  "text": "<br>due | 10 000 persone",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "final",
+  "modelId": "pac",
+  "text": " |\n| Tre<br>quattro | ef",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "final",
+  "modelId": "pac",
+  "text": "fetto non-lineare |\n\n- p",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "final",
+  "modelId": "pac",
+  "text": "rimo punto con *corsivo*",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "final",
+  "modelId": "pac",
+  "text": " e `codice`\n- secondo pu",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "final",
+  "modelId": "pac",
+  "text": "nto: 3 % in più, anno-20",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "final",
+  "modelId": "pac",
+  "text": "26\n\nFIDUCIA: media\n\n**Ri",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "final",
+  "modelId": "pac",
+  "text": "sposta di prova** del mo",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "final",
+  "modelId": "pac",
+  "text": "dello paced.\n\n| Voce | V",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "final",
+  "modelId": "pac",
+  "text": "alore |\n|---|---|\n| Uno",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "final",
+  "modelId": "pac",
+  "text": "<br>due | 10 000 persone ",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "final",
+  "modelId": "pac",
+  "text": "|\n| Tre<br>quattro | eff",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "final",
+  "modelId": "pac",
+  "text": "etto non-lineare |\n\n- pr",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "final",
+  "modelId": "pac",
+  "text": "imo punto con *corsivo* ",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "final",
+  "modelId": "pac",
+  "text": "e `codice`\n- secondo pun",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "final",
+  "modelId": "pac",
+  "text": "to: 3 % in più, anno-202",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "final",
+  "modelId": "pac",
+  "text": "6\n\nFIDUCIA: media\n\n**Ris",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "final",
+  "modelId": "pac",
+  "text": "posta di prova** del mod",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "final",
+  "modelId": "pac",
+  "text": "ello paced.\n\n| Voce | Va",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "final",
+  "modelId": "pac",
+  "text": "lore |\n|---|---|\n| Uno<b",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "final",
+  "modelId": "pac",
+  "text": "r>due | 10 000 persone |",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "final",
+  "modelId": "pac",
+  "text": "\n| Tre<br>quattro | effe",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "final",
+  "modelId": "pac",
+  "text": "tto non-lineare |\n\n- pri",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "final",
+  "modelId": "pac",
+  "text": "mo punto con *corsivo* e",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "final",
+  "modelId": "pac",
+  "text": " `codice`\n- secondo punt",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "final",
+  "modelId": "pac",
+  "text": "o: 3 % in più, anno-2026",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "final",
+  "modelId": "pac",
+  "text": "\n\nFIDUCIA: media",
+  "model": "paced"
+ },
+ {
+  "type": "message",
+  "phase": "final",
+  "modelId": "pac",
+  "text": "**Risposta di prova** del modello paced.\n\n| Voce | Valore |\n|---|---|\n| Uno<br>due | 10 000 persone |\n| Tre<br>quattro | effetto non-lineare |\n\n- primo punto con *corsivo* e `codice`\n- secondo punto: 3 % in più, anno-2026\n\nFIDUCIA: media\n\n**Risposta di prova** del modello paced.\n\n| Voce | Valore |\n|---|---|\n| Uno<br>due | 10 000 persone |\n| Tre<br>quattro | effetto non-lineare |\n\n- primo punto con *corsivo* e `codice`\n- secondo punto: 3 % in più, anno-2026\n\nFIDUCIA: media\n\n**Risposta di prova** del modello paced.\n\n| Voce | Valore |\n|---|---|\n| Uno<br>due | 10 000 persone |\n| Tre<br>quattro | effetto non-lineare |\n\n- primo punto con *corsivo* e `codice`\n- secondo punto: 3 % in più, anno-2026\n\nFIDUCIA: media\n\n**Risposta di prova** del modello paced.\n\n| Voce | Valore |\n|---|---|\n| Uno<br>due | 10 000 persone |\n| Tre<br>quattro | effetto non-lineare |\n\n- primo punto con *corsivo* e `codice`\n- secondo punto: 3 % in più, anno-2026\n\nFIDUCIA: media\n\n**Risposta di prova** del modello paced.\n\n| Voce | Valore |\n|---|---|\n| Uno<br>due | 10 000 persone |\n| Tre<br>quattro | effetto non-lineare |\n\n- primo punto con *corsivo* e `codice`\n- secondo punto: 3 % in più, anno-2026\n\nFIDUCIA: media\n\n**Risposta di prova** del modello paced.\n\n| Voce | Valore |\n|---|---|\n| Uno<br>due | 10 000 persone |\n| Tre<br>quattro | effetto non-lineare |\n\n- primo punto con *corsivo* e `codice`\n- secondo punto: 3 % in più, anno-2026\n\nFIDUCIA: media",
+  "ms": 4795,
+  "model": "paced"
+ },
+ {
+  "type": "phase",
+  "phase": "verdict"
+ },
+ {
+  "type": "error",
+  "phase": "verdict",
+  "modelId": "judge:tj",
+  "error": "verdetto vuoto",
+  "error_code": "empty"
+ },
+ {
+  "type": "delta",
+  "phase": "verdict",
+  "modelId": "judge:ext",
+  "text": "## Su cosa concordano",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "verdict",
+  "modelId": "judge:ext",
+  "text": "\n- [A] e [B]: il punto principale.\n## Errori emersi nel",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "verdict",
+  "modelId": "judge:ext",
+  "text": " dibattito\n- [B]: una ci",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "verdict",
+  "modelId": "judge:ext",
+  "text": "fra sbagliata, poi corre",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "verdict",
+  "modelId": "judge:ext",
+  "text": "tta.\n## Disaccordi irris",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "verdict",
+  "modelId": "judge:ext",
+  "text": "olti\n- Nessuno.\n\nVERDETT",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "verdict",
+  "modelId": "judge:ext",
+  "text": "O\n\n**Risposta di prova**",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "verdict",
+  "modelId": "judge:ext",
+  "text": " del modello paced.\n\n| V",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "verdict",
+  "modelId": "judge:ext",
+  "text": "oce | Valore |\n|---|---|",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "verdict",
+  "modelId": "judge:ext",
+  "text": "\n| Uno<br>due | 10 000 p",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "verdict",
+  "modelId": "judge:ext",
+  "text": "ersone |\n| Tre<br>quattr",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "verdict",
+  "modelId": "judge:ext",
+  "text": "o | effetto non-lineare ",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "verdict",
+  "modelId": "judge:ext",
+  "text": "|\n\n- primo punto con *co",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "verdict",
+  "modelId": "judge:ext",
+  "text": "rsivo* e `codice`\n- seco",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "verdict",
+  "modelId": "judge:ext",
+  "text": "ndo punto: 3 % in più, a",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "verdict",
+  "modelId": "judge:ext",
+  "text": "nno-2026",
+  "model": "paced"
+ },
+ {
+  "type": "message",
+  "phase": "verdict",
+  "modelId": "judge:ext",
+  "text": "> Giudice di riserva: Voce ext (Voce tj non disponibile)\n\n**Risposta di prova** del modello paced.\n\n| Voce | Valore |\n|---|---|\n| Uno<br>due | 10 000 persone |\n| Tre<br>quattro | effetto non-lineare |\n\n- primo punto con *corsivo* e `codice`\n- secondo punto: 3 % in più, anno-2026\n\n<!-- dibattito -->\n\n## Su cosa concordano\n- [A] e [B]: il punto principale.\n## Errori emersi nel dibattito\n- [B]: una cifra sbagliata, poi corretta.\n## Disaccordi irrisolti\n- Nessuno.",
+  "ms": 4484,
+  "confidence": "alta"
+ },
+ {
+  "type": "done",
+  "status": "done",
+  "verdict": "> Giudice di riserva: Voce ext (Voce tj non disponibile)\n\n**Risposta di prova** del modello paced.\n\n| Voce | Valore |\n|---|---|\n| Uno<br>due | 10 000 persone |\n| Tre<br>quattro | effetto non-lineare |\n\n- primo punto con *corsivo* e `codice`\n- secondo punto: 3 % in più, anno-2026\n\n<!-- dibattito -->\n\n## Su cosa concordano\n- [A] e [B]: il punto principale.\n## Errori emersi nel dibattito\n- [B]: una cifra sbagliata, poi corretta.\n## Disaccordi irrisolti\n- Nessuno.",
+  "confidence": "alta",
+  "judge_used": {
+   "id": "ext",
+   "label": "Voce ext",
+   "participated": false
+  }
+ }
+]
