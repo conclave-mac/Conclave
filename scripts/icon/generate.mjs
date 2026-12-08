@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Fonte unica del marchio di Krites: il sigillo di ceralacca con l'impronta blu.
-// Dalla stessa geometria scrive i livelli SVG e icon.json di macos/AppIcon.icon e macos/BrandLogoGeometry.swift
-// (forme e colori di CouncilLogo). Uso: node scripts/icon/generate.mjs [--check]
+// Dalla stessa geometria scrive i livelli SVG e icon.json di macos/AppIcon.icon, macos/BrandLogoGeometry.swift
+// (forme e colori di CouncilLogo) e docs/screenshots/favicon.svg (sito). Uso: node scripts/icon/generate.mjs [--check]
+// Le immagini PNG pubbliche (icon.png, og.png) le fa scripts/icon/render.sh, che serve macOS.
 //   --check: non scrive nulla, esce con 1 se i file generati non corrispondono alla geometria.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -10,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const ICON = path.join(ROOT, 'macos/AppIcon.icon');
 const SWIFT = path.join(ROOT, 'macos/BrandLogoGeometry.swift');
+const FAVICON = path.join(ROOT, 'docs/screenshots/favicon.svg');
 const LAYERS = ['01-impronta.svg', '02-cera.svg'];
 
 // Geometria sulla griglia 1024 di Icon Composer, centro (512, 512). Il sigillo occupa la tile come il cerchio
@@ -81,6 +83,24 @@ const svg = (d, color, evenodd) =>
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><path d="' + d + '"' + (evenodd ? ' fill-rule="evenodd"' : '') + ' fill="' + hex(color) + '"/></svg>\n';
 
 const polyPath = (pts) => pts.map((p, i) => (i ? 'L' : 'M') + fmt(p[0]) + ' ' + fmt(p[1])).join(' ') + ' Z';
+
+/** Favicon del sito: tile, cera e impronta come l'icona (stessa geometria), con l'aspetto scuro per i browser in
+ *  modalità scura. Un punto su due e un decimale: a 16–64 px non si vede differenza e il file resta piccolo. */
+function favicon() {
+  const light = (pts) => pts.filter((_, i) => i % 2 === 0).map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ') + ' Z';
+  const wax = light(waxOutline()) + ' ' + light(imprintOutline(G.grooveWidth));
+  const imprint = light(imprintOutline()) + ' ' + circlePath(G.holeRadius);
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">\n'
+    + '<!-- File generato da scripts/icon/generate.mjs: non modificarlo a mano. -->\n'
+    + '<style>@media (prefers-color-scheme: dark) { .t { fill: ' + hex(PALETTE.tileDark) + ' } .w { fill: ' + hex(PALETTE.wax.dark)
+    + ' } .i { fill: ' + hex(PALETTE.imprint.dark) + ' } }</style>\n'
+    + '<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + hex(PALETTE.tileTop)
+    + '"/><stop offset="1" stop-color="' + hex(PALETTE.tileBottom) + '"/></linearGradient></defs>\n'
+    + '<rect class="t" width="1024" height="1024" rx="' + G.tileCornerRadius + '" fill="url(#g)"/>\n'
+    + '<path class="w" fill-rule="evenodd" fill="' + hex(PALETTE.wax.light) + '" d="' + wax + '"/>\n'
+    + '<path class="i" fill-rule="evenodd" fill="' + hex(PALETTE.imprint.light) + '" d="' + imprint + '"/>\n'
+    + '</svg>\n';
+}
 
 function files() {
   const waxPath = polyPath(waxOutline()) + ' ' + polyPath(imprintOutline(G.grooveWidth));
@@ -195,6 +215,7 @@ struct LogoImprintShape: Shape {
     [path.join(ICON, 'Assets', LAYERS[1])]: svg(waxPath, PALETTE.wax.light, true),
     [path.join(ICON, 'icon.json')]: JSON.stringify(json, null, 2) + '\n',
     [SWIFT]: swift,
+    [FAVICON]: favicon(),
   };
 }
 
@@ -212,6 +233,6 @@ if (process.argv.includes('--check')) {
 } else {
   fs.mkdirSync(assets, { recursive: true });
   for (const f of fs.readdirSync(assets)) if (!f.startsWith('.') && !LAYERS.includes(f)) fs.rmSync(path.join(assets, f));
-  for (const [p, c] of Object.entries(out)) fs.writeFileSync(p, c);
+  for (const [p, c] of Object.entries(out)) { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, c); }
   console.log('scritti: ' + Object.keys(out).map((p) => path.relative(ROOT, p)).join(', '));
 }
