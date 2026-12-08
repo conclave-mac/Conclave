@@ -1,0 +1,55 @@
+# Immagini pubbliche del marchio (docs/screenshots: icon.png, favicon.svg, og.png) rigenerate da macos/AppIcon.icon
+# quando cambiano l'icona o i suoi script. Se i file cambiano li committa su main col GITHUB_TOKEN: i push del token
+# non fanno ripartire altri workflow (e docs/** è comunque escluso dalla CI).
+name: Brand assets
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "macos/AppIcon.icon/**"
+      - "scripts/icon/**"
+  workflow_dispatch:
+
+concurrency:
+  group: brand-assets
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  render:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - name: Strumenti
+        run: |
+          xcodebuild -version
+          # Quello di xcrun non esporta immagini: render.sh usa l'ictool di Icon Composer (lo stampa).
+          xcrun -f ictool || echo "xcrun ictool: non trovato"
+
+      - name: Generatore dell'icona e favicon
+        run: node scripts/icon/generate.mjs
+
+      - name: Render di icon.png e og.png
+        run: scripts/icon/render.sh
+
+      - name: Commit se i file sono cambiati
+        run: |
+          git add docs/screenshots/icon.png docs/screenshots/favicon.svg docs/screenshots/og.png macos/AppIcon.icon macos/BrandLogoGeometry.swift
+          if git diff --cached --quiet; then
+            echo "Immagini già aggiornate: niente da committare."
+            exit 0
+          fi
+          git diff --cached --stat
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore(assets): regenerate brand images"
+          git push origin HEAD:main
