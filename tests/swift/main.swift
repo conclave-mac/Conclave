@@ -43,13 +43,14 @@ check(ReleaseText.isNewer("1.0", than: "1.0.0"), false, "componenti mancanti = 0
 check(ReleaseText.isNewer("0.5.6-beta", than: "0.5.5"), true, "suffisso ignorato")
 check(ReleaseText.isNewer("0.5.4", than: "0.5.5"), false, "più vecchia")
 
-// MARK: UpdateCheck.readableNotes (ReleaseText)
+// MARK: ReleaseNotesMarkdown.clean
 
-check(ReleaseText.readableNotes("## What's Changed\n* fix crash by @someone in https://github.com/a/b/pull/1\n\n**Full Changelog**: https://github.com/a/b/compare/v1...v2"),
-      "• fix crash", "note generate da GitHub")
-check(ReleaseText.readableNotes("## Novità\n- **Nuovo** [pagina](https://example.com) `codice`"),
-      "Novità\n• Nuovo pagina codice", "segni Markdown tolti")
-check(ReleaseText.readableNotes("## What's Changed\n\n**Full Changelog**: https://x"), "", "niente di utile")
+check(ReleaseNotesMarkdown.clean("## What's Changed\n* fix crash by @someone in https://github.com/a/b/pull/1\n\n**Full Changelog**: https://github.com/a/b/compare/v1...v2"),
+      "* fix crash", "note generate da GitHub")
+check(ReleaseNotesMarkdown.clean("## Novità\n- **Nuovo** [pagina](https://example.com) `codice`"),
+      "## Novità\n- **Nuovo** [pagina](https://example.com) `codice`", "il Markdown resta")
+check(ReleaseNotesMarkdown.clean("## What's Changed\n\n**Full Changelog**: https://x"), "", "niente di utile")
+check(ReleaseNotesMarkdown.clean("a\r\n\n\n\nb\n\n"), "a\n\nb", "una sola riga vuota di fila, nessuna in coda")
 check(parseMarkdownBlocks("a\rb"), [.paragraph("a\nb")], "a capo del vecchio Mac")
 
 // MARK: debateTitle

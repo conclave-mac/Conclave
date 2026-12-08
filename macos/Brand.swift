@@ -411,6 +411,8 @@ enum AppAppearance: String, CaseIterable, Identifiable {
     }
 
     /// Applica il tema a tutta l'app; da chiamare all'avvio e a ogni cambio.
+    /// `@MainActor` solo qui (non sull'enum): sull'intero tipo la conformità a `Identifiable` finirebbe isolata al main actor.
+    @MainActor
     static func apply(_ a: AppAppearance = current) {
         UserDefaults.standard.set(a.rawValue, forKey: key)
         switch a {

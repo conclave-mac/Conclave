@@ -100,10 +100,17 @@ struct FollowupBar: View {
         .onChange(of: store.followupFocusRequest) {
             focused = true
             // Prendendo il fuoco il campo seleziona tutto: un tasto cancellerebbe la domanda preparata.
-            DispatchQueue.main.async {
-                guard let editor = NSApp.keyWindow?.firstResponder as? NSTextView else { return }
-                editor.setSelectedRange(NSRange(location: (editor.string as NSString).length, length: 0))
+            // Al giro successivo del ciclo principale; se il campo non è ancora attivo si riprova ancora due volte.
+            func moveCursorToEnd(retries: Int) {
+                DispatchQueue.main.async {
+                    if let editor = NSApp.keyWindow?.firstResponder as? NSTextView {
+                        editor.setSelectedRange(NSRange(location: (editor.string as NSString).length, length: 0))
+                    } else if retries > 0 {
+                        moveCursorToEnd(retries: retries - 1)
+                    }
+                }
             }
+            moveCursorToEnd(retries: 2)
         }
         .onDisappear { pasteMonitor.stop() }
     }

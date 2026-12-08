@@ -6,25 +6,6 @@
 import AppKit
 import SwiftUI
 
-/// Note della release per `MarkdownView`: tiene il Markdown (titoli, elenchi, link) e toglie solo le parti che
-/// GitHub genera da sé con `--generate-notes` ("Full Changelog", "What's Changed", "by @utente in <link>").
-enum ReleaseNotesMarkdown {
-    static func clean(_ raw: String) -> String {
-        var out: [String] = []
-        for var line in raw.replacingOccurrences(of: "\r\n", with: "\n").components(separatedBy: "\n") {
-            let lower = line.trimmingCharacters(in: .whitespaces).lowercased()
-            if lower.hasPrefix("**full changelog**") || lower.hasPrefix("full changelog") || lower.hasPrefix("## what's changed") || lower.hasPrefix("## new contributors")
-                || lower.contains("made their first contribution") { continue }
-            if let r = line.range(of: #" by @[\w-]+ in https?://\S+\s*$"#, options: .regularExpression) { line.removeSubrange(r) }
-            // Al massimo una riga vuota di fila.
-            if line.trimmingCharacters(in: .whitespaces).isEmpty, out.last?.isEmpty ?? true { continue }
-            out.append(line.trimmingCharacters(in: .whitespaces).isEmpty ? "" : line)
-        }
-        while out.last?.isEmpty == true { out.removeLast() }
-        return out.joined(separator: "\n")
-    }
-}
-
 /// Finestra unica: un secondo controllo con la finestra aperta la porta davanti con i dati nuovi.
 @MainActor
 final class UpdateNotesWindow: NSObject, NSWindowDelegate {

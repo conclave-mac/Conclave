@@ -376,29 +376,23 @@ enum ReleaseText {
         }
         return false
     }
+}
 
-    /// Note della release in testo semplice per l'avviso. Toglie le parti che GitHub genera da sé
-    /// (`--generate-notes`: "Full Changelog", "What's Changed", "by @utente in <link>") e i segni
-    /// Markdown, che `NSAlert` mostrerebbe così come sono. Vuoto se non resta niente di utile.
-    static func readableNotes(_ raw: String) -> String {
+/// Note della release per `MarkdownView`: tiene il Markdown (titoli, elenchi, link) e toglie solo le parti che
+/// GitHub genera da sé con `--generate-notes` ("Full Changelog", "What's Changed", "by @utente in <link>").
+enum ReleaseNotesMarkdown {
+    static func clean(_ raw: String) -> String {
         var out: [String] = []
-        for var line in raw.components(separatedBy: .newlines) {
-            line = line.trimmingCharacters(in: .whitespaces)
-            let lower = line.lowercased()
-            if line.isEmpty || lower.contains("full changelog") || lower.hasPrefix("## what's changed")
-                || lower.hasPrefix("## new contributors") || lower.contains("made their first contribution") { continue }
-            // "* fix qualcosa by @utente in https://github.com/…/pull/12" → "fix qualcosa"
-            if let r = line.range(of: #" by @[\w-]+ in https?://\S+$"#, options: .regularExpression) {
-                line.removeSubrange(r)
-            }
-            line = line.replacingOccurrences(of: #"\[([^\]]*)\]\([^)]*\)"#, with: "$1", options: .regularExpression)
-            line = line.replacingOccurrences(of: #"https?://\S+"#, with: "", options: .regularExpression)
-            line = line.replacingOccurrences(of: #"\*\*|__|`"#, with: "", options: .regularExpression)
-            line = line.replacingOccurrences(of: #"^#+\s*"#, with: "", options: .regularExpression)
-            line = line.replacingOccurrences(of: #"^[*-]\s+"#, with: "• ", options: .regularExpression)
-            line = line.trimmingCharacters(in: .whitespaces)
-            if !line.isEmpty, line != "•" { out.append(line) }
+        for var line in raw.replacingOccurrences(of: "\r\n", with: "\n").components(separatedBy: "\n") {
+            let lower = line.trimmingCharacters(in: .whitespaces).lowercased()
+            if lower.hasPrefix("**full changelog**") || lower.hasPrefix("full changelog") || lower.hasPrefix("## what's changed") || lower.hasPrefix("## new contributors")
+                || lower.contains("made their first contribution") { continue }
+            if let r = line.range(of: #" by @[\w-]+ in https?://\S+\s*$"#, options: .regularExpression) { line.removeSubrange(r) }
+            // Al massimo una riga vuota di fila.
+            if line.trimmingCharacters(in: .whitespaces).isEmpty, out.last?.isEmpty ?? true { continue }
+            out.append(line.trimmingCharacters(in: .whitespaces).isEmpty ? "" : line)
         }
+        while out.last?.isEmpty == true { out.removeLast() }
         return out.joined(separator: "\n")
     }
 }

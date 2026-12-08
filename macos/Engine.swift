@@ -136,7 +136,10 @@ enum MainRunLoop {
     /// Accoda `body` al run loop principale, nei modi comuni (anche durante scorrimento e menu), e lo sveglia.
     nonisolated static func perform(_ body: @escaping @MainActor () -> Void) {
         let loop = CFRunLoopGetMain()
-        CFRunLoopPerformBlock(loop, CFRunLoopMode.commonModes.rawValue) { MainActor.assumeIsolated { body() } }
+        // nonisolated(unsafe): `body` è isolato al main actor e qui si esegue solo dentro `assumeIsolated`, sul main thread;
+        // il blocco del run loop non lo tocca altrove (il compilatore non sa che gira sul main run loop).
+        nonisolated(unsafe) let work = body
+        CFRunLoopPerformBlock(loop, CFRunLoopMode.commonModes.rawValue) { MainActor.assumeIsolated { work() } }
         CFRunLoopWakeUp(loop)
     }
 
@@ -149,7 +152,9 @@ enum MainRunLoop {
 
     /// Timer sul run loop principale nei modi comuni. Va creato e fermato sul main thread.
     @MainActor static func timer(after seconds: TimeInterval, repeats: Bool = false, _ body: @escaping @MainActor () -> Void) -> Timer {
-        let t = Timer(timeInterval: seconds, repeats: repeats) { _ in MainActor.assumeIsolated { body() } }
+        // nonisolated(unsafe): `body` è isolato al main actor e il timer sta sul run loop principale (vedi `perform`).
+        nonisolated(unsafe) let work = body
+        let t = Timer(timeInterval: seconds, repeats: repeats) { _ in MainActor.assumeIsolated { work() } }
         RunLoop.main.add(t, forMode: .common)
         return t
     }
@@ -177,15 +182,19 @@ final class LockedHandle: @unchecked Sendable {
     }
 }
 
+/// Isolato al main thread (stato, callback). Fa eccezione l'avvio in background (`start` → `launch`), che
+/// tocca solo `launchLock` e `launching`/`liveGeneration` (sotto lock) e consegna il resto con `Engine.perform`.
+@MainActor
 final class ServerController {
     private var process: Process?
     private var stdin: LockedHandle?
     private var log: LockedHandle?
     /// Motore lanciato dal background e non ancora consegnato al main thread, con la generazione
     /// ancora valida: `stop()` lo chiude anche in quell'intervallo, così non girano mai due motori.
-    private let launchLock = NSLock()
-    private var launching: Process?
-    private var liveGeneration = 0
+    nonisolated private let launchLock = NSLock()
+    // nonisolated(unsafe): letti e scritti solo sotto `launchLock` (dal main thread e dal thread di avvio).
+    nonisolated(unsafe) private var launching: Process?
+    nonisolated(unsafe) private var liveGeneration = 0
     private var buffer = ""
     private var stopping = false
     private var output: Pipe?
@@ -197,7 +206,7 @@ final class ServerController {
     /// PATH letto l'ultima volta dalla shell di login: il motore parte subito con quello invece di
     /// aspettare `zsh -ilc` (~0,9 s), e la shell si rilegge in background una volta per sessione.
     /// Il PATH aggiornato vale dal prossimo avvio del motore (come per una nuova finestra di Terminale).
-    static let pathKey = "LoginShellPath"
+    nonisolated static let pathKey = "LoginShellPath"
     private var pathRefreshed = false
 
     var onReady: ((Int) -> Void)?
@@ -205,7 +214,7 @@ final class ServerController {
 
     /// Le app avviate dal Finder non ereditano il PATH della shell (nvm, ~/.local/bin):
     /// lo si legge una volta dalla shell di login dell'utente.
-    private static func loginPath() -> String {
+    nonisolated private static func loginPath() -> String {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/bin/zsh")
         p.arguments = ["-ilc", "echo __PATH__$PATH"]
@@ -230,7 +239,7 @@ final class ServerController {
 
     /// Cartelle dove di solito stanno `node` e `claude`, rilette a ogni avvio (costa poco): con il
     /// PATH salvato si trova anche una CLI installata o spostata qui dopo l'ultima lettura della shell.
-    static func fallbackPath() -> String {
+    nonisolated static func fallbackPath() -> String {
         let home = NSHomeDirectory()
         var fallback = ["\(home)/.local/bin", "/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin", "/usr/sbin", "/sbin"]
         let nvm = URL(fileURLWithPath: "\(home)/.nvm/versions/node")
@@ -241,11 +250,11 @@ final class ServerController {
     }
 
     /// PATH salvato della shell di login più le cartelle solite, senza rileggere la shell (primo avvio guidato).
-    static func searchPath() -> String {
+    nonisolated static func searchPath() -> String {
         UserDefaults.standard.string(forKey: pathKey).map { $0 + ":" + fallbackPath() } ?? fallbackPath()
     }
 
-    static func find(_ name: String, in path: String) -> String? {
+    nonisolated static func find(_ name: String, in path: String) -> String? {
         for dir in path.split(separator: ":") {
             let candidate = "\(dir)/\(name)"
             if FileManager.default.isExecutableFile(atPath: candidate) { return candidate }
@@ -278,7 +287,7 @@ final class ServerController {
                 DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 5) { _ = Self.loginPath() }
             }
             guard let node else {
-                DispatchQueue.main.async {
+                MainRunLoop.perform {
                     guard generation == self.generation else { return }
                     self.onCrash?(L("Node.js non trovato. Installalo (es. con nvm) e riapri l'app."))
                 }
@@ -292,7 +301,7 @@ final class ServerController {
 
     /// In background. Lo stato (`process`, pipe, registro) si consegna al main thread solo se nel
     /// frattempo non c'è stato uno stop o un riavvio; altrimenti il processo appena nato si chiude.
-    private func launch(node: String, path: String, generation: Int) {
+    nonisolated private func launch(node: String, path: String, generation: Int) {
         FileManager.default.createFile(atPath: Paths.logFile.path, contents: nil, attributes: [.posixPermissions: 0o600])
         let log = (try? FileHandle(forWritingTo: Paths.logFile)).map(LockedHandle.init)
 
@@ -320,13 +329,13 @@ final class ServerController {
             guard !data.isEmpty else { return }
             log?.write(data)
             guard let text = String(data: data, encoding: .utf8) else { return }
-            DispatchQueue.main.async {
+            MainRunLoop.perform {
                 guard let self, generation == self.generation else { return }
                 self.consume(text)
             }
         }
         p.terminationHandler = { [weak self] _ in
-            DispatchQueue.main.async {
+            MainRunLoop.perform {
                 // Ignora la chiusura voluta (stop/riavvio, che cambiano `generation`) e quella di un processo ormai sostituito.
                 guard let self, !self.stopping, generation == self.generation else { return }
                 let tail = (try? String(contentsOf: Paths.logFile, encoding: .utf8))?
@@ -347,7 +356,7 @@ final class ServerController {
         } catch {
             output.fileHandleForReading.readabilityHandler = nil
             log?.close()
-            DispatchQueue.main.async {
+            MainRunLoop.perform {
                 guard generation == self.generation else { return }
                 self.onCrash?(String(format: L("Impossibile avviare il motore: %@"), error.localizedDescription))
             }
@@ -358,7 +367,7 @@ final class ServerController {
             log?.close()
             return
         }
-        DispatchQueue.main.async {
+        MainRunLoop.perform {
             let mine = self.launchLock.withLock {
                 guard self.launching === p else { return false }
                 self.launching = nil
@@ -418,9 +427,9 @@ final class ServerController {
 
     /// SIGTERM (il motore annulla i dibattiti e ferma i processi `claude`), al massimo `stopGrace` secondi
     /// di attesa, poi SIGKILL: un motore bloccato non deve bloccare la chiusura o il riavvio dell'app.
-    static let stopGrace: TimeInterval = 3
+    nonisolated static let stopGrace: TimeInterval = 3
 
-    private static func terminate(_ p: Process) {
+    nonisolated private static func terminate(_ p: Process) {
         guard p.isRunning else { return }
         let exited = DispatchSemaphore(value: 0)
         // `waitUntilExit` gira il run loop del thread che lo chiama: lo si chiama su un thread a parte.
