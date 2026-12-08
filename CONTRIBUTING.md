@@ -48,14 +48,45 @@ For interface changes, include before/after screenshots in light and dark mode.
 
 - **Commits**: small, one topic each, [Conventional Commits](https://www.conventionalcommits.org/)
   in English (`feat(app): …`, `fix(engine): …`, `ci: …`).
-- **Interface text** is written in Italian in the code and translated in
-  `macos/l10n/<lang>.lproj/Localizable.strings` (the key is the Italian text). Every new
-  user-facing string needs its English translation in `macos/l10n/en.lproj`.
+- **Interface text** is written in Italian in the code and translated in the String Catalog
+  `macos/l10n/Localizable.xcstrings` (source language Italian: the key is the Italian text).
+  Every new user-facing string needs a translation in every language of the catalog; see
+  [Adding a language](#adding-a-language) for the workflow.
 - **Swift UI** stays fully native (AppKit/SwiftUI, no web views). Use the color tokens in
   `Brand.swift`, never hard-coded colors.
 - **Engine** (`src/`): TypeScript run directly by Node 24, no runtime npm dependencies. Keep the
   HTTP/SSE fields used by the app stable (`CouncilStore.swift` depends on them).
 - Do not log or display secrets; route new error messages through the existing redaction.
+
+## Adding a language
+
+All languages ship inside the app. The String Catalog `macos/l10n/Localizable.xcstrings` is the only
+source of translations: its source language is Italian (`"sourceLanguage" : "it"`), the keys are the
+Italian text, and English is a translation like the others. `scripts/build-app.sh` compiles it with
+`xcrun xcstringstool compile` (Xcode 15 or later) into one `.lproj` per language and lists them in
+`CFBundleLocalizations`.
+
+One pull request per language:
+
+1. Create `macos/l10n/<lang>.lproj/Localizable.strings` (`<lang>` is an Apple language ID such as
+   `it`, `pt-BR`, `zh-Hans`) with the same keys as the catalog, translating each value. You can start
+   from the English values, e.g. `xcrun xcstringstool compile macos/l10n/Localizable.xcstrings -o /tmp/l10n -l en`
+   writes `/tmp/l10n/en.lproj/Localizable.strings` to copy. Use the terms in `scripts/l10n/glossary.json`
+   (add a column for your language), keep every placeholder (`%@`, `%d`, `%1$@`…), Markdown and `\n`,
+   and use Apple's own macOS terminology for your language.
+2. Merge it into the catalog: `node scripts/l10n/strings-to-xcstrings.mjs`. The script is re-runnable,
+   keeps existing translations and deletes the merged `.strings` (`--keep` leaves it; `--check` only
+   reports what is missing). Editing the catalog in Xcode works too.
+3. Add the language to `AppLanguage` in `macos/Preferences.swift` (its own name, e.g. `"Deutsch"`), so it
+   appears in Settings ▸ General.
+4. Check short labels: `node scripts/l10n/check-lengths.mjs <lang>` lists buttons, pills and menu items
+   more than 40% longer than English; shorten them.
+5. Run `tests/swift/run.sh`: it fails if a language misses a key or a placeholder differs from the
+   Italian source. Then `npm run app` and include screenshots of the composer and Settings in your language.
+
+New strings added in Swift code go into the catalog the same way: add them to
+`macos/l10n/en.lproj/Localizable.strings` (or any language) and run the script, then translate them for
+every language before `tests/swift/run.sh` passes.
 
 ## Reporting security issues
 
