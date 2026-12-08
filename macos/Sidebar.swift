@@ -311,17 +311,18 @@ struct SidebarView: View {
                 }
             }
 
-            // Barra fissa in fondo: solo l'ingranaggio delle Impostazioni, a sinistra (scelta dell'utente).
+            // Barra fissa in fondo: l'ingranaggio delle Impostazioni, a sinistra (scelta dell'utente), e sopra,
+            // su una riga propria a tutta larghezza, lo stato dell'aggiornamento quando c'è (`UpdateBar`).
             // Nessuno sfondo opaco: resta sul vetro della barra laterale di sistema. Sta sotto la lista
             // nella pila, come in Note e Mail: con `safeAreaInset` le righe le scorrevano sotto e il
             // testo si sovrapponeva all'ingranaggio; `safeAreaBar` disegnava invece una fascia bianca.
             VStack(spacing: 0) {
                 Divider()
+                UpdateBar(model: UpdateProgress.shared)
                 HStack(spacing: 8) {
                     SidebarActionRow(title: L("Impostazioni"), systemImage: "gearshape",
                                      help: L("Impostazioni (⌘,)"), fillWidth: false) { model.onSettings?() }
                     Spacer(minLength: 0)
-                    UpdateBar(model: UpdateProgress.shared)
                 }
                 .foregroundStyle(Brand.text)
                 .padding(.horizontal, 10).padding(.vertical, 8)

@@ -81,7 +81,8 @@ enum UpdateCheck {
 
     /// Controllo automatico (a ogni avvio) o richiesto dal menu.
     /// Quello automatico non disturba mai: se c'è una versione nuova non saltata la annuncia nella barra laterale
-    /// (riquadro "disponibile" con Scarica), senza finestre. Quello dal menu risponde sempre con un foglio.
+    /// ("Aggiorna a x", che apre la finestra delle novità), senza finestre. Quello dal menu risponde sempre: con la
+    /// finestra delle novità o con un avviso.
     @MainActor
     static func run(manual: Bool, over window: NSWindow?) async {
         let d = UserDefaults.standard
@@ -117,29 +118,29 @@ enum UpdateCheck {
 
         // Controllo automatico: l'annuncio sta nella barra laterale (dove poi c'è l'avanzamento), mai in una finestra.
         if !manual {
-            let installable = Installer.canInstall(release)
-            UpdateProgress.shared.offer(version: release.version) {
-                if installable { Task { await Installer.install(release, over: NSApp.mainWindow ?? window) } } else { NSWorkspace.shared.open(release.page) }
-            }
+            UpdateProgress.shared.offer(version: release.version) { showNotes(release, over: NSApp.mainWindow ?? window) }
             return
         }
+        showNotes(release, over: window)
+    }
 
-        let alert = NSAlert()
-        alert.messageText = String(format: L("È disponibile Krites %@"), release.version)
-        let notes = ReleaseText.readableNotes(release.notes)
-        alert.informativeText = String(format: L("Hai la versione %@."), current)
-            + (notes.isEmpty ? "" : "\n\n" + (notes.count > 600 ? String(notes.prefix(600)) + "…" : notes))
-        // Senza i file della release o senza permesso di scrittura si resta sulla pagina del download.
+    /// Finestra delle novità (come Sparkle): Installa scarica in background con l'avanzamento nella barra laterale
+    /// (o, senza i file della release o il permesso di scrittura, apre la pagina del download), Salta questa
+    /// versione non la propone più al controllo automatico, Più tardi non fa nulla.
+    @MainActor
+    static func showNotes(_ release: Release, over window: NSWindow?) {
         let installable = Installer.canInstall(release)
-        alert.addButton(withTitle: installable ? L("Scarica l'aggiornamento") : L("Apri la pagina del download…"))
-        alert.addButton(withTitle: L("Più tardi"))
-        alert.addButton(withTitle: L("Salta questa versione"))
-        present(alert, over: window) { r in
-            switch r {
-            case .alertFirstButtonReturn:
-                if installable { Task { await Installer.install(release, over: window) } } else { NSWorkspace.shared.open(release.page) }
-            case .alertThirdButtonReturn: d.set(release.version, forKey: skippedKey)
-            default: break
+        UpdateNotesWindow.show(version: release.version, current: currentVersion ?? "0",
+                               notes: ReleaseNotesMarkdown.clean(release.notes),
+                               installable: installable, over: window) { choice in
+            switch choice {
+            case .install:
+                if installable { Task { await Installer.install(release, over: NSApp.mainWindow ?? window) } } else { NSWorkspace.shared.open(release.page) }
+            case .skip:
+                UserDefaults.standard.set(release.version, forKey: skippedKey)
+                if UpdateProgress.shared.phase == .available(release.version) { UpdateProgress.shared.phase = .idle }
+            case .later:
+                break
             }
         }
     }
@@ -699,9 +700,10 @@ final class UpdateProgress: ObservableObject {
     var onRestart: () -> Void = {}
     var onDownload: () -> Void = {}
 
-    /// Versione nuova trovata dal controllo automatico: si annuncia nella barra laterale, senza finestre.
-    func offer(version: String, download: @escaping () -> Void) {
-        onDownload = download
+    /// Versione nuova trovata dal controllo automatico: si annuncia nella barra laterale, senza finestre;
+    /// `open` (clic su "Aggiorna a x") apre la finestra delle novità.
+    func offer(version: String, download open: @escaping () -> Void) {
+        onDownload = open
         phase = .available(version)
     }
 
@@ -712,8 +714,10 @@ final class UpdateProgress: ObservableObject {
     }
 }
 
-/// Stato dell'aggiornamento nella riga dell'ingranaggio, a destra: compatto, una riga sola.
-/// Avviso (Scarica, ✕), download (barra sottile, ✕), pronto (Riavvia), in attesa (testo).
+/// Stato dell'aggiornamento in fondo alla barra laterale, su una riga propria a tutta larghezza sopra l'ingranaggio
+/// (come la riga di stato di Mail o "Riavvia per aggiornare" di Claude desktop). Fasi: disponibile ("Aggiorna a x",
+/// apre la finestra delle novità, e ✕), download (etichetta, percentuale, barra determinata e ✕), pronto ("Riavvia
+/// per aggiornare"), in attesa ("Si installa al termine"). Niente quando non c'è nulla da mostrare.
 struct UpdateBar: View {
     @ObservedObject var model: UpdateProgress
 
@@ -723,39 +727,71 @@ struct UpdateBar: View {
             .help(help).accessibilityLabel(help)
     }
 
-    var body: some View {
-        HStack(spacing: 8) {
-            switch model.phase {
-            case .idle:
-                EmptyView()
-            case .available(let v):
-                Button { model.onDownload() } label: {
-                    Label(String(format: L("Aggiorna a %@"), v), systemImage: "arrow.down.circle")
-                        .font(Brand.Fonts.small).foregroundStyle(Brand.accentText)
-                }
-                .buttonStyle(.borderless)
-                .help(String(format: L("Krites %@ è disponibile"), v))
-                close(L("Non ora")) { model.phase = .idle }
-            case .downloading(let v):
-                Group {
-                    if let f = model.fraction { ProgressView(value: f) } else { ProgressView() }
-                }
-                .progressViewStyle(.linear).frame(width: 84)
-                .help(String(format: L("Scarico Krites %@"), v) + " · " + model.status)
-                close(L("Annulla il download")) { model.onCancel() }
-            case .ready(let v):
-                Button { model.onRestart() } label: {
-                    Label(L("Riavvia per aggiornare"), systemImage: "arrow.triangle.2.circlepath")
-                        .font(Brand.Fonts.small).foregroundStyle(Brand.accentText)
-                }
-                .buttonStyle(.borderless)
-                .help(String(format: L("Krites %@ è pronto"), v))
-            case .waiting(let v):
-                Label(L("Si installa al termine"), systemImage: "clock")
-                    .font(Brand.Fonts.small).foregroundStyle(Brand.secondaryText)
-                    .help(String(format: L("Krites %@ si installerà al termine della discussione."), v))
-            }
+    /// Pulsante piccolo del marchio che occupa tutta la riga.
+    private func wide(_ title: String, _ symbol: String, help: String, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: symbol)
+                .truncationMode(.tail)
+                .frame(maxWidth: .infinity)
         }
-        .lineLimit(1)
+        .buttonStyle(.brand)
+        .controlSize(.small)
+        .help(help)
+    }
+
+    var body: some View {
+        if model.phase != .idle {
+            content
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 10)
+                .padding(.top, 8)
+        }
+    }
+
+    @ViewBuilder private var content: some View {
+        switch model.phase {
+        case .idle:
+            EmptyView()
+        case .available(let v):
+            HStack(spacing: 6) {
+                wide(String(format: L("Aggiorna a %@"), v), "arrow.down.circle",
+                     help: String(format: L("Krites %@ è disponibile"), v)) { model.onDownload() }
+                close(L("Non ora")) { model.phase = .idle }
+            }
+        case .downloading(let v):
+            HStack(spacing: 6) {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 6) {
+                        Text(model.fraction == nil ? model.status : String(format: L("Scarico Krites %@"), v))
+                            .truncationMode(.tail)
+                        Spacer(minLength: 4)
+                        if let f = model.fraction {
+                            Text(f, format: .percent.precision(.fractionLength(0)))
+                                .monospacedDigit()
+                        }
+                    }
+                    .font(Brand.Fonts.small)
+                    .foregroundStyle(Brand.secondaryText)
+                    Group {
+                        if let f = model.fraction { ProgressView(value: f) } else { ProgressView() }
+                    }
+                    .progressViewStyle(.linear)
+                    .controlSize(.small)
+                }
+                .accessibilityElement(children: .combine)
+                close(L("Annulla il download")) { model.onCancel() }
+            }
+            .help(String(format: L("Scarico Krites %@"), v) + " · " + model.status)
+        case .ready(let v):
+            wide(L("Riavvia per aggiornare"), "arrow.triangle.2.circlepath",
+                 help: String(format: L("Krites %@ è pronto"), v)) { model.onRestart() }
+        case .waiting(let v):
+            Label(L("Si installa al termine"), systemImage: "clock")
+                .font(Brand.Fonts.small)
+                .foregroundStyle(Brand.secondaryText)
+                .truncationMode(.tail)
+                .help(String(format: L("Krites %@ si installerà al termine della discussione."), v))
+        }
     }
 }
