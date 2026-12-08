@@ -1,0 +1,161 @@
+[
+ {
+  "type": "start",
+  "debateId": 2,
+  "participants": [
+   {
+    "id": "oka",
+    "label": "Voce oka",
+    "letter": "B",
+    "judge": true
+   },
+   {
+    "id": "pac",
+    "label": "Voce pac",
+    "letter": "A"
+   }
+  ],
+  "rounds": 3,
+  "judge": "Voce oka",
+  "judgeParticipated": true,
+  "parentId": null
+ },
+ {
+  "type": "phase",
+  "phase": "initial"
+ },
+ {
+  "type": "message",
+  "phase": "initial",
+  "modelId": "oka",
+  "text": "**Risposta di prova** del modello ok-a.\n\n| Voce | Valore |\n|---|---|\n| Uno<br>due | 10 000 persone |\n| Tre<br>quattro | effetto non-lineare |\n\n- primo punto con *corsivo* e `codice`\n- secondo punto: 3 % in più, anno-2026",
+  "ms": 3,
+  "model": "ok-a"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "**Risposta di prova** de",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "l modello paced.\n\n| Voce",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": " | Valore |\n|---|---|\n| ",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "Uno<br>due | 10 000 pers",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "one |\n| Tre<br>quattro |",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": " effetto non-lineare |\n\n",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "- primo punto con *corsi",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "vo* e `codice`\n- secondo",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": " punto: 3 % in più, anno",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "-2026\n\n**Risposta di pro",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "va** del modello paced.\n",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "\n| Voce | Valore |\n|---|",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "---|\n| Uno<br>due | 10 0",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "00 persone |\n| Tre<br>qu",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "attro | effetto non-line",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "are |\n\n- primo punto con",
+  "model": "paced"
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "",
+  "reset": true,
+  "model": "paced"
+ },
+ {
+  "type": "done",
+  "status": "cancelled",
+  "error": "Dibattito annullato",
+  "error_code": "cancelled"
+ }
+]

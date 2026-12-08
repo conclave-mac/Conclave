@@ -1,0 +1,547 @@
+[
+ {
+  "type": "turn",
+  "turn": 1,
+  "question": "[scenario:fixture] E di notte?",
+  "mode": "quick"
+ },
+ {
+  "type": "phase",
+  "phase": "answer",
+  "turn": 1
+ },
+ {
+  "type": "delta",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": "**Risposta di prova** de",
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "delta",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": "l modello paced.\n\n| Voce",
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "delta",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": " | Valore |\n|---|---|\n| ",
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "delta",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": "Uno<br>due | 10 000 pers",
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "delta",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": "one |\n| Tre<br>quattro |",
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "delta",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": " effetto non-lineare |\n\n",
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "delta",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": "- primo punto con *corsi",
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "delta",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": "vo* e `codice`\n- secondo",
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "delta",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": " punto: 3 % in più, anno",
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "delta",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": "-2026\n\nECO[[scenario:fix",
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "delta",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": "ture] E di notte?]\n\n**Ri",
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "delta",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": "sposta di prova** del mo",
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "delta",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": "dello paced.\n\n| Voce | V",
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "delta",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": "alore |\n|---|---|\n| Uno",
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "delta",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": "<br>due | 10 000 persone ",
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "delta",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": "|\n| Tre<br>quattro | eff",
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "delta",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": "etto non-lineare |\n\n- pr",
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "delta",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": "imo punto con *corsivo* ",
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "delta",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": "e `codice`\n- secondo pun",
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "delta",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": "to: 3 % in più, anno-202",
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "delta",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": "6\n\nECO[[scenario:fixture",
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "delta",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": "] E di notte?]\n\n**Rispos",
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "delta",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": "ta di prova** del modell",
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "delta",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": "o paced.\n\n| Voce | Valor",
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "delta",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": "e |\n|---|---|\n| Uno<br>d",
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "delta",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": "ue | 10 000 persone |\n| ",
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "delta",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": "Tre<br>quattro | effetto",
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "delta",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": " non-lineare |\n\n- primo ",
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "delta",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": "punto con *corsivo* e `c",
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "delta",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": "odice`\n- secondo punto: ",
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "delta",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": "3 % in più, anno-2026\n\nE",
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "delta",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": "CO[[scenario:fixture] E ",
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "delta",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": "di notte?]\n\n**Risposta d",
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "delta",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": "i prova** del modello pa",
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "delta",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": "ced.\n\n| Voce | Valore |\n",
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "delta",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": "|---|---|\n| Uno<br>due |",
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "delta",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": " 10 000 persone |\n| Tre",
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "delta",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": "<br>quattro | effetto non",
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "delta",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": "-lineare |\n\n- primo punt",
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "delta",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": "o con *corsivo* e `codic",
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "delta",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": "e`\n- secondo punto: 3 % ",
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "delta",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": "in più, anno-2026\n\nECO[[",
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "delta",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": "scenario:fixture] E di n",
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "delta",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": "otte?]\n\n**Risposta di pr",
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "delta",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": "ova** del modello paced.",
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "delta",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": "\n\n| Voce | Valore |\n|---",
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "delta",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": "|---|\n| Uno<br>due | 10 ",
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "delta",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": "000 persone |\n| Tre<br>q",
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "delta",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": "uattro | effetto non-lin",
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "delta",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": "eare |\n\n- primo punto co",
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "delta",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": "n *corsivo* e `codice`\n-",
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "delta",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": " secondo punto: 3 % in p",
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "delta",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": "iù, anno-2026\n\nECO[[scen",
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "delta",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": "ario:fixture] E di notte",
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "delta",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": "?]\n\n**Risposta di prova*",
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "delta",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": "* del modello paced.\n\n| ",
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "delta",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": "Voce | Valore |\n|---|---",
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "delta",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": "|\n| Uno<br>due | 10 000 ",
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "delta",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": "persone |\n| Tre<br>quatt",
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "delta",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": "ro | effetto non-lineare",
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "delta",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": " |\n\n- primo punto con *c",
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "delta",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": "orsivo* e `codice`\n- sec",
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "delta",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": "ondo punto: 3 % in più, ",
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "delta",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": "anno-2026\n\nECO[[scenario",
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "delta",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": ":fixture] E di notte?]",
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "message",
+  "phase": "answer",
+  "modelId": "pac",
+  "text": "**Risposta di prova** del modello paced.\n\n| Voce | Valore |\n|---|---|\n| Uno<br>due | 10 000 persone |\n| Tre<br>quattro | effetto non-lineare |\n\n- primo punto con *corsivo* e `codice`\n- secondo punto: 3 % in più, anno-2026\n\nECO[[scenario:fixture] E di notte?]\n\n**Risposta di prova** del modello paced.\n\n| Voce | Valore |\n|---|---|\n| Uno<br>due | 10 000 persone |\n| Tre<br>quattro | effetto non-lineare |\n\n- primo punto con *corsivo* e `codice`\n- secondo punto: 3 % in più, anno-2026\n\nECO[[scenario:fixture] E di notte?]\n\n**Risposta di prova** del modello paced.\n\n| Voce | Valore |\n|---|---|\n| Uno<br>due | 10 000 persone |\n| Tre<br>quattro | effetto non-lineare |\n\n- primo punto con *corsivo* e `codice`\n- secondo punto: 3 % in più, anno-2026\n\nECO[[scenario:fixture] E di notte?]\n\n**Risposta di prova** del modello paced.\n\n| Voce | Valore |\n|---|---|\n| Uno<br>due | 10 000 persone |\n| Tre<br>quattro | effetto non-lineare |\n\n- primo punto con *corsivo* e `codice`\n- secondo punto: 3 % in più, anno-2026\n\nECO[[scenario:fixture] E di notte?]\n\n**Risposta di prova** del modello paced.\n\n| Voce | Valore |\n|---|---|\n| Uno<br>due | 10 000 persone |\n| Tre<br>quattro | effetto non-lineare |\n\n- primo punto con *corsivo* e `codice`\n- secondo punto: 3 % in più, anno-2026\n\nECO[[scenario:fixture] E di notte?]\n\n**Risposta di prova** del modello paced.\n\n| Voce | Valore |\n|---|---|\n| Uno<br>due | 10 000 persone |\n| Tre<br>quattro | effetto non-lineare |\n\n- primo punto con *corsivo* e `codice`\n- secondo punto: 3 % in più, anno-2026\n\nECO[[scenario:fixture] E di notte?]",
+  "ms": 5261,
+  "model": "paced",
+  "turn": 1
+ },
+ {
+  "type": "done",
+  "status": "done",
+  "turn": 1
+ }
+]

@@ -1,0 +1,1318 @@
+[
+ {
+  "type": "turn",
+  "turn": 2,
+  "question": "[scenario:fixture] E con i bagagli?",
+  "mode": "council"
+ },
+ {
+  "type": "start",
+  "debateId": 1,
+  "participants": [
+   {
+    "id": "oka",
+    "label": "Voce oka",
+    "letter": "E"
+   },
+   {
+    "id": "pac",
+    "label": "Voce pac",
+    "letter": "C",
+    "judge": true
+   }
+  ],
+  "rounds": 1,
+  "judge": "Voce pac",
+  "judgeParticipated": true,
+  "parentId": null,
+  "turn": 2
+ },
+ {
+  "type": "phase",
+  "phase": "initial",
+  "turn": 2
+ },
+ {
+  "type": "message",
+  "phase": "initial",
+  "modelId": "oka",
+  "text": "**Risposta di prova** del modello ok-a.\n\n| Voce | Valore |\n|---|---|\n| Uno<br>due | 10 000 persone |\n| Tre<br>quattro | effetto non-lineare |\n\n- primo punto con *corsivo* e `codice`\n- secondo punto: 3 % in più, anno-2026\n\nECO[[scenario:fixture] E con i bagagli?]",
+  "ms": 4,
+  "model": "ok-a",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "**Risposta di prova** de",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "l modello paced.\n\n| Voce",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": " | Valore |\n|---|---|\n| ",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "Uno<br>due | 10 000 pers",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "one |\n| Tre<br>quattro |",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": " effetto non-lineare |\n\n",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "- primo punto con *corsi",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "vo* e `codice`\n- secondo",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": " punto: 3 % in più, anno",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "-2026\n\nECO[[scenario:fix",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "ture] E con i bagagli?]\n",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "\n**Risposta di prova** d",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "el modello paced.\n\n| Voc",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "e | Valore |\n|---|---|\n|",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": " Uno<br>due | 10 000 per",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "sone |\n| Tre<br>quattro ",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "| effetto non-lineare |\n",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "\n- primo punto con *cors",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "ivo* e `codice`\n- second",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "o punto: 3 % in più, ann",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "o-2026\n\nECO[[scenario:fi",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "xture] E con i bagagli?]",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "\n\n**Risposta di prova** ",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "del modello paced.\n\n| Vo",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "ce | Valore |\n|---|---|\n",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "| Uno<br>due | 10 000 pe",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "rsone |\n| Tre<br>quattro",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": " | effetto non-lineare |",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "\n\n- primo punto con *cor",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "sivo* e `codice`\n- secon",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "do punto: 3 % in più, an",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "no-2026\n\nECO[[scenario:f",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "ixture] E con i bagagli?",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "]\n\n**Risposta di prova**",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": " del modello paced.\n\n| V",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "oce | Valore |\n|---|---|",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "\n| Uno<br>due | 10 000 p",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "ersone |\n| Tre<br>quattr",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "o | effetto non-lineare ",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "|\n\n- primo punto con *co",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "rsivo* e `codice`\n- seco",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "ndo punto: 3 % in più, a",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "nno-2026\n\nECO[[scenario:",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "fixture] E con i bagagli",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "?]\n\n**Risposta di prova*",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "* del modello paced.\n\n| ",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "Voce | Valore |\n|---|---",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "|\n| Uno<br>due | 10 000 ",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "persone |\n| Tre<br>quatt",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "ro | effetto non-lineare",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": " |\n\n- primo punto con *c",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "orsivo* e `codice`\n- sec",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "ondo punto: 3 % in più, ",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "anno-2026\n\nECO[[scenario",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": ":fixture] E con i bagagl",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "i?]\n\n**Risposta di prova",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "** del modello paced.\n\n|",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": " Voce | Valore |\n|---|--",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "-|\n| Uno<br>due | 10 000",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": " persone |\n| Tre<br>quat",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "tro | effetto non-linear",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "e |\n\n- primo punto con *",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "corsivo* e `codice`\n- se",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "condo punto: 3 % in più,",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": " anno-2026\n\nECO[[scenari",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "o:fixture] E con i bagag",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "li?]",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "message",
+  "phase": "initial",
+  "modelId": "pac",
+  "text": "**Risposta di prova** del modello paced.\n\n| Voce | Valore |\n|---|---|\n| Uno<br>due | 10 000 persone |\n| Tre<br>quattro | effetto non-lineare |\n\n- primo punto con *corsivo* e `codice`\n- secondo punto: 3 % in più, anno-2026\n\nECO[[scenario:fixture] E con i bagagli?]\n\n**Risposta di prova** del modello paced.\n\n| Voce | Valore |\n|---|---|\n| Uno<br>due | 10 000 persone |\n| Tre<br>quattro | effetto non-lineare |\n\n- primo punto con *corsivo* e `codice`\n- secondo punto: 3 % in più, anno-2026\n\nECO[[scenario:fixture] E con i bagagli?]\n\n**Risposta di prova** del modello paced.\n\n| Voce | Valore |\n|---|---|\n| Uno<br>due | 10 000 persone |\n| Tre<br>quattro | effetto non-lineare |\n\n- primo punto con *corsivo* e `codice`\n- secondo punto: 3 % in più, anno-2026\n\nECO[[scenario:fixture] E con i bagagli?]\n\n**Risposta di prova** del modello paced.\n\n| Voce | Valore |\n|---|---|\n| Uno<br>due | 10 000 persone |\n| Tre<br>quattro | effetto non-lineare |\n\n- primo punto con *corsivo* e `codice`\n- secondo punto: 3 % in più, anno-2026\n\nECO[[scenario:fixture] E con i bagagli?]\n\n**Risposta di prova** del modello paced.\n\n| Voce | Valore |\n|---|---|\n| Uno<br>due | 10 000 persone |\n| Tre<br>quattro | effetto non-lineare |\n\n- primo punto con *corsivo* e `codice`\n- secondo punto: 3 % in più, anno-2026\n\nECO[[scenario:fixture] E con i bagagli?]\n\n**Risposta di prova** del modello paced.\n\n| Voce | Valore |\n|---|---|\n| Uno<br>due | 10 000 persone |\n| Tre<br>quattro | effetto non-lineare |\n\n- primo punto con *corsivo* e `codice`\n- secondo punto: 3 % in più, anno-2026\n\nECO[[scenario:fixture] E con i bagagli?]",
+  "ms": 4897,
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "phase",
+  "phase": "critique",
+  "turn": 2
+ },
+ {
+  "type": "message",
+  "phase": "critique",
+  "modelId": "oka",
+  "text": "**Risposta di prova** del modello ok-a.\n\n| Voce | Valore |\n|---|---|\n| Uno<br>due | 10 000 persone |\n| Tre<br>quattro | effetto non-lineare |\n\n- primo punto con *corsivo* e `codice`\n- secondo punto: 3 % in più, anno-2026\n\nECO[[scenario:fixture] E con i bagagli?]",
+  "ms": 3,
+  "model": "ok-a",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "**Risposta di prova** de",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "l modello paced.\n\n| Voce",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": " | Valore |\n|---|---|\n| ",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "Uno<br>due | 10 000 pers",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "one |\n| Tre<br>quattro |",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": " effetto non-lineare |\n\n",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "- primo punto con *corsi",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "vo* e `codice`\n- secondo",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": " punto: 3 % in più, anno",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "-2026\n\nECO[[scenario:fix",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "ture] E con i bagagli?]\n",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "\n**Risposta di prova** d",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "el modello paced.\n\n| Voc",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "e | Valore |\n|---|---|\n|",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": " Uno<br>due | 10 000 per",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "sone |\n| Tre<br>quattro ",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "| effetto non-lineare |\n",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "\n- primo punto con *cors",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "ivo* e `codice`\n- second",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "o punto: 3 % in più, ann",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "o-2026\n\nECO[[scenario:fi",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "xture] E con i bagagli?]",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "\n\n**Risposta di prova** ",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "del modello paced.\n\n| Vo",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "ce | Valore |\n|---|---|\n",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "| Uno<br>due | 10 000 pe",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "rsone |\n| Tre<br>quattro",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": " | effetto non-lineare |",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "\n\n- primo punto con *cor",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "sivo* e `codice`\n- secon",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "do punto: 3 % in più, an",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "no-2026\n\nECO[[scenario:f",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "ixture] E con i bagagli?",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "]\n\n**Risposta di prova**",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": " del modello paced.\n\n| V",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "oce | Valore |\n|---|---|",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "\n| Uno<br>due | 10 000 p",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "ersone |\n| Tre<br>quattr",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "o | effetto non-lineare ",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "|\n\n- primo punto con *co",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "rsivo* e `codice`\n- seco",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "ndo punto: 3 % in più, a",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "nno-2026\n\nECO[[scenario:",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "fixture] E con i bagagli",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "?]\n\n**Risposta di prova*",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "* del modello paced.\n\n| ",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "Voce | Valore |\n|---|---",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "|\n| Uno<br>due | 10 000 ",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "persone |\n| Tre<br>quatt",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "ro | effetto non-lineare",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": " |\n\n- primo punto con *c",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "orsivo* e `codice`\n- sec",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "ondo punto: 3 % in più, ",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "anno-2026\n\nECO[[scenario",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": ":fixture] E con i bagagl",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "i?]\n\n**Risposta di prova",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "** del modello paced.\n\n|",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": " Voce | Valore |\n|---|--",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "-|\n| Uno<br>due | 10 000",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": " persone |\n| Tre<br>quat",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "tro | effetto non-linear",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "e |\n\n- primo punto con *",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "corsivo* e `codice`\n- se",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "condo punto: 3 % in più,",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": " anno-2026\n\nECO[[scenari",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "o:fixture] E con i bagag",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "li?]",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "message",
+  "phase": "critique",
+  "modelId": "pac",
+  "text": "**Risposta di prova** del modello paced.\n\n| Voce | Valore |\n|---|---|\n| Uno<br>due | 10 000 persone |\n| Tre<br>quattro | effetto non-lineare |\n\n- primo punto con *corsivo* e `codice`\n- secondo punto: 3 % in più, anno-2026\n\nECO[[scenario:fixture] E con i bagagli?]\n\n**Risposta di prova** del modello paced.\n\n| Voce | Valore |\n|---|---|\n| Uno<br>due | 10 000 persone |\n| Tre<br>quattro | effetto non-lineare |\n\n- primo punto con *corsivo* e `codice`\n- secondo punto: 3 % in più, anno-2026\n\nECO[[scenario:fixture] E con i bagagli?]\n\n**Risposta di prova** del modello paced.\n\n| Voce | Valore |\n|---|---|\n| Uno<br>due | 10 000 persone |\n| Tre<br>quattro | effetto non-lineare |\n\n- primo punto con *corsivo* e `codice`\n- secondo punto: 3 % in più, anno-2026\n\nECO[[scenario:fixture] E con i bagagli?]\n\n**Risposta di prova** del modello paced.\n\n| Voce | Valore |\n|---|---|\n| Uno<br>due | 10 000 persone |\n| Tre<br>quattro | effetto non-lineare |\n\n- primo punto con *corsivo* e `codice`\n- secondo punto: 3 % in più, anno-2026\n\nECO[[scenario:fixture] E con i bagagli?]\n\n**Risposta di prova** del modello paced.\n\n| Voce | Valore |\n|---|---|\n| Uno<br>due | 10 000 persone |\n| Tre<br>quattro | effetto non-lineare |\n\n- primo punto con *corsivo* e `codice`\n- secondo punto: 3 % in più, anno-2026\n\nECO[[scenario:fixture] E con i bagagli?]\n\n**Risposta di prova** del modello paced.\n\n| Voce | Valore |\n|---|---|\n| Uno<br>due | 10 000 persone |\n| Tre<br>quattro | effetto non-lineare |\n\n- primo punto con *corsivo* e `codice`\n- secondo punto: 3 % in più, anno-2026\n\nECO[[scenario:fixture] E con i bagagli?]",
+  "ms": 4221,
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "phase",
+  "phase": "verdict",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "verdict",
+  "modelId": "judge:pac",
+  "text": "## Su cosa concordano",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "verdict",
+  "modelId": "judge:pac",
+  "text": "\n- [A] e [B]: il punto principale.\n## Errori emersi nel",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "verdict",
+  "modelId": "judge:pac",
+  "text": " dibattito\n- [B]: una ci",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "verdict",
+  "modelId": "judge:pac",
+  "text": "fra sbagliata, poi corre",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "verdict",
+  "modelId": "judge:pac",
+  "text": "tta.\n## Disaccordi irris",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "verdict",
+  "modelId": "judge:pac",
+  "text": "olti\n- Nessuno.\n\nVERDETT",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "verdict",
+  "modelId": "judge:pac",
+  "text": "O\n\n**Risposta di prova**",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "verdict",
+  "modelId": "judge:pac",
+  "text": " del modello paced.\n\n| V",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "verdict",
+  "modelId": "judge:pac",
+  "text": "oce | Valore |\n|---|---|",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "verdict",
+  "modelId": "judge:pac",
+  "text": "\n| Uno<br>due | 10 000 p",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "verdict",
+  "modelId": "judge:pac",
+  "text": "ersone |\n| Tre<br>quattr",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "verdict",
+  "modelId": "judge:pac",
+  "text": "o | effetto non-lineare ",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "verdict",
+  "modelId": "judge:pac",
+  "text": "|\n\n- primo punto con *co",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "verdict",
+  "modelId": "judge:pac",
+  "text": "rsivo* e `codice`\n- seco",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "verdict",
+  "modelId": "judge:pac",
+  "text": "ndo punto: 3 % in più, a",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "verdict",
+  "modelId": "judge:pac",
+  "text": "nno-2026\n\nECO[[scenario:",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "verdict",
+  "modelId": "judge:pac",
+  "text": "fixture] E con i bagagli",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "delta",
+  "phase": "verdict",
+  "modelId": "judge:pac",
+  "text": "?]",
+  "model": "paced",
+  "turn": 2
+ },
+ {
+  "type": "message",
+  "phase": "verdict",
+  "modelId": "judge:pac",
+  "text": "**Risposta di prova** del modello paced.\n\n| Voce | Valore |\n|---|---|\n| Uno<br>due | 10 000 persone |\n| Tre<br>quattro | effetto non-lineare |\n\n- primo punto con *corsivo* e `codice`\n- secondo punto: 3 % in più, anno-2026\n\nECO[[scenario:fixture] E con i bagagli?]\n\n<!-- dibattito -->\n\n## Su cosa concordano\n- [A] e [B]: il punto principale.\n## Errori emersi nel dibattito\n- [B]: una cifra sbagliata, poi corretta.\n## Disaccordi irrisolti\n- Nessuno.",
+  "ms": 4383,
+  "confidence": "alta",
+  "turn": 2
+ },
+ {
+  "type": "done",
+  "status": "done",
+  "verdict": "**Risposta di prova** del modello paced.\n\n| Voce | Valore |\n|---|---|\n| Uno<br>due | 10 000 persone |\n| Tre<br>quattro | effetto non-lineare |\n\n- primo punto con *corsivo* e `codice`\n- secondo punto: 3 % in più, anno-2026\n\nECO[[scenario:fixture] E con i bagagli?]\n\n<!-- dibattito -->\n\n## Su cosa concordano\n- [A] e [B]: il punto principale.\n## Errori emersi nel dibattito\n- [B]: una cifra sbagliata, poi corretta.\n## Disaccordi irrisolti\n- Nessuno.",
+  "confidence": "alta",
+  "judge_used": {
+   "id": "pac",
+   "label": "Voce pac",
+   "participated": true
+  },
+  "turn": 2
+ }
+]
