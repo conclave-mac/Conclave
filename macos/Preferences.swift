@@ -5,14 +5,18 @@ import AppKit
 import ServiceManagement
 import SwiftUI
 
-/// Testo dell'interfaccia nella lingua scelta (Localizable.strings), per i contesti fuori da Text("…").
+/// Testo dell'interfaccia nella lingua scelta (String Catalog macos/l10n/Localizable.xcstrings, compilato in
+/// Localizable.strings dentro ogni .lproj), per i contesti fuori da Text("…").
 func L(_ key: String) -> String {
     NSLocalizedString(key, comment: "")
 }
 
 /// Lingua dell'interfaccia. "Sistema" segue l'ordine delle lingue di macOS; il cambio vale al riavvio.
 enum AppLanguage: String, CaseIterable, Identifiable {
-    case system, it, en
+    case system, it, en, es, fr, de
+    case ptBR = "pt-BR"
+    case zhHans = "zh-Hans"
+    case ja
     var id: String { rawValue }
     static let key = "AppLanguage"
 
@@ -21,6 +25,12 @@ enum AppLanguage: String, CaseIterable, Identifiable {
         case .system: L("Come il sistema")
         case .it: "Italiano"
         case .en: "English"
+        case .es: "Español"
+        case .fr: "Français"
+        case .de: "Deutsch"
+        case .ptBR: "Português (Brasil)"
+        case .zhHans: "简体中文"
+        case .ja: "日本語"
         }
     }
 
@@ -31,8 +41,15 @@ enum AppLanguage: String, CaseIterable, Identifiable {
     /// Lingua effettiva in uso adesso (quella caricata all'avvio).
     static var active: String { Bundle.main.preferredLocalizations.first ?? "it" }
 
-    /// Locale per date e numeri, coerente con la lingua dell'interfaccia.
-    static var locale: Locale { Locale(identifier: active == "en" ? "en_US" : "it_IT") }
+    /// Locale per date e numeri, coerente con la lingua dell'interfaccia (i nomi delle lingue sono quelli
+    /// degli .lproj del catalogo: "pt-BR", "zh-Hans"…, identificatori che Locale accetta così come sono).
+    static var locale: Locale {
+        switch active {
+        case "en": Locale(identifier: "en_US")
+        case "it": Locale(identifier: "it_IT")
+        default: Locale(identifier: active)
+        }
+    }
 
     /// Salva la scelta: AppleLanguages dell'app decide la lingua al prossimo avvio.
     static func save(_ l: AppLanguage) {
