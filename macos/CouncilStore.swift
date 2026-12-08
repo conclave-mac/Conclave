@@ -20,8 +20,8 @@ struct VoiceInfo: Identifiable, Equatable {
     var problem: String? {
         guard let h = health else { return nil }
         switch h.status {
-        case "down": return L("Non risponde") + (h.note.map { " — \($0)" } ?? "")
-        case "busy": return L("Sovraccarico, riproverà") + (h.note.map { " — \($0)" } ?? "")
+        case "down": return L("Non risponde") + (h.noteText.map { " — \($0)" } ?? "")
+        case "busy": return L("Sovraccarico, riproverà") + (h.noteText.map { " — \($0)" } ?? "")
         default: return nil
         }
     }
@@ -745,7 +745,7 @@ final class CouncilStore: ObservableObject {
         if current?.id != id { switchDraft(to: id); current = d }
         onCurrentChanged?(id)
         fill(&d, byTurn[0] ?? [])
-        d.verdict = j["verdict"] as? String
+        d.verdict = (j["verdict"] as? String).map(reducer.localized)
         if lastTurn > 0 {
             for n in 1...lastTurn {
                 guard let msgs = byTurn[n] else { continue }
