@@ -45,7 +45,7 @@ export type DebateEvent = (
       judgeParticipated: boolean;
       parentId: number | null;
     }
-  | { type: "phase"; phase: Phase; note?: string }
+  | { type: "phase"; phase: Phase; note?: string; note_code?: string }
   | { type: "message"; phase: Phase; modelId: string; text: string; ms: number; model?: string; replaced?: string; confidence?: "alta" | "media" | "bassa" | null }
   /** `skipped: true` (additivo): la voce ha saltato questo round ma resta nel dibattito (salvato anche nel messaggio). */
   | { type: "error"; phase: Phase; modelId: string; error: string; error_code?: ErrorCode; skipped?: true }
@@ -372,8 +372,9 @@ export async function researchPhase(ctx: TurnCtx, question: string, claudeModel:
   const who = findResearcher(selection);
   if (!who) {
     const note = "Ricerca sul web non disponibile: serve Claude oppure una chiave Groq con GPT-OSS.";
-    ctx.emit({ type: "phase", phase: "research", note });
-    save(ctx, { model_id: "_note", phase: "research", content: note, error: null, ms: null });
+    ctx.emit({ type: "phase", phase: "research", note, note_code: "research_unavailable" });
+    // Il codice della nota sta in `error_code` della riga `_note` (contratto additivo: l'app la traduce, il testo resta il ripiego).
+    save(ctx, { model_id: "_note", phase: "research", content: note, error: null, ms: null, error_code: "research_unavailable" });
     return undefined;
   }
   ctx.emit({ type: "phase", phase: "research" });
@@ -591,8 +592,8 @@ export async function runDebate(
 
     if (opts.rounds >= 1 && alive().length === 1) {
       // Da soli non si discute: si va direttamente al verdetto, e lo si dice.
-      emit({ type: "phase", phase: "critique", note: "Round saltati: ha risposto un solo modello, non c'è nessuno con cui discutere." });
-      save(ctx, { model_id: "_note", phase: "critique", content: "Round saltati: ha risposto un solo modello.", error: null, ms: null });
+      emit({ type: "phase", phase: "critique", note: "Round saltati: ha risposto un solo modello, non c'è nessuno con cui discutere.", note_code: "rounds_skipped_single" });
+      save(ctx, { model_id: "_note", phase: "critique", content: "Round saltati: ha risposto un solo modello.", error: null, ms: null, error_code: "rounds_skipped_single" });
     }
     if (opts.rounds >= 1 && alive().length >= 2) {
       // Round 1: critica incrociata. Ruoli scelti dall'utente; se tra i partecipanti attivi nessuno è avvocato
@@ -620,9 +621,9 @@ export async function runDebate(
           const changes = alive().map((d) => P.parseChanges(d.revised ?? ""));
           if (alive().length >= 2 && changes.every((c) => c === "nessuno")) {
             const note = "Round 3 saltato: nessun partecipante ha cambiato posizione.";
-            emit({ type: "phase", phase: "final", note });
+            emit({ type: "phase", phase: "final", note, note_code: "round3_skipped" });
             // Salvata come le altre note: riaprendo la discussione si vede perché manca il round.
-            save(ctx, { model_id: "_note", phase: "final", content: note, error: null, ms: null });
+            save(ctx, { model_id: "_note", phase: "final", content: note, error: null, ms: null, error_code: "round3_skipped" });
             for (const d of alive()) d.final = d.revised;
           } else {
             await phase("final", (d) => P.finalPrompt(question, d.revised!, others(d, (x) => x.revised), material, d.letter), (d, t) => (d.final = t),

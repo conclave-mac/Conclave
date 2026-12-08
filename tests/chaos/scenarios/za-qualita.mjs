@@ -485,3 +485,74 @@ SCENARIOS.kb = async function kb() {
   return [true, "skipped true su evento e messaggio del round saltato, assente altrove", secs()];
 };
 DESCR.kb = "round saltato: campo skipped su evento error e messaggio";
+
+// ---------- bf, bg: testi del motore con codici (gruppo testi-motore) ----------
+
+// bf: "Aggiorna stato" con voci che non rispondono mai: il controllo finisce entro il tempo massimo per voce
+// (qui 3 s; di norma 90 s) invece di restare "in corso" per minuti, e la nota ha il suo codice.
+SCENARIOS.bf = async function bf() {
+  const started = Date.now();
+  const secs = () => (Date.now() - started) / 1000;
+  const { createServer } = await import("node:http");
+  const srv = createServer((req, res) => {
+    if (req.method === "GET" && req.url.endsWith("/models")) {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      return res.end(JSON.stringify({ data: ["m1", "m2", "m3", "m4"].map((id) => ({ id })) }));
+    }
+    req.socket.setTimeout(0); // le prove non ricevono mai risposta
+  });
+  await new Promise((ok) => srv.listen(0, "127.0.0.1", ok));
+  const tok = randomBytes(32).toString("hex");
+  try {
+    const voice = (id) => ({ id, label: id, kind: "openai", provider: "hp", family: "m", model: "m1", fallback: ["m2", "m3", "m4"], default: false });
+    const e = await startExtraEngine({
+      providers: { hp: { name: "Hang", baseUrl: `http://127.0.0.1:${srv.address().port}/v1`, keyEnv: "HANG_KEY" } },
+      judge: { id: "j", label: "J", kind: "openai", provider: "hp", model: "m1" },
+      models: [voice("v1"), voice("v2")],
+    }, JSON.stringify({ token: tok }), { dotenv: "HANG_KEY=x\n", env: { COUNCIL_HEALTH_VOICE_TIMEOUT_MS: "3000" } });
+    const call = (m, p) => api(m, p, { port: e.port, headers: authed(tok), body: m === "POST" ? {} : undefined });
+    const post = await call("POST", "/api/health");
+    const t0 = Date.now();
+    let r;
+    for (let i = 0; i < 60; i++) {
+      r = await call("GET", "/api/models");
+      if (r.status === 200 && !r.body.checking) break;
+      await new Promise((ok) => setTimeout(ok, 500));
+    }
+    const took = (Date.now() - t0) / 1000;
+    const wrong = [];
+    if (post.status !== 202) wrong.push(`POST /api/health → ${post.status}`);
+    if (r.body.checking) wrong.push(`ancora in corso dopo ${took.toFixed(0)} s`);
+    for (const m of r.body.models) {
+      if (m.health.status !== "down" || m.health.note_code !== "health_timeout") wrong.push(`${m.id}: ${JSON.stringify(m.health).slice(0, 100)}`);
+    }
+    if (took > 20) wrong.push(`troppo lento: ${took.toFixed(0)} s`);
+    if (wrong.length) return [false, wrong.slice(0, 4).join("; "), secs()];
+    return [true, `2 voci mute: controllo concluso in ${took.toFixed(0)} s, down con note_code health_timeout`, secs()];
+  } finally { srv.closeAllConnections?.(); srv.close(); }
+};
+DESCR.bf = "Aggiorna stato con voci mute: finisce entro il tempo massimo per voce, con note_code";
+
+// bg: codici stabili additivi: note_code sull'evento di fase e error_code sulla riga _note salvata, error_code sugli
+// errori HTTP (e error_args dove il testo ha un valore). I testi italiani restano com'erano.
+SCENARIOS.bg = async function bg() {
+  const started = Date.now();
+  const secs = () => (Date.now() - started) / 1000;
+  const r = await debate("bg", ["ok-a", "crash500"], 2, "ok-b", 120_000);
+  const bad = expectDone(r, 120);
+  if (bad) return [false, bad, secs()];
+  const wrong = [];
+  const ev = r.events.find((x) => x.type === "phase" && x.note);
+  if (ev?.note_code !== "rounds_skipped_single" || !ev.note.startsWith("Round saltati")) wrong.push(`evento di fase: ${JSON.stringify(ev)?.slice(0, 120)}`);
+  const row = r.state.messages.find((m) => m.model_id === "_note");
+  if (row?.error_code !== "rounds_skipped_single" || !row.content.startsWith("Round saltati")) wrong.push(`nota salvata: ${JSON.stringify(row)?.slice(0, 120)}`);
+  const miss = await api("GET", "/api/debates/999999");
+  if (miss.status !== 404 || miss.body.error !== "non trovato" || miss.body.error_code !== "not_found") wrong.push(`404: ${miss.text.slice(0, 80)}`);
+  const long = await api("PATCH", `/api/debates/${r.id}`, { body: { title: "x".repeat(500) } });
+  if (long.status !== 400 || long.body.error_code !== "title_too_long" || !/^\d+$/.test(long.body.error_args?.[0] ?? "")) wrong.push(`titolo lungo: ${long.text.slice(0, 120)}`);
+  const empty = await api("PATCH", `/api/debates/${r.id}`, { body: { title: "  " } });
+  if (empty.status !== 400 || empty.body.error_code !== "title_empty") wrong.push(`titolo vuoto: ${empty.text.slice(0, 120)}`);
+  if (wrong.length) return [false, wrong.slice(0, 4).join("; "), secs()];
+  return [true, "note_code su evento e riga _note, error_code su 404 e titoli non validi", secs()];
+};
+DESCR.bg = "codici additivi: note di fase, errori HTTP";
