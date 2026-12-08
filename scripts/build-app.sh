@@ -52,10 +52,26 @@ if [[ -n "${NODE_BIN:-}" ]]; then
 fi
 
 echo "→ Lingue dell'interfaccia"
-# Le chiavi sono il testo italiano: it.lproj è vuoto ma dichiara l'italiano come lingua dell'app.
-for lp in "$ROOT"/macos/l10n/*.lproj; do
-  cp -R "$lp" "$APP/Contents/Resources/"
-done
+# String Catalog con sorgente italiano (le chiavi sono il testo italiano), compilato da xcstringstool in un
+# <lingua>.lproj/Localizable.strings per lingua, it compreso (chiave = valore). I .strings ancora da fondere
+# fermano la build: andrebbero persi (node scripts/l10n/strings-to-xcstrings.mjs li porta nel catalogo).
+XCSTRINGSTOOL="$(xcrun -f xcstringstool 2>/dev/null || true)"
+if [[ -z "$XCSTRINGSTOOL" || ! -x "$XCSTRINGSTOOL" ]]; then
+  echo "xcstringstool non trovato: cercato con 'xcrun -f xcstringstool' in $(xcode-select -p 2>/dev/null || echo '?')/usr/bin/xcstringstool."
+  echo "Serve Xcode 15 o successivo come strumenti attivi (sudo xcode-select -s /Applications/Xcode.app)."
+  exit 1
+fi
+LEFTOVER=("$ROOT"/macos/l10n/*.lproj/*.strings(N))
+if (( ${#LEFTOVER} )); then
+  echo "Restano .strings fuori dal catalogo: ${LEFTOVER[*]#$ROOT/}"
+  echo "Fondili con: node scripts/l10n/strings-to-xcstrings.mjs"
+  exit 1
+fi
+"$XCSTRINGSTOOL" compile "$ROOT/macos/l10n/Localizable.xcstrings" --output-directory "$APP/Contents/Resources" >/dev/null
+LOCALIZATIONS=""
+for lp in "$APP"/Contents/Resources/*.lproj(N); do LOCALIZATIONS+="<string>${lp:t:r}</string>"; done
+[[ -f "$APP/Contents/Resources/it.lproj/Localizable.strings" && -f "$APP/Contents/Resources/en.lproj/Localizable.strings" ]] \
+  || { echo "compilazione del catalogo delle lingue fallita"; exit 1; }
 
 echo "→ Sfondo"
 cp "$ROOT/macos/Background.jpg" "$APP/Contents/Resources/"
@@ -103,7 +119,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleShortVersionString</key><string>$VERSION</string>
   <key>CFBundleVersion</key><string>$BUILD</string>
   <key>CFBundleDevelopmentRegion</key><string>it</string>
-  <key>CFBundleLocalizations</key><array><string>it</string><string>en</string></array>
+  <key>CFBundleLocalizations</key><array>$LOCALIZATIONS</array>
   <key>LSMinimumSystemVersion</key><string>26.0</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
   <key>NSHighResolutionCapable</key><true/>
