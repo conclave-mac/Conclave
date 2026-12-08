@@ -86,9 +86,17 @@ function replaceForever(m: ModelDef, model: string, label: string): void {
   try { saveReplacement(m, old); } catch { /* resta valido almeno per questa sessione */ }
 }
 
+const generation = new Map<string, number>();
+const bump = (id: string) => generation.set(id, (generation.get(id) ?? 0) + 1);
+
 async function checkOne(m: ModelDef): Promise<void> {
-  if (!isAvailable(m)) { health.set(m.id, { status: "nokey" }); return; }
-  health.set(m.id, { status: "checking" });
+  // Se il controllo scade (checkGuarded) la generazione cambia: gli esiti tardivi di questa esecuzione si scartano,
+  // così non sovrascrivono lo stato di un controllo più recente né sondano oltre in parallelo.
+  const gen = generation.get(m.id) ?? 0;
+  const stale = () => (generation.get(m.id) ?? 0) !== gen;
+  const put = (h: Health) => { if (!stale()) health.set(m.id, h); };
+  if (!isAvailable(m)) { put({ status: "nokey" }); return; }
+  put({ status: "checking" });
   const provider = m.provider!;
   const fixed = m.model === AUTO ? undefined : m.model;
 
@@ -110,14 +118,14 @@ async function checkOne(m: ModelDef): Promise<void> {
       const old = m.label;
       replaceForever(m, AUTO, familyOf(voiceFamily(m)).label);
       chain = chain.filter((x) => x !== fixed);
-      health.set(m.id, { status: "checking", ...noted(`${old} non esiste più: ora la voce sceglie da sola il modello migliore`, "health_retired", old) });
+      put({ status: "checking", ...noted(`${old} non esiste più: ora la voce sceglie da sola il modello migliore`, "health_retired", old) });
     }
   }
   if (chain.length === 0) {
     // Famiglia rimasta solo a pagamento (es. DeepSeek tra i ":free" di OpenRouter, nov 2026): lo si dice,
     // così l'utente sa che deve sostituire la voce. La voce salvata resta com'è: cambiarla è una sua scelta.
     const paidOnly = catalogOk && catalog.some((c) => c.family === voiceFamily(m));
-    health.set(m.id, { status: "down", ...(paidOnly
+    put({ status: "down", ...(paidOnly
       ? noted("questa famiglia non ha più modelli gratuiti presso il provider: sostituisci la voce nelle Impostazioni", "health_paid_only")
       : noted("nessun modello di questa famiglia disponibile", "health_no_family_model")) });
     return;
@@ -129,18 +137,19 @@ async function checkOne(m: ModelDef): Promise<void> {
   const prevNote = prev?.note ? { note: prev.note, note_code: prev.note_code, note_args: prev.note_args } : undefined;
   for (const name of chain.slice(0, MAX_REPLACEMENT_PROBES)) {
     const r = await probe(provider, name);
+    if (stale()) return;
     if (r.status === "ok") {
       const rest = chain.filter((x) => x !== name);
       const first = fixed && m.model !== AUTO ? fixed : undefined;
       const nota = prevNote ?? (first && name !== first ? noted(`${first} non risponde: uso ${name}`, "health_using_other", first, name) : undefined);
-      health.set(m.id, { status: "ok", using: name, chain: [name, ...rest], ...nota });
+      put({ status: "ok", using: name, chain: [name, ...rest], ...nota });
       return;
     }
     if (r.status === "busy") lastBusy = true;
-    if (r.status === "auth") { health.set(m.id, { status: "down", ...noted("chiave non valida", "health_invalid_key") }); return; }
+    if (r.status === "auth") { put({ status: "down", ...noted("chiave non valida", "health_invalid_key") }); return; }
     notes.push(`${name}: ${r.status}`);
   }
-  health.set(m.id, lastBusy
+  put(lastBusy
     ? { status: "busy", chain, ...noted("tutte le varianti sono sovraccariche: durante il dibattito riproverà", "health_all_busy") }
     : { status: "down", chain, ...noted(`non risponde nessuna variante (${notes.slice(0, 3).join(", ")})`, "health_no_variant", notes.slice(0, 3).join(", ")) });
 }
@@ -151,6 +160,7 @@ async function checkOne(m: ModelDef): Promise<void> {
  */
 export async function checkGuarded(m: ModelDef, check: (m: ModelDef) => Promise<void> = checkOne, timeoutMs = VOICE_TIMEOUT_MS): Promise<void> {
   let timer: ReturnType<typeof setTimeout> | undefined;
+  bump(m.id);
   try {
     // Tempo massimo per voce: una voce che non risponde (ogni variante attende fino a 45 s) non tiene "in corso"
     // il controllo per minuti, né fa aspettare le altre voci dello stesso provider (si controllano in sequenza).
@@ -158,6 +168,7 @@ export async function checkGuarded(m: ModelDef, check: (m: ModelDef) => Promise<
       check(m),
       new Promise<void>((resolve) => {
         timer = setTimeout(() => {
+          bump(m.id);
           if (health.get(m.id)?.status === "checking" || !health.has(m.id)) {
             health.set(m.id, { status: "down", ...noted("non ha risposto nel tempo previsto", "health_timeout") });
           }
