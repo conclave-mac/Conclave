@@ -612,8 +612,5 @@ struct CardView: View {
     }
 
     /// L'errore del motore è "ha saltato questo round (<motivo>)": si mostra solo il motivo.
-    static func reason(_ err: String) -> String {
-        guard err.hasPrefix("ha saltato"), let open = err.firstIndex(of: "("), err.hasSuffix(")") else { return err }
-        return String(err[err.index(after: open)..<err.index(before: err.endIndex)])
-    }
+    static func reason(_ err: String) -> String { SkippedRound.reason(err) }
 }
