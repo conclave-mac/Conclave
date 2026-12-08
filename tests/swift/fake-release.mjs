@@ -1,6 +1,9 @@
 #!/usr/bin/env node
 // Release finta di GitHub per provare l'aggiornamento in-app senza rete (vedi COUNCIL_UPDATE_API in CLAUDE.md).
-// Uso: node tests/swift/fake-release.mjs <porta> [file.dmg] [versione] [KB/s]
+// Uso: [FAKE_RELEASE_NOTES=<file.md>|long] node tests/swift/fake-release.mjs <porta> [file.dmg] [versione] [KB/s]
+//   FAKE_RELEASE_NOTES: note della release (`body`) da un file Markdown, o "long" per note lunghe già pronte
+//   (titoli, elenchi, codice, tabella, parti generate da GitHub da togliere): servono a provare la finestra delle
+//   novità e il suo ScrollView. Senza, la nota resta quella breve di sempre.
 //   senza DMG serve 60 MB casuali: il download dura abbastanza per premere ⌘Q a metà (la verifica poi
 //   fallirebbe su hdiutil, mai sull'SHA256); con un DMG vero di `scripts/make-dmg.sh` si prova anche
 //   l'installazione. App: COUNCIL_DATA=<tmp> COUNCIL_UPDATE_API=http://127.0.0.1:<porta>/latest
@@ -15,6 +18,36 @@ const dmgPath = process.argv[3] && process.argv[3] !== "-" ? process.argv[3] : n
 const version = process.argv[4] ?? "99.0.0";
 const rate = Number(process.argv[5] ?? 1024) * 1024; // byte al secondo
 const dmg = dmgPath ? readFileSync(dmgPath) : randomBytes(60 * 1024 * 1024);
+const LONG_NOTES = [
+  "### Added",
+  "",
+  ...Array.from({ length: 12 }, (_, i) => `- **Novità ${i + 1}**: descrizione abbastanza lunga da andare a capo nella finestra delle novità, con \`codice\` e un [link](https://github.com/krites-mac/Krites).`),
+  "",
+  "### Changed",
+  "",
+  "1. Primo cambiamento numerato.",
+  "2. Secondo cambiamento, con un elenco annidato:",
+  "   - voce annidata A",
+  "   - voce annidata B",
+  "",
+  "| Cosa | Prima | Dopo |",
+  "|---|---|---|",
+  "| Note | 600 caratteri | intere |",
+  "| Finestra | NSAlert | SwiftUI |",
+  "",
+  "```sh",
+  "shasum -a 256 -c SHA256SUMS.txt --ignore-missing",
+  "```",
+  "",
+  "> Citazione finale per controllare lo scorrimento fino in fondo.",
+  "",
+  "## What's Changed",
+  "* fix something by @someone in https://github.com/krites-mac/Krites/pull/1",
+  "",
+  "**Full Changelog**: https://github.com/krites-mac/Krites/compare/v0.1.0...v99.0.0",
+].join("\n");
+const notesArg = process.env.FAKE_RELEASE_NOTES;
+const body = !notesArg ? "Release finta per le prove." : notesArg === "long" ? LONG_NOTES : readFileSync(notesArg, "utf8");
 const name = `Krites-${version}-${arch() === "arm64" ? "apple-silicon" : "intel"}.dmg`;
 const sums = `${createHash("sha256").update(dmg).digest("hex")}  ${name}\n`;
 const base = `http://127.0.0.1:${port}`;
@@ -25,7 +58,7 @@ const server = createServer((req, res) => {
     log(200);
     res.writeHead(200, { "content-type": "application/json" });
     res.end(JSON.stringify({
-      tag_name: `v${version}`, html_url: `${base}/page`, body: "Release finta per le prove.",
+      tag_name: `v${version}`, html_url: `${base}/page`, body,
       assets: [
         { name, browser_download_url: `${base}/${name}` },
         { name: "SHA256SUMS.txt", browser_download_url: `${base}/SHA256SUMS.txt` },
@@ -54,4 +87,4 @@ const server = createServer((req, res) => {
     res.writeHead(404).end();
   }
 });
-server.listen(port, "127.0.0.1", () => console.log(`release finta ${version} su ${base}/latest (${name}, ${dmg.length} byte, ${rate} B/s)`));
+server.listen(port, "127.0.0.1", () => console.log(`release finta ${version} su ${base}/latest (${name}, ${dmg.length} byte, ${rate} B/s, note di ${body.length} caratteri)`));
