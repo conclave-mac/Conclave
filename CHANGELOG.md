@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.3] - 2026-12-08
+
+### Added
+- Six new interface languages: Spanish, French, German, Brazilian Portuguese, Simplified Chinese and Japanese. Pick one in Settings ▸ General, or let Krites follow the system. Languages Krites does not support now fall back to English.
+- Update notes window, like most Mac apps: the full release notes in a scrollable box, with Skip This Version, Later and Install Update. Clicking the update button in the sidebar opens it first.
+
+### Changed
+- The update status in the sidebar has its own full-width row above Settings, with a progress bar and percentage while downloading.
+- Each model keeps the same answer letter across follow-up questions, and the verdict shows the right names in every turn.
+- Buttons in Settings, Models and the welcome guide follow the app's own style; About has a link to the website.
+- Translations moved to a String Catalog; CONTRIBUTING explains how to add a language.
+
+### Fixed
+- The live debate no longer jumps or shows an empty area when a phase ends, and a running follow-up opened from the history starts at the bottom.
+- A round a model skipped is recognized from a flag the engine now saves, not from the error text.
+
 ## [0.6.2] - 2026-12-07
 
 ### Changed
@@ -396,7 +412,8 @@ versions.
 - Data folder `0700`, files `0600`; atomic writes for settings and health cache.
 - Claude CLI run without tools, MCP servers or user settings, and stopped on shutdown.
 
-[Unreleased]: https://github.com/krites-mac/Krites/compare/v0.6.2...HEAD
+[Unreleased]: https://github.com/krites-mac/Krites/compare/v0.6.3...HEAD
+[0.6.3]: https://github.com/krites-mac/Krites/releases/tag/v0.6.3
 [0.6.2]: https://github.com/krites-mac/Krites/releases/tag/v0.6.2
 [0.6.1]: https://github.com/krites-mac/Krites/releases/tag/v0.6.1
 [0.6.0]: https://github.com/krites-mac/Krites/releases/tag/v0.6.0
