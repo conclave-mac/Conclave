@@ -410,3 +410,79 @@ SCENARIOS.va = async function va() {
   return [true, `lettere conservate nei turni (${JSON.stringify(l2)}), voce nuova con lettera mai usata`, secs()];
 };
 DESCR.va = "lettere stabili nei turni del consiglio";
+
+// ---------- ka, kb: giudice di riserva esterno e round saltato con `skipped` ----------
+
+// P0.3: il giudice scelto partecipa e fallisce come giudice (scrive solo il titolo) → la riserva esterna (giudice
+// predefinito, non partecipante) scrive il verdetto. Il prompt di ciascun giudice dice la sua partecipazione,
+// judge_used descrive la riserva (participated false) su messaggio e done, judgeParticipated di start resta del primo.
+SCENARIOS.ka = async function ka() {
+  const started = Date.now();
+  const secs = () => (Date.now() - started) / 1000;
+  const { startExtraEngine: start } = await import("./chiavi.mjs");
+  const { followOn: follow } = await import("./streaming.mjs");
+  const voice = (id, model) => ({ id, label: `Ka ${id}`, kind: "openai", provider: "chaos", family: id, model, default: false });
+  const tok = randomBytes(32).toString("hex");
+  const e = await start({
+    providers: { chaos: { name: "Chaos", baseUrl: `http://127.0.0.1:${ctx.mockPort}/v1`, keyEnv: "CHAOS_KEY" } },
+    judge: voice("ext", "ok-b"),
+    models: [voice("tj", "titleonly"), voice("oa", "ok-a")],
+  }, JSON.stringify({ token: tok, keys: { CHAOS_KEY } }));
+  const h = authed(tok);
+  const call = (method, path, body) => api(method, path, { port: e.port, headers: h, body });
+  for (let i = 0; i < 60; i++) {
+    const r = await call("GET", "/api/models");
+    if (r.status === 200 && !r.body.checking) break;
+    await new Promise((ok) => setTimeout(ok, 300));
+  }
+  const tag = "mo0ka-judge";
+  const post = await call("POST", "/api/debates", { question: QUESTION(tag), models: ["tj", "oa"], rounds: 0, judge: "tj", claudeModel: "sonnet" });
+  if (post.status !== 201) return [false, `POST → ${post.status}`, secs()];
+  const { events, timedOut } = await follow(e.port, h, post.body.id, 90_000);
+  if (timedOut) return [false, "nessun done entro 90 s", secs()];
+  const state = (await call("GET", `/api/debates/${post.body.id}`)).body;
+  const wrong = [];
+  const expected = { id: "ext", label: "Ka ext", participated: false };
+  const start0 = events.find((x) => x.type === "start");
+  if (start0?.judgeParticipated !== true) wrong.push(`start.judgeParticipated ${start0?.judgeParticipated}`);
+  if (!events.some((x) => x.type === "error" && x.phase === "verdict" && x.modelId === "judge:tj")) wrong.push("nessun errore del giudice scelto");
+  const msg = events.find((x) => x.type === "message" && x.phase === "verdict");
+  if (msg?.modelId !== "judge:ext") wrong.push(`verdetto da ${msg?.modelId}`);
+  if (JSON.stringify(msg?.judge_used) !== JSON.stringify(expected)) wrong.push(`message.judge_used ${JSON.stringify(msg?.judge_used)}`);
+  const done = events.find((x) => x.type === "done");
+  if (done?.status !== "done" || JSON.stringify(done?.judge_used) !== JSON.stringify(expected)) wrong.push(`done ${done?.status} judge_used ${JSON.stringify(done?.judge_used)}`);
+  const v = verdictRow(state);
+  if (JSON.stringify(v?.judge_used) !== JSON.stringify(expected)) wrong.push(`GET judge_used ${JSON.stringify(v?.judge_used)}`);
+  if (!(v?.content ?? "").startsWith("> Giudice di riserva: Ka ext")) wrong.push("verdetto senza la riga del giudice di riserva");
+  const judges = (await promptsOf(tag)).filter((p) => p.phase === "verdict");
+  const first = judges.find((p) => p.model === "titleonly");
+  const reserve = judges.find((p) => p.model === "ok-b");
+  if (!first?.system.includes("Hai fatto parte anche tu") || first.system.includes("Non hai partecipato")) wrong.push("prompt del giudice scelto: non dice che ha partecipato");
+  if (!reserve?.system.includes("Non hai partecipato") || reserve.system.includes("Hai fatto parte")) wrong.push("prompt della riserva esterna: non dice che non ha partecipato");
+  if (wrong.length) return [false, wrong.slice(0, 4).join("; "), secs()];
+  return [true, "giudice partecipante fallito → riserva esterna: prompt «Non hai partecipato», judge_used participated false su message, done e GET", secs()];
+};
+DESCR.ka = "giudice scelto partecipante che fallisce → riserva esterna (prompt e judge_used)";
+
+// P2.6: round saltato con il campo additivo `skipped: true` sull'evento error e sul messaggio salvato; l'errore della
+// risposta iniziale (voce esclusa) e gli altri messaggi non l'hanno.
+SCENARIOS.kb = async function kb() {
+  const started = Date.now();
+  const secs = () => (Date.now() - started) / 1000;
+  const r = await debate("kb-skip", ["ok-a", "flaky-critique", "empty"], 1, "ok-a", 90_000);
+  const bad = expectDone(r, 90);
+  if (bad) return [false, bad, secs()];
+  const wrong = [];
+  const ev = r.events.find((x) => x.type === "error" && x.modelId === "flaky-critique");
+  if (ev?.phase !== "critique" || ev.skipped !== true || !ev.error.startsWith("ha saltato")) wrong.push(`evento del round saltato: ${JSON.stringify(ev)?.slice(0, 120)}`);
+  const ini = r.events.find((x) => x.type === "error" && x.modelId === "empty");
+  if (!ini || "skipped" in ini) wrong.push(`errore iniziale: ${JSON.stringify(ini)?.slice(0, 120)}`);
+  const rows = r.state?.messages ?? [];
+  const row = rows.find((m) => m.model_id === "flaky-critique" && m.phase === "critique");
+  if (row?.skipped !== true) wrong.push(`messaggio salvato: skipped ${row?.skipped}`);
+  const others = rows.filter((m) => m !== row && "skipped" in m);
+  if (others.length) wrong.push(`${others.length} altri messaggi con skipped`);
+  if (wrong.length) return [false, wrong.slice(0, 4).join("; "), secs()];
+  return [true, "skipped true su evento e messaggio del round saltato, assente altrove", secs()];
+};
+DESCR.kb = "round saltato: campo skipped su evento error e messaggio";
