@@ -530,6 +530,29 @@ do {
     }
 }
 
+// Testi del motore con codici (note di fase, "Fonti", avviso di troncatura, passi della ricerca).
+var nt = running()
+translated.applyEvent("phase", ["phase": "critique", "note": "Round saltati: x", "note_code": "rounds_skipped_single"], to: &nt)
+check(nt.phases.first?.note, "[Round saltati: ha risposto un solo modello, non c'è nessuno con cui discutere.]", "nota di fase: tradotta dal codice")
+var nt2 = running()
+translated.applyEvent("phase", ["phase": "final", "note": "Round 3 saltato: testo nuovo del motore"], to: &nt2)
+check(nt2.phases.first?.note, "Round 3 saltato: testo nuovo del motore", "nota di fase: senza codice resta il testo del motore")
+var nt3 = running()
+red.fill(&nt3, [["model_id": "_note", "phase": "final", "content": "Round 3 saltato: x", "error_code": "round3_skipped"]])
+check(nt3.phases.first?.note, "Round 3 saltato: nessun partecipante ha cambiato posizione.", "nota salvata: codice in error_code (L identità)")
+check(translated.localized("Testo\n\n## Fonti\n- [a](https://a.it)\n\n[…risposta troncata dal limite di lunghezza]"),
+      "Testo\n\n## [Fonti]\n- [a](https://a.it)\n\n[[…risposta troncata dal limite di lunghezza]]", "fonti e troncatura: righe intere tradotte")
+check(translated.localized("## Fonti del dossier"), "## [Fonti del dossier]", "fonti del dossier tradotte")
+check(translated.localized("vedi ## Fonti qui, e ## Fontine"), "vedi ## Fonti qui, e ## Fontine", "fonti: solo righe intere")
+let steps = "**Passi della ricerca**\n\n- …altri 3 passi prima\n- Pagina aperta: [a.it/x](https://a.it/x) — non riuscita\n- Ricerca: «gatti » neri» — 2 fonti: [a.it](https://a.it), [b.it](https://b.it)\n- Ricerca: «cani» — 1 fonte: [c.it](https://c.it)\n- Ricerca: «x» — non riuscita\n\n---\n\nBozza"
+check(translated.localizedResearchProgress(steps).hasPrefix("**[Passi della ricerca]**\n\n"), true, "ricerca: titolo tradotto")
+check(translated.localizedResearchProgress(steps).contains("[- Pagina aperta: ][a.it/x](https://a.it/x) — [non riuscita]"), true, "ricerca: pagina non riuscita")
+check(translated.localizedResearchProgress(steps).contains("[- Ricerca: ]«cani» — [1 fonte]: [c.it](https://c.it)"), true, "ricerca: una fonte")
+check(translated.localizedResearchProgress(steps).contains("«gatti » neri» — [2 fonti]: [a.it](https://a.it)"), true, "ricerca: più fonti")
+check(translated.localizedResearchProgress(steps).contains("[- …altri 3 passi prima]"), true, "ricerca: passi precedenti")
+check(translated.localizedResearchProgress(steps).hasSuffix("\n\n---\n\nBozza"), true, "ricerca: la bozza non si tocca")
+check(red.localizedResearchProgress(steps), steps, "ricerca: con L identità il testo resta quello del motore")
+
 if failures.isEmpty {
     print("swift: \(total) prove, tutte passate")
 } else {

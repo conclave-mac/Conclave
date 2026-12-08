@@ -49,6 +49,17 @@ struct HealthDTO: Decodable, Equatable {
     let using: String?
     let note: String?
     let chain: [String]?
+    /// Codice stabile della nota e suoi argomenti (additivi: motori più vecchi non li mandano).
+    let noteCode: String?
+    let noteArgs: [String]?
+
+    enum CodingKeys: String, CodingKey {
+        case status, using, note, chain
+        case noteCode = "note_code", noteArgs = "note_args"
+    }
+
+    /// Nota tradotta (ripiego: il testo italiano del motore).
+    var noteText: String? { note.map { HealthNote.text(code: noteCode, args: noteArgs, raw: $0) } }
 }
 
 private struct ModelsResponse: Decodable {
@@ -137,10 +148,20 @@ final class ModelsModel: ObservableObject {
     }
 
     /// "Aggiorna stato": il motore riprova davvero ogni voce; si rilegge lo stato finché il controllo è in corso.
+    /// Il motore dà a ogni voce un tempo massimo (90 s), ma più voci dello stesso provider si controllano in sequenza:
+    /// si attende fino a 10 minuti e, se il motore non risponde per 5 letture di fila, ci si ferma (lo spinner non resta acceso).
     func recheckHealth() async {
         _ = try? await send("POST", "/api/health", body: Data("{}".utf8))
-        for _ in 0..<45 {
-            await refreshHealth()
+        var failures = 0
+        for _ in 0..<300 {
+            if let r = try? await get("/api/models", as: ModelsResponse.self) {
+                failures = 0
+                health = Dictionary(r.models.map { ($0.id, $0.health) }, uniquingKeysWith: { a, _ in a })
+                checking = r.checking ?? false
+            } else {
+                failures += 1
+                if failures >= 5 { checking = false; break }
+            }
             if !checking { break }
             try? await Task.sleep(for: .seconds(2))
         }
@@ -553,7 +574,7 @@ struct ModelsTab: View {
                 Spacer(minLength: 12)
                 StatusLabel(text: statusText(h), status: h?.status)
             }
-            if let note = h?.note {
+            if let note = h?.noteText {
                 Text(note).font(Brand.Fonts.small).foregroundStyle(Brand.secondaryText)
                     .fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
             } else if h?.status == "nokey" {

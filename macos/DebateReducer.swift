@@ -180,7 +180,7 @@ struct DebateReducer {
             d.statusText = statusText("running")
         case "phase":
             let phase = e["phase"] as? String ?? ""
-            let note = e["note"] as? String
+            let note = (e["note"] as? String).map { noteText(e["note_code"] as? String, $0) }
             if phase == "verdict" { d.statusText = L("Il giudice sta valutando…"); d.judging = true; break }
             if phase == "answer" {
                 if d.answer == nil { d.answer = CardState(id: "answer", title: L("Risposta rapida")) }
@@ -217,12 +217,13 @@ struct DebateReducer {
                 // Compresa la ricerca sul web, di cui arrivano i passi. Solo card ancora in attesa: un pezzo in ritardo non riapre una risposta già arrivata.
                 guard let p = d.phases.first(where: { $0.id == phase }),
                       p.cards.first(where: { $0.id == modelId })?.waiting ?? true else { break }
-                upsert(&d, phase: phase, modelId: modelId) { $0.partial = text.isEmpty ? nil : text; $0.partialModel = model }
+                let shown = phase == "research" ? localizedResearchProgress(text) : text
+                upsert(&d, phase: phase, modelId: modelId) { $0.partial = shown.isEmpty ? nil : shown; $0.partialModel = model }
             }
         case "message":
             let phase = e["phase"] as? String ?? ""
             let modelId = e["modelId"] as? String ?? ""
-            let text = e["text"] as? String ?? ""
+            let text = localized(e["text"] as? String ?? "")
             if phase == "verdict" {
                 d.verdictDraft = nil
                 d.verdict = text
@@ -451,12 +452,14 @@ struct DebateReducer {
             let phase = m["phase"] as? String ?? ""
             if ["_meta", "_attachments", "_user"].contains(mid) { continue }
             if mid == "_note" {
-                if let i = d.phases.firstIndex(where: { $0.id == phase }) { d.phases[i].note = m["content"] as? String }
-                else { d.phases.append(PhaseState(id: phase, title: phaseTitles[phase] ?? phase, note: m["content"] as? String, cards: [])) }
+                // Il codice della nota sta in `error_code` della riga `_note` (vedi `orchestrator.ts`).
+                let note = (m["content"] as? String).map { noteText(m["error_code"] as? String, $0) }
+                if let i = d.phases.firstIndex(where: { $0.id == phase }) { d.phases[i].note = note }
+                else { d.phases.append(PhaseState(id: phase, title: phaseTitles[phase] ?? phase, note: note, cards: [])) }
                 continue
             }
             let change: (inout CardState) -> Void = {
-                $0.text = m["content"] as? String
+                $0.text = (m["content"] as? String).map(localized)
                 $0.error = m["error"] as? String
                 $0.errorCode = m["error_code"] as? String
                 $0.skipped = SkippedRound.isSkipped(m, error: $0.error)
@@ -469,7 +472,7 @@ struct DebateReducer {
                     d.verdictBy = judgeName(mid.replacingOccurrences(of: "judge:", with: ""), in: d)
                     Self.applyJudgeUsed(m["judge_used"], into: &d)
                     // Il verdetto del dibattito originale arriva da `debates.verdict`.
-                    if d.turn > 0 { d.verdict = v }
+                    if d.turn > 0 { d.verdict = localized(v) }
                     if let c = m["confidence"] as? String { d.confidence = c }
                 }
                 continue
@@ -481,5 +484,62 @@ struct DebateReducer {
             upsert(&d, phase: phase, modelId: mid, change)
         }
         d.phases.sort { Self.sortIndex($0.id) < Self.sortIndex($1.id) }
+    }
+}
+
+// MARK: Testi del motore con codici o formati fissi
+extension DebateReducer {
+    /// Nota di fase dal suo codice (`note_code`, oppure `error_code` della riga `_note`); senza codice noto, il testo del motore.
+    func noteText(_ code: String?, _ raw: String) -> String {
+        switch code {
+        case "research_unavailable": return L("Ricerca sul web non disponibile: serve Claude oppure una chiave Groq con GPT-OSS.")
+        case "rounds_skipped_single": return L("Round saltati: ha risposto un solo modello, non c'è nessuno con cui discutere.")
+        case "round3_skipped": return L("Round 3 saltato: nessun partecipante ha cambiato posizione.")
+        default: return raw
+        }
+    }
+
+    static let truncationMark = "[…risposta troncata dal limite di lunghezza]"
+
+    /// Testi fissi che il motore aggiunge alle risposte e al verdetto (avviso di troncatura, titoli "Fonti"):
+    /// si traducono solo se sono righe intere identiche, il resto del testo non si tocca.
+    func localized(_ text: String) -> String {
+        guard text.contains(Self.truncationMark) || text.contains("## Fonti") else { return text }
+        return text.split(separator: "\n", omittingEmptySubsequences: false).map { line -> String in
+            switch line {
+            case Substring(Self.truncationMark): return L(Self.truncationMark)
+            case "## Fonti": return "## " + L("Fonti")
+            case "## Fonti del dossier": return "## " + L("Fonti del dossier")
+            default: return String(line)
+            }
+        }.joined(separator: "\n")
+    }
+
+    /// Passi della ricerca sul web (testo mostrato mentre lavora, scritto da `research.ts`: `progressText`).
+    /// Si traducono le parti fisse di ogni riga; una riga dal formato inatteso resta com'è.
+    func localizedResearchProgress(_ text: String) -> String {
+        guard text.contains("**Passi della ricerca**") else { return text }
+        let failed = " — non riuscita"
+        return text.split(separator: "\n", omittingEmptySubsequences: false).map { sub -> String in
+            var line = String(sub)
+            if line == "**Passi della ricerca**" { return "**" + L("Passi della ricerca") + "**" }
+            if line.hasPrefix("- …altri "), line.hasSuffix(" passi prima"),
+               let n = Int(line.dropFirst("- …altri ".count).dropLast(" passi prima".count)) {
+                return String(format: L("- …altri %d passi prima"), n)
+            }
+            var fail = ""
+            if line.hasSuffix(failed) { line.removeLast(failed.count); fail = " — " + L("non riuscita") }
+            if line.hasPrefix("- Pagina aperta: ") { return L("- Pagina aperta: ") + line.dropFirst("- Pagina aperta: ".count) + fail }
+            if line.hasPrefix("- Ricerca: «"), let close = line.range(of: "»", options: .backwards) {
+                let query = line[line.index(line.startIndex, offsetBy: "- Ricerca: «".count)..<close.lowerBound]
+                var rest = String(line[close.upperBound...])
+                if rest.hasPrefix(" — 1 fonte: ") { rest = " — " + L("1 fonte") + ": " + rest.dropFirst(" — 1 fonte: ".count) }
+                else if rest.hasPrefix(" — "), let r = rest.range(of: " fonti: "), let n = Int(rest[rest.index(rest.startIndex, offsetBy: 3)..<r.lowerBound]) {
+                    rest = " — " + String(format: L("%d fonti"), n) + ": " + rest[r.upperBound...]
+                }
+                return L("- Ricerca: ") + "«" + query + "»" + rest + fail
+            }
+            return String(sub)
+        }.joined(separator: "\n")
     }
 }
