@@ -95,7 +95,8 @@ extension DebateView {
     func restoreReading(_ proxy: ScrollViewProxy) {
         let saved = ReadingPositions.load(debate.id)
         // Discussione in corso senza una posizione salvata più in alto: si apre in fondo e si segue.
-        guard let snap = saved ?? (debate.isRunning ? ReadingPositions.Snapshot(pinned: true) : nil) else { return }
+        // Vale anche per una domanda di seguito in corso: `debate.isRunning` è lo stato del dibattito originale.
+        guard let snap = saved ?? (debate.isRunning || runningTurn != nil ? ReadingPositions.Snapshot(pinned: true) : nil) else { return }
         reading.userMoved = false
         if snap.pinned {
             pinned = true

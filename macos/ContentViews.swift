@@ -148,7 +148,9 @@ struct DebateView: View {
         self.debate = debate
         self.saveFile = saveFile
         _watchedLive = State(initialValue: debate.isRunning)
-        _pinned = State(initialValue: debate.isRunning)
+        // Come una chat di Claude aperta mentre risponde: si parte agganciati in fondo anche se a scrivere è
+        // una domanda di seguito (lo stato della discussione resta quello del dibattito originale, concluso).
+        _pinned = State(initialValue: debate.isRunning || debate.turns.contains(where: \.isRunning))
     }
 
     /// Domanda di seguito in corso, se c'è.
@@ -162,11 +164,15 @@ struct DebateView: View {
           // resta fisso sotto (fuori dalla vista che scorre).
           VStack(spacing: 0) {
             ScrollView {
-                // Come la chat di Claude, la storia è una pila pigra (si costruiscono solo le righe vicine alla
-                // parte visibile); la coda, cioè l'ultima fase col verdetto oppure l'ultima domanda di
-                // seguito, è una pila normale: lì arriva il testo e lì sta la vista agganciata in fondo, e con
-                // le sole altezze stimate della pila pigra restava vuota per secondi. La divisione dipende
-                // dalla posizione, non da `isRunning`: alla fine del dibattito non si sposta niente.
+                // Come la chat di Claude, che non virtualizza i messaggi mostrati (il "resnap" del
+                // `ResizeObserver` funziona perché le altezze sono vere): la parte che può ancora crescere è una
+                // pila normale. Senza domande di seguito è tutto lo svolgimento col verdetto; con le domande di
+                // seguito è l'ultimo turno, e la pila pigra tiene solo la storia (dibattito e turni conclusi).
+                // Con la sola ultima fase nella coda, a ogni cambio di fase la fase finita passava nella pila
+                // pigra con altezze stimate: l'altezza del contenuto crollava e poi oscillava di migliaia di
+                // punti, e la vista agganciata finiva dove non c'erano righe costruite (area bianca).
+                // La divisione dipende dalla posizione, non da `isRunning`: alla fine del dibattito non si
+                // sposta niente.
                 VStack(alignment: .leading, spacing: 0) {
                     LazyVStack(alignment: .leading, spacing: 0) {
                         DebateHeader(store: store, debate: debate, questionExpanded: $questionExpanded)
@@ -189,12 +195,12 @@ struct DebateView: View {
                         if !debate.phases.isEmpty {
                             courseHeading.padding(.top, 32)
                                 .padding(.bottom, 16)
-                            ForEach(Array(debate.phases.dropLast(debate.turns.isEmpty ? 1 : 0)), id: \.id) { p in
-                                phaseRows(p, last: p.id == debate.phases.last?.id)
-                            }
                         }
 
                         if !debate.turns.isEmpty {
+                            ForEach(debate.phases, id: \.id) { p in
+                                phaseRows(p, last: p.id == debate.phases.last?.id)
+                            }
                             verdictRow
                             ForEach(Array(debate.turns.dropLast()), id: \.turn) { t in turnRows(t) }
                         }
@@ -202,7 +208,7 @@ struct DebateView: View {
 
                     // Coda.
                     if debate.turns.isEmpty {
-                        ForEach(Array(debate.phases.suffix(1)), id: \.id) { p in phaseRows(p, last: true) }
+                        ForEach(debate.phases, id: \.id) { p in phaseRows(p, last: p.id == debate.phases.last?.id) }
                         verdictRow
                     } else {
                         ForEach(Array(debate.turns.suffix(1)), id: \.turn) { t in turnRows(t) }
@@ -325,7 +331,7 @@ struct DebateView: View {
             // Come nella chat di Claude: un pulsante rotondo con la freccia, in basso al centro,
             // compare quando non si è in fondo (dal vivo: quando ci si è sganciati).
             .overlay(alignment: .bottom) {
-                let live = debate.isRunning
+                let live = debate.isRunning || runningTurn != nil
                 let show = live ? !pinned : awayFromBottom
                 ZStack {
                 if show {
