@@ -126,19 +126,23 @@ private struct UpdateNotesView: View {
                 HStack(spacing: 8) {
                     Button(L("Salta questa versione")) { respond(.skip) }
                         .buttonStyle(.brand)
+                        .fixedSize()
                     Spacer(minLength: 16)
                     Button(L("Più tardi")) { respond(.later) }
                         .buttonStyle(.brand)
+                        .fixedSize()
                         .keyboardShortcut(.cancelAction)
                     Button(installable ? L("Installa l'aggiornamento") : L("Apri la pagina del download…")) { respond(.install) }
                         .buttonStyle(.brandProminent)
                         .keyboardShortcut(.defaultAction)
+                        .fixedSize()
                 }
                 .padding(.top, 4)
             }
         }
         .padding(20)
-        .frame(width: 560)
+        // Larga abbastanza per i tre pulsanti interi anche in tedesco e francese.
+        .frame(width: 640)
         .background(Brand.canvas)
     }
 }
