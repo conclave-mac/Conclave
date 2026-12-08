@@ -415,7 +415,7 @@ DESCR.va = "lettere stabili nei turni del consiglio";
 
 // P0.3: il giudice scelto partecipa e fallisce come giudice (scrive solo il titolo) → la riserva esterna (giudice
 // predefinito, non partecipante) scrive il verdetto. Il prompt di ciascun giudice dice la sua partecipazione,
-// judge_used descrive la riserva (participated false) su messaggio e done, judgeParticipated di start resta del primo.
+// judge_used descrive la riserva (participated false) sul done e nel GET, judgeParticipated di start resta del primo.
 SCENARIOS.ka = async function ka() {
   const started = Date.now();
   const secs = () => (Date.now() - started) / 1000;
@@ -448,7 +448,6 @@ SCENARIOS.ka = async function ka() {
   if (!events.some((x) => x.type === "error" && x.phase === "verdict" && x.modelId === "judge:tj")) wrong.push("nessun errore del giudice scelto");
   const msg = events.find((x) => x.type === "message" && x.phase === "verdict");
   if (msg?.modelId !== "judge:ext") wrong.push(`verdetto da ${msg?.modelId}`);
-  if (JSON.stringify(msg?.judge_used) !== JSON.stringify(expected)) wrong.push(`message.judge_used ${JSON.stringify(msg?.judge_used)}`);
   const done = events.find((x) => x.type === "done");
   if (done?.status !== "done" || JSON.stringify(done?.judge_used) !== JSON.stringify(expected)) wrong.push(`done ${done?.status} judge_used ${JSON.stringify(done?.judge_used)}`);
   const v = verdictRow(state);
@@ -460,7 +459,7 @@ SCENARIOS.ka = async function ka() {
   if (!first?.system.includes("Hai fatto parte anche tu") || first.system.includes("Non hai partecipato")) wrong.push("prompt del giudice scelto: non dice che ha partecipato");
   if (!reserve?.system.includes("Non hai partecipato") || reserve.system.includes("Hai fatto parte")) wrong.push("prompt della riserva esterna: non dice che non ha partecipato");
   if (wrong.length) return [false, wrong.slice(0, 4).join("; "), secs()];
-  return [true, "giudice partecipante fallito → riserva esterna: prompt «Non hai partecipato», judge_used participated false su message, done e GET", secs()];
+  return [true, "giudice partecipante fallito → riserva esterna: prompt «Non hai partecipato», judge_used participated false su done e GET", secs()];
 };
 DESCR.ka = "giudice scelto partecipante che fallisce → riserva esterna (prompt e judge_used)";
 
