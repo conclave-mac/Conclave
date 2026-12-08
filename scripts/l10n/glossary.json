@@ -1,0 +1,210 @@
+{
+  "_about": "Glossary for Krites UI translations. Source language: Italian (keys). English is a translation like the others. Keep terms consistent across the whole catalog; regenerate nothing from this file, it is read by humans and translators.",
+  "terms": {
+    "consiglio": {
+      "en": "council",
+      "es": "consejo",
+      "fr": "conseil",
+      "de": "Rat",
+      "pt-BR": "conselho",
+      "zh-Hans": "议会",
+      "ja": "評議会"
+    },
+    "giudice": {
+      "en": "judge",
+      "es": "juez",
+      "fr": "juge",
+      "de": "Richter",
+      "pt-BR": "juiz",
+      "zh-Hans": "评审",
+      "ja": "審査役"
+    },
+    "verdetto": {
+      "en": "verdict",
+      "es": "veredicto",
+      "fr": "verdict",
+      "de": "Urteil",
+      "pt-BR": "veredito",
+      "zh-Hans": "裁决",
+      "ja": "判定"
+    },
+    "round": {
+      "en": "round",
+      "es": "ronda",
+      "fr": "tour",
+      "de": "Runde",
+      "pt-BR": "rodada",
+      "zh-Hans": "轮",
+      "ja": "ラウンド"
+    },
+    "voce / partecipante": {
+      "en": "voice / participant",
+      "es": "voz / participante",
+      "fr": "voix / participant",
+      "de": "Stimme / Teilnehmer",
+      "pt-BR": "voz / participante",
+      "zh-Hans": "成员 / 参与者",
+      "ja": "メンバー / 参加者"
+    },
+    "risposta rapida": {
+      "en": "quick answer",
+      "es": "respuesta rápida",
+      "fr": "réponse rapide",
+      "de": "Schnellantwort",
+      "pt-BR": "resposta rápida",
+      "zh-Hans": "快速回答",
+      "ja": "クイック回答"
+    },
+    "discussione": {
+      "en": "discussion",
+      "es": "debate",
+      "fr": "discussion",
+      "de": "Diskussion",
+      "pt-BR": "discussão",
+      "zh-Hans": "讨论",
+      "ja": "議論"
+    },
+    "seguito (domanda di seguito)": {
+      "en": "follow-up",
+      "es": "seguimiento",
+      "fr": "question de suivi",
+      "de": "Folgefrage",
+      "pt-BR": "pergunta complementar",
+      "zh-Hans": "追问",
+      "ja": "追加の質問"
+    },
+    "risposta": {
+      "en": "answer",
+      "es": "respuesta",
+      "fr": "réponse",
+      "de": "Antwort",
+      "pt-BR": "resposta",
+      "zh-Hans": "回答",
+      "ja": "回答"
+    },
+    "critica": {
+      "en": "critique",
+      "es": "crítica",
+      "fr": "critique",
+      "de": "Kritik",
+      "pt-BR": "crítica",
+      "zh-Hans": "评议",
+      "ja": "批評"
+    },
+    "revisione": {
+      "en": "revision",
+      "es": "revisión",
+      "fr": "révision",
+      "de": "Überarbeitung",
+      "pt-BR": "revisão",
+      "zh-Hans": "修订",
+      "ja": "修正"
+    },
+    "posizione finale": {
+      "en": "final position",
+      "es": "posición final",
+      "fr": "position finale",
+      "de": "Endposition",
+      "pt-BR": "posição final",
+      "zh-Hans": "最终立场",
+      "ja": "最終見解"
+    },
+    "riserva (modello di riserva)": {
+      "en": "fallback",
+      "es": "alternativa",
+      "fr": "secours",
+      "de": "Ersatz",
+      "pt-BR": "reserva",
+      "zh-Hans": "备用",
+      "ja": "予備"
+    },
+    "famiglia (di modelli)": {
+      "en": "family",
+      "es": "familia",
+      "fr": "famille",
+      "de": "Familie",
+      "pt-BR": "família",
+      "zh-Hans": "系列",
+      "ja": "ファミリー"
+    },
+    "provider": {
+      "en": "provider",
+      "es": "proveedor",
+      "fr": "fournisseur",
+      "de": "Anbieter",
+      "pt-BR": "provedor",
+      "zh-Hans": "提供商",
+      "ja": "プロバイダ"
+    },
+    "chiave API": {
+      "en": "API key",
+      "es": "clave de API",
+      "fr": "clé d’API",
+      "de": "API-Schlüssel",
+      "pt-BR": "chave de API",
+      "zh-Hans": "API 密钥",
+      "ja": "APIキー"
+    },
+    "Portachiavi": {
+      "en": "Keychain",
+      "es": "Llavero",
+      "fr": "Trousseau",
+      "de": "Schlüsselbund",
+      "pt-BR": "Chaves",
+      "zh-Hans": "钥匙串",
+      "ja": "キーチェーン"
+    },
+    "motore": {
+      "en": "engine",
+      "es": "motor",
+      "fr": "moteur",
+      "de": "Engine",
+      "pt-BR": "motor",
+      "zh-Hans": "引擎",
+      "ja": "エンジン"
+    },
+    "Impostazioni": {
+      "en": "Settings",
+      "es": "Ajustes",
+      "fr": "Réglages",
+      "de": "Einstellungen",
+      "pt-BR": "Ajustes",
+      "zh-Hans": "设置",
+      "ja": "設定"
+    },
+    "ricerca sul web": {
+      "en": "web research",
+      "es": "búsqueda web",
+      "fr": "recherche web",
+      "de": "Websuche",
+      "pt-BR": "pesquisa na web",
+      "zh-Hans": "网络检索",
+      "ja": "Web検索"
+    },
+    "allegato": {
+      "en": "attachment",
+      "es": "adjunto",
+      "fr": "pièce jointe",
+      "de": "Anhang",
+      "pt-BR": "anexo",
+      "zh-Hans": "附件",
+      "ja": "添付ファイル"
+    },
+    "fiducia": {
+      "en": "confidence",
+      "es": "confianza",
+      "fr": "confiance",
+      "de": "Konfidenz",
+      "pt-BR": "confiança",
+      "zh-Hans": "置信度",
+      "ja": "信頼度"
+    }
+  },
+  "rules": [
+    "Keep Krites, Claude, Gemini, Groq, OpenRouter, Qwen, GPT-OSS, Mistral, Nemotron, macOS, Mac, API, token names untranslated.",
+    "Keep every placeholder exactly: %@, %d, %lld, %1$@, %2$d, %%, %.1f, in the same count; reorder only with positional forms (%1$@).",
+    "Keep Markdown (**, *, `code`, links) and \\n line breaks as in the English value.",
+    "Use Apple's macOS terminology for the language (Settings/Réglages/Einstellungen, Keychain/Trousseau/Schlüsselbund…), title case only where English uses it for menus and buttons in German/English conventions.",
+    "Short labels (buttons, toolbar, pills) must stay short: at most ~40% longer than English; check with scripts/l10n/check-lengths.mjs."
+  ]
+}
