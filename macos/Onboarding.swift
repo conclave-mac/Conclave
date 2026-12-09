@@ -68,6 +68,10 @@ final class Onboarding: ObservableObject {
     var fillExample: (String) -> Void = { _ in }
     private var sheet: NSWindow?
     private var checkGeneration = 0
+    /// Un controllo di Claude è in corso (evita processi sovrapposti ai ritorni in primo piano).
+    private var claudeCheckRunning = false
+    /// Ricontrollo di Claude quando l'app torna in primo piano mentre il foglio è aperto.
+    private var activeObserver: NSObjectProtocol?
     /// La prima apertura usa la lettura delle chiavi fatta da `init` di SettingsModel (Portachiavi: 0,2–1 s).
     private var presentedOnce = false
     /// In attesa che si chiuda un altro foglio della finestra principale.
@@ -86,9 +90,9 @@ final class Onboarding: ObservableObject {
         Self.providerIDs.compactMap { id in keys.providers[id] == nil ? nil : providerGuides.first { $0.id == id } }
     }
 
-    /// Voci che il consiglio avrà (stima): Claude 1, Gemini 1, Groq 2 (GPT-OSS e Qwen).
+    /// Voci che il consiglio avrà (stima): Claude 1, OpenRouter 2 (Nemotron e Gemma), Gemini 1, Groq 2 (GPT-OSS e Qwen).
     var voices: Int {
-        (claude == .ready ? 1 : 0) + (keys.hasKey("gemini") ? 1 : 0) + (keys.hasKey("groq") ? 2 : 0)
+        (claude == .ready ? 1 : 0) + (keys.hasKey("openrouter") ? 2 : 0) + (keys.hasKey("gemini") ? 1 : 0) + (keys.hasKey("groq") ? 2 : 0)
     }
 
     // MARK: Scelta di non vederlo più
@@ -143,7 +147,18 @@ final class Onboarding: ObservableObject {
         let s = NSWindow(contentViewController: host)
         s.styleMask = [.titled]
         sheet = s
+        activeObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.recheckClaudeOnActivation() }
+        }
         window.beginSheet(s)
+    }
+
+    /// Dopo l'installazione o l'accesso nel Terminale: al ritorno nell'app il passo Claude si aggiorna da solo.
+    private func recheckClaudeOnActivation() {
+        guard sheet != nil, step == .claude, claude != .ready, !claudeCheckRunning else { return }
+        recheckClaude(silent: true)
     }
 
     /// `done`: la guida non si riapre più da sola (Salta, Inizia). La chiusura per ⌘Q non conta come scelta.
@@ -151,17 +166,23 @@ final class Onboarding: ObservableObject {
         guard let s = sheet else { return }
         sheet = nil
         checkGeneration += 1
+        claudeCheckRunning = false
+        keys.openRouter.cancel()
+        if let o = activeObserver { NotificationCenter.default.removeObserver(o); activeObserver = nil }
         if done { Self.isDone = true }
         if let parent = s.sheetParent { parent.endSheet(s) } else { s.orderOut(nil) }
     }
 
-    func recheckClaude() {
+    /// `silent`: senza passare da "Cerco Claude Code…" (ricontrollo automatico, niente sfarfallio).
+    func recheckClaude(silent: Bool = false) {
         checkGeneration += 1
         let generation = checkGeneration
-        claude = .checking
+        if !silent { claude = .checking }
+        claudeCheckRunning = true
         Task {
             let status = await ClaudeDetector.detect()
             guard generation == checkGeneration else { return }
+            claudeCheckRunning = false
             claude = status
         }
     }
@@ -249,11 +270,21 @@ struct OnboardingView: View {
                 status(L("Claude trovato ✓"), L("Claude Code è installato e collegato: Claude può partecipare e fare da giudice."),
                        "checkmark.circle.fill", Brand.success)
             case .notConnected:
-                status(L("Claude Code non è collegato"), L("Apri il Terminale, scrivi claude e accedi con il tuo account Claude, poi premi Controlla di nuovo."),
+                status(L("Claude Code non è collegato"), L("Serve l'accesso con il tuo account Claude (abbonamento Pro o superiore)."),
                        "exclamationmark.triangle.fill", Brand.warning)
+                terminalSteps(command: Self.loginCommand, steps: [
+                    L("1. Copia il comando qui sotto."),
+                    L("2. Apri il Terminale, incolla e premi Invio: si apre il browser per accedere."),
+                    L("3. Torna qui: il controllo riparte da solo."),
+                ])
             case .missing:
                 status(L("Claude Code non è installato"), L("È facoltativo: serve un abbonamento Claude (Pro o superiore). Senza Claude bastano le chiavi gratuite del passo successivo."),
                        "info.circle.fill", Brand.secondaryText)
+                terminalSteps(command: Self.installCommand, steps: [
+                    L("1. Copia il comando qui sotto."),
+                    L("2. Apri il Terminale, incolla e premi Invio: l'installazione dura circa un minuto."),
+                    L("3. Torna qui: il controllo riparte da solo."),
+                ])
             }
             if model.claude != .ready && model.claude != .checking {
                 HStack(spacing: 8) {
@@ -267,6 +298,32 @@ struct OnboardingView: View {
                 }
             }
         }
+    }
+
+    private static let installCommand = "curl -fsSL https://claude.ai/install.sh | bash"
+    private static let loginCommand = "PATH=\"$HOME/.local/bin:$PATH\" claude auth login"
+
+    /// Istruzioni numerate + "Copia comando" e "Apri Terminale". L'app non esegue mai il comando da sola.
+    private func terminalSteps(command: String, steps: [String]) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            ForEach(steps, id: \.self) { Text($0).foregroundStyle(Brand.secondaryText) }
+            Text(command).font(.system(.body, design: .monospaced)).textSelection(.enabled)
+            HStack(spacing: 8) {
+                Button {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(command, forType: .string)
+                } label: {
+                    Label(command == Self.installCommand ? L("Copia comando di installazione") : L("Copia comando di accesso"),
+                          systemImage: "doc.on.doc")
+                }
+                Button {
+                    NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/Utilities/Terminal.app"))
+                } label: {
+                    Label(L("Apri Terminale"), systemImage: "terminal")
+                }
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private func status(_ title: String, _ detail: String, _ symbol: String, _ color: Color) -> some View {
@@ -287,9 +344,21 @@ struct OnboardingView: View {
         VStack(alignment: .leading, spacing: 12) {
             Text(L("Aggiungi una chiave gratuita")).font(Brand.Fonts.section)
             Text(model.claude == .ready
-                 ? L("Con Claude basta una chiave: Gemini è la più semplice, gratis e senza carta di credito (circa 2 minuti).")
-                 : L("Un consiglio vuole almeno due voci. Gemini è consigliata (gratis, circa 2 minuti); Groq, anche lei gratuita, aggiunge GPT-OSS e Qwen."))
+                 ? L("Con Claude basta un collegamento gratuito: OpenRouter (un clic) oppure una chiave di Gemini.")
+                 : L("Un consiglio vuole almeno due voci: OpenRouter ne aggiunge due con un clic; in alternativa Gemini (gratis, circa 2 minuti) e Groq."))
                 .fixedSize(horizontal: false, vertical: true)
+            if keys.providers["openrouter"] != nil {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(L("Consigliato: un clic")).font(Brand.Fonts.section)
+                    Text(L("OpenRouter aggiunge Nemotron e Gemma, gratis e senza carta di credito: basta accedere nel browser."))
+                        .foregroundStyle(Brand.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                    OpenRouterConnectView(model: keys)
+                }
+                .padding(12)
+                .background(RoundedRectangle(cornerRadius: 8).strokeBorder(Brand.hairline))
+                Text(L("Oppure incolla una chiave a mano:")).foregroundStyle(Brand.secondaryText)
+            }
             ForEach(model.guides) { guide in
                 OnboardingKeyRow(guide: guide, keys: keys, recommended: guide.id == "gemini")
             }

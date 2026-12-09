@@ -1881,6 +1881,194 @@
         }
       }
     },
+    "1. Copia il comando qui sotto." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Kopiere den Befehl unten."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Copy the command below."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Copia el comando de abajo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Copie la commande ci-dessous."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. 下のコマンドをコピーします。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Copie o comando abaixo."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. 复制下面的命令。"
+          }
+        }
+      }
+    },
+    "2. Apri il Terminale, incolla e premi Invio: l'installazione dura circa un minuto." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2. Öffne das Terminal, füge ihn ein und drücke die Eingabetaste: Die Installation dauert etwa eine Minute."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2. Open Terminal, paste it and press Return: installing takes about a minute."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2. Abre Terminal, pégalo y pulsa Intro: la instalación dura aproximadamente un minuto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2. Ouvre Terminal, colle-la et appuie sur Entrée : l'installation dure environ une minute."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2. ターミナルを開いて貼り付け、Returnキーを押します。インストールには約1分かかります。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2. Abra o Terminal, cole e pressione Return: a instalação leva cerca de um minuto."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2. 打开“终端”，粘贴并按下回车：安装大约需要一分钟。"
+          }
+        }
+      }
+    },
+    "2. Apri il Terminale, incolla e premi Invio: si apre il browser per accedere." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2. Öffne das Terminal, füge ihn ein und drücke die Eingabetaste: Der Browser öffnet sich zur Anmeldung."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2. Open Terminal, paste it and press Return: your browser opens to sign in."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2. Abre Terminal, pégalo y pulsa Intro: se abre el navegador para iniciar sesión."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2. Ouvre Terminal, colle-la et appuie sur Entrée : le navigateur s'ouvre pour te connecter."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2. ターミナルを開いて貼り付け、Returnキーを押します。ブラウザが開くのでサインインします。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2. Abra o Terminal, cole e pressione Return: o navegador abre para você entrar."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2. 打开“终端”，粘贴并按下回车：浏览器会打开以便登录。"
+          }
+        }
+      }
+    },
+    "3. Torna qui: il controllo riparte da solo." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3. Komm hierher zurück: Die Prüfung startet von selbst neu."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3. Come back here: the check restarts by itself."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3. Vuelve aquí: la comprobación se reinicia sola."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3. Reviens ici : la vérification repart toute seule."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3. ここに戻ると、確認が自動でやり直されます。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3. Volte aqui: a verificação recomeça sozinha."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3. 回到这里：检查会自动重新开始。"
+          }
+        }
+      }
+    },
     "A crediti: 5 $ di prova per 30 giorni (serve la carta), poi a pagamento." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4603,6 +4791,53 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "打开 OpenRouter 并注册。"
+          }
+        }
+      }
+    },
+    "Apri Terminale" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminal öffnen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Terminal"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir Terminal"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir Terminal"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ターミナルを開く"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir o Terminal"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开“终端”"
           }
         }
       }
@@ -7803,6 +8038,53 @@
         }
       }
     },
+    "Collega OpenRouter" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRouter verbinden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect OpenRouter"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectar OpenRouter"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecter OpenRouter"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRouterを接続"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectar o OpenRouter"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接 OpenRouter"
+          }
+        }
+      }
+    },
     "Collegamenti" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7846,6 +8128,100 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "链接"
+          }
+        }
+      }
+    },
+    "Collegamento annullato o rifiutato nel browser." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbindung im Browser abgebrochen oder abgelehnt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connection cancelled or refused in the browser."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conexión cancelada o rechazada en el navegador."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connexion annulée ou refusée dans le navigateur."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ブラウザで接続がキャンセルまたは拒否されました。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conexão cancelada ou recusada no navegador."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接在浏览器中被取消或拒绝。"
+          }
+        }
+      }
+    },
+    "Collegamento scaduto: dal browser non è arrivata nessuna risposta. Riprova." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeitüberschreitung: Vom Browser kam keine Antwort. Versuche es erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connection timed out: no answer came back from the browser. Try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiempo de espera agotado: el navegador no ha respondido. Inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Délai dépassé : le navigateur n'a pas répondu. Réessaie."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接続がタイムアウトしました。ブラウザから応答がありませんでした。もう一度お試しください。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tempo esgotado: o navegador não respondeu. Tente novamente."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接超时：浏览器没有响应。请重试。"
           }
         }
       }
@@ -8226,6 +8602,53 @@
         }
       }
     },
+    "Con Claude basta un collegamento gratuito: OpenRouter (un clic) oppure una chiave di Gemini." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit Claude genügt eine kostenlose Verbindung: OpenRouter (ein Klick) oder ein Gemini-Schlüssel."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "With Claude, one free connection is enough: OpenRouter (one click) or a Gemini key."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con Claude basta una conexión gratuita: OpenRouter (un clic) o una clave de Gemini."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avec Claude, une connexion gratuite suffit : OpenRouter (un clic) ou une clé Gemini."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claudeがあれば、無料の接続が1つあれば十分です。OpenRouter（ワンクリック）またはGeminiのキーを使います。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Com o Claude, basta uma conexão gratuita: OpenRouter (um clique) ou uma chave do Gemini."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有了 Claude，只需一个免费连接：OpenRouter（一键）或 Gemini 密钥。"
+          }
+        }
+      }
+    },
     "Con Claude basta una chiave: Gemini è la più semplice, gratis e senza carta di credito (circa 2 minuti)." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8414,6 +8837,53 @@
         }
       }
     },
+    "Connessione non riuscita. Controlla la rete e riprova." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbindung fehlgeschlagen. Prüfe dein Netzwerk und versuche es erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connection failed. Check your network and try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Error de conexión. Comprueba la red e inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Échec de la connexion. Vérifie ton réseau et réessaie."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接続に失敗しました。ネットワークを確認してもう一度お試しください。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falha na conexão. Verifique a rede e tente novamente."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接失败。请检查网络后重试。"
+          }
+        }
+      }
+    },
     "Consigliato" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8457,6 +8927,53 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "推荐"
+          }
+        }
+      }
+    },
+    "Consigliato: un clic" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empfohlen: ein Klick"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recommended: one click"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recomendado: un clic"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recommandé : un clic"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "おすすめ：ワンクリック"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recomendado: um clique"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "推荐：一键完成"
           }
         }
       }
@@ -8927,6 +9444,100 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "拷贝"
+          }
+        }
+      }
+    },
+    "Copia comando di accesso" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anmeldebefehl kopieren"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy Sign-In Command"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiar comando de inicio de sesión"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copier la commande de connexion"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サインイン用コマンドをコピー"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiar Comando de Login"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拷贝登录命令"
+          }
+        }
+      }
+    },
+    "Copia comando di installazione" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installationsbefehl kopieren"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy Install Command"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiar comando de instalación"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copier la commande d'installation"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "インストール用コマンドをコピー"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiar Comando de Instalação"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拷贝安装命令"
           }
         }
       }
@@ -14524,6 +15135,53 @@
         }
       }
     },
+    "Impossibile aprire il collegamento locale per il ritorno dal browser. Incolla la chiave a mano." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die lokale Verbindung für die Rückkehr aus dem Browser konnte nicht geöffnet werden. Füge den Schlüssel von Hand ein."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't open the local connection for the browser to return to. Paste the key by hand."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo abrir la conexión local para el regreso desde el navegador. Pega la clave a mano."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible d'ouvrir la connexion locale pour le retour du navigateur. Colle la clé à la main."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ブラウザから戻るためのローカル接続を開けませんでした。キーを手動で貼り付けてください。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível abrir a conexão local para o retorno do navegador. Cole a chave manualmente."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法打开用于从浏览器返回的本地连接。请手动粘贴密钥。"
+          }
+        }
+      }
+    },
     "Impossibile avviare il motore: %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -14990,6 +15648,53 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "等待中"
+          }
+        }
+      }
+    },
+    "In attesa del browser…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Warten auf den Browser …"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting for the browser…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esperando al navegador…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En attente du navigateur…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ブラウザを待っています…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aguardando o navegador…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在等待浏览器…"
           }
         }
       }
@@ -21574,6 +22279,147 @@
         }
       }
     },
+    "OpenRouter aggiunge Nemotron e Gemma, gratis e senza carta di credito: basta accedere nel browser." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRouter fügt Nemotron und Gemma hinzu, kostenlos und ohne Kreditkarte: Melde dich einfach im Browser an."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRouter adds Nemotron and Gemma, free and without a credit card: just sign in in your browser."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRouter añade Nemotron y Gemma, gratis y sin tarjeta de crédito: solo tienes que iniciar sesión en el navegador."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRouter ajoute Nemotron et Gemma, gratuitement et sans carte bancaire : il suffit de se connecter dans le navigateur."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRouterはNemotronとGemmaを無料でクレジットカードなしで追加します。ブラウザでサインインするだけです。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O OpenRouter adiciona Nemotron e Gemma, de graça e sem cartão de crédito: basta entrar no navegador."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRouter 会免费添加 Nemotron 和 Gemma，无需信用卡：只需在浏览器中登录。"
+          }
+        }
+      }
+    },
+    "OpenRouter ha rifiutato lo scambio (errore %d). Riprova." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRouter hat den Austausch abgelehnt (Fehler %d). Versuche es erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRouter refused the exchange (error %d). Try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRouter ha rechazado el intercambio (error %d). Inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRouter a refusé l'échange (erreur %d). Réessaie."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRouterが交換を拒否しました（エラー %d）。もう一度お試しください。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O OpenRouter recusou a troca (erro %d). Tente novamente."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRouter 拒绝了此次交换（错误 %d）。请重试。"
+          }
+        }
+      }
+    },
+    "Oppure incolla una chiave a mano:" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oder füge einen Schlüssel von Hand ein:"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or paste a key by hand:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O pega una clave a mano:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ou colle une clé à la main :"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "または、キーを手動で貼り付けます："
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ou cole uma chave manualmente:"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "或者手动粘贴密钥："
+          }
+        }
+      }
+    },
     "PDF" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -24394,6 +25240,53 @@
         }
       }
     },
+    "Ricollega OpenRouter" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRouter erneut verbinden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconnect OpenRouter"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconectar OpenRouter"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconnecter OpenRouter"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRouterを再接続"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconectar o OpenRouter"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新连接 OpenRouter"
+          }
+        }
+      }
+    },
     "Ridimensiona" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -26603,6 +27496,53 @@
         }
       }
     },
+    "Salvataggio in corso: riprova tra un attimo." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speichern läuft: Versuche es gleich noch einmal."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saving in progress: try again in a moment."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardado en curso: inténtalo de nuevo en un momento."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrement en cours : réessaie dans un instant."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存中です。少し待ってからもう一度お試しください。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salvamento em andamento: tente novamente em instantes."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在保存：请稍后再试。"
+          }
+        }
+      }
+    },
     "Salvataggio…" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -27449,6 +28389,53 @@
         }
       }
     },
+    "Serve l'accesso con il tuo account Claude (abbonamento Pro o superiore)." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es ist eine Anmeldung mit deinem Claude-Konto nötig (Pro-Abo oder höher)."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude sign-in is required (Pro subscription or higher)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hace falta iniciar sesión con tu cuenta de Claude (suscripción Pro o superior)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il faut se connecter avec ton compte Claude (abonnement Pro ou supérieur)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claudeアカウントでのサインインが必要です（Proプラン以上）。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "É necessário entrar com sua conta Claude (assinatura Pro ou superior)."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要使用你的 Claude 账户登录（Pro 或更高订阅）。"
+          }
+        }
+      }
+    },
     "Servizi" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -27586,6 +28573,53 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "仅在你想为议会增加更多成员时才需要。"
+          }
+        }
+      }
+    },
+    "Si apre il browser: accedi o registrati su OpenRouter e torna qui. Niente chiavi da copiare." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Browser öffnet sich: Melde dich bei OpenRouter an oder registriere dich und komm hierher zurück. Kein Schlüssel zum Kopieren."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your browser opens: sign in or sign up on OpenRouter and come back here. No keys to copy."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se abre el navegador: inicia sesión o regístrate en OpenRouter y vuelve aquí. Sin claves que copiar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le navigateur s'ouvre : connecte-toi ou inscris-toi sur OpenRouter, puis reviens ici. Aucune clé à copier."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ブラウザが開きます。OpenRouterにサインインまたは登録して、ここに戻ってください。キーをコピーする必要はありません。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O navegador abre: entre ou cadastre-se no OpenRouter e volte aqui. Nenhuma chave para copiar."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "浏览器将会打开：登录或注册 OpenRouter，然后回到这里。无需复制密钥。"
           }
         }
       }
@@ -29137,6 +30171,53 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "议会至少需要两位成员。推荐 Gemini（免费，约 2 分钟）；同样免费的 Groq 可添加 GPT-OSS 和 Qwen。"
+          }
+        }
+      }
+    },
+    "Un consiglio vuole almeno due voci: OpenRouter ne aggiunge due con un clic; in alternativa Gemini (gratis, circa 2 minuti) e Groq." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Rat braucht mindestens zwei Stimmen: OpenRouter fügt mit einem Klick zwei hinzu; alternativ Gemini (kostenlos, etwa 2 Minuten) und Groq."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A council needs at least two voices: OpenRouter adds two with one click; alternatively Gemini (free, about 2 minutes) and Groq."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un consejo necesita al menos dos voces: OpenRouter añade dos con un clic; como alternativa, Gemini (gratis, unos 2 minutos) y Groq."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un conseil demande au moins deux voix : OpenRouter en ajoute deux en un clic ; sinon Gemini (gratuit, environ 2 minutes) et Groq."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "評議会には少なくとも2つの声が必要です。OpenRouterならワンクリックで2つ追加できます。代わりにGemini（無料、約2分）とGroqも使えます。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um conselho precisa de pelo menos duas vozes: o OpenRouter adiciona duas com um clique; como alternativa, Gemini (grátis, cerca de 2 minutos) e Groq."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "议会至少需要两个声音：OpenRouter 一键即可添加两个；也可以使用 Gemini（免费，约 2 分钟）和 Groq。"
           }
         }
       }

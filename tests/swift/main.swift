@@ -554,6 +554,145 @@ check(translated.localizedResearchProgress(steps).contains("[- …altri 3 passi 
 check(translated.localizedResearchProgress(steps).hasSuffix("\n\n---\n\nBozza"), true, "ricerca: la bozza non si tocca")
 check(red.localizedResearchProgress(steps), steps, "ricerca: con L identità il testo resta quello del motore")
 
+// MARK: OpenRouterConnect (OAuth PKCE)
+
+final class Box<T>: @unchecked Sendable { var value: T; init(_ v: T) { value = v } }
+
+@MainActor func waitUntil(_ seconds: Double = 3, _ cond: @MainActor () async -> Bool) async -> Bool {
+    let end = Date().addingTimeInterval(seconds)
+    while Date() < end { if await cond() { return true }; try? await Task.sleep(nanoseconds: 20_000_000) }
+    return await cond()
+}
+
+/// GET su un URL; restituisce lo stato HTTP, o nil se la connessione fallisce.
+func httpStatus(_ s: String) async -> Int? {
+    guard let u = URL(string: s) else { return nil }
+    let session = URLSession(configuration: .ephemeral)
+    defer { session.finishTasksAndInvalidate() }
+    guard let (_, r) = try? await session.data(from: u) else { return nil }
+    return (r as? HTTPURLResponse)?.statusCode
+}
+
+check(OpenRouterConnect.codeChallenge(for: "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"),
+      "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM", "PKCE: vettore RFC 7636")
+let rnd = OpenRouterConnect.randomURLSafe(bytes: 32)
+check(rnd.count, 43, "random: 32 byte in base64url senza padding")
+check(rnd.contains(where: { "+/=".contains($0) }), false, "random: alfabeto URL-safe")
+check(OpenRouterConnect.randomURLSafe(bytes: 32) != rnd, true, "random: valori diversi")
+
+check(OpenRouterConnect.parseCallback(requestLine: "GET /callback/abc?code=XYZ HTTP/1.1\r\n", expectedNonce: "abc"), .code("XYZ"), "callback: valido")
+check(OpenRouterConnect.parseCallback(requestLine: "GET /callback/abc?code=XYZ&x=1 HTTP/1.1", expectedNonce: "abc"), .code("XYZ"), "callback: altri parametri")
+check(OpenRouterConnect.parseCallback(requestLine: "GET /callback/zzz?code=XYZ HTTP/1.1", expectedNonce: "abc"), .notFound, "callback: nonce sbagliato")
+check(OpenRouterConnect.parseCallback(requestLine: "GET /altro?code=XYZ HTTP/1.1", expectedNonce: "abc"), .notFound, "callback: altro percorso")
+check(OpenRouterConnect.parseCallback(requestLine: "POST /callback/abc?code=XYZ HTTP/1.1", expectedNonce: "abc"), .notFound, "callback: solo GET")
+check(OpenRouterConnect.parseCallback(requestLine: "GET /callback/abc?error=access_denied HTTP/1.1", expectedNonce: "abc"), .denied, "callback: error")
+check(OpenRouterConnect.parseCallback(requestLine: "GET /callback/abc?error=x&code=XYZ HTTP/1.1", expectedNonce: "abc"), .denied, "callback: error prevale")
+check(OpenRouterConnect.parseCallback(requestLine: "GET /callback/abc HTTP/1.1", expectedNonce: "abc"), .denied, "callback: senza code")
+check(OpenRouterConnect.parseCallback(requestLine: "GET /callback/abc?code= HTTP/1.1", expectedNonce: "abc"), .denied, "callback: code vuoto")
+check(OpenRouterConnect.parseCallback(requestLine: "", expectedNonce: "abc"), .notFound, "callback: riga vuota")
+check(OpenRouterConnect.parseCallback(requestLine: "garbage", expectedNonce: "abc"), .notFound, "callback: riga senza senso")
+
+let authURL = OpenRouterConnect.authorizationURL(base: URL(string: "https://openrouter.ai/auth")!, port: 5555, nonce: "n0nce", verifier: "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk")
+check(authURL?.absoluteString,
+      "https://openrouter.ai/auth?callback_url=http%3A%2F%2Flocalhost%3A5555%2Fcallback%2Fn0nce&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256", "URL di autorizzazione")
+
+/// Porta e percorso del callback ricavati dall'URL di autorizzazione.
+func callbackBase(_ auth: URL) -> (port: String, path: String)? {
+    guard let cb = URLComponents(url: auth, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "callback_url" })?.value,
+          let u = URL(string: cb), let p = u.port else { return nil }
+    return (String(p), u.path)
+}
+
+@MainActor func flowTests() async {
+    for host in ["localhost", "127.0.0.1", "[::1]"] {
+        let got = Box<(String, String)?>(nil)
+        let conn = OpenRouterConnect(exchange: { code, verifier in
+            got.value = (code, verifier)
+            return "sk-or-test"
+        })
+        let key = Box<String?>(nil)
+        let ready = Box<(port: String, path: String, challenge: String)?>(nil)
+        conn.start(open: { url in
+            let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+            let ch = items.first(where: { $0.name == "code_challenge" })?.value ?? ""
+            if let b = callbackBase(url) { ready.value = (b.port, b.path, ch) }
+        }, onKey: { key.value = $0 })
+        check(conn.state, .waiting, "flusso \(host): in attesa")
+        _ = await waitUntil { ready.value != nil }
+        guard let r = ready.value else { check(false, true, "flusso \(host): open chiamato"); conn.cancel(); continue }
+        let s1 = await httpStatus("http://\(host):\(r.port)/callback/sbagliato?code=X")
+        let s2 = await httpStatus("http://\(host):\(r.port)/altro?code=X")
+        check([s1, s2], [404, 404], "flusso \(host): nonce o percorso sbagliato = 404")
+        check(conn.state, .waiting, "flusso \(host): dopo il 404 resta in attesa")
+        let ok = await httpStatus("http://\(host):\(r.port)\(r.path)?code=CODICE")
+        check(ok, 200, "flusso \(host): callback valido = 200")
+        _ = await waitUntil { key.value != nil && conn.state == .idle }
+        check(key.value, "sk-or-test", "flusso \(host): la chiave arriva a onKey")
+        check(got.value?.0, "CODICE", "flusso \(host): scambio col codice")
+        check(got.value.map { OpenRouterConnect.codeChallenge(for: $0.1) }, r.challenge, "flusso \(host): verifier coerente con la challenge")
+        check(conn.state, .idle, "flusso \(host): torna idle")
+        check(await httpStatus("http://localhost:\(r.port)\(r.path)?code=ANCORA"), nil, "flusso \(host): listener chiuso dopo il successo")
+    }
+
+    // rifiuto: ?error=
+    do {
+        let conn = OpenRouterConnect(exchange: { _, _ in "mai" })
+        let ready = Box<(port: String, path: String)?>(nil)
+        let key = Box<String?>(nil)
+        conn.start(open: { if let b = callbackBase($0) { ready.value = b } }, onKey: { key.value = $0 })
+        _ = await waitUntil { ready.value != nil }
+        if let r = ready.value { _ = await httpStatus("http://localhost:\(r.port)\(r.path)?error=access_denied") }
+        _ = await waitUntil { conn.state != .waiting }
+        check(conn.state, .failed(.denied), "rifiuto: failed(denied)")
+        check(key.value, nil, "rifiuto: nessuna chiave")
+    }
+
+    // scambio fallito
+    do {
+        let conn = OpenRouterConnect(exchange: { _, _ in throw OpenRouterExchangeError.status(403) })
+        let ready = Box<(port: String, path: String)?>(nil)
+        conn.start(open: { if let b = callbackBase($0) { ready.value = b } }, onKey: { _ in })
+        _ = await waitUntil { ready.value != nil }
+        if let r = ready.value { _ = await httpStatus("http://localhost:\(r.port)\(r.path)?code=C") }
+        _ = await waitUntil { conn.state != .waiting }
+        check(conn.state, .failed(.exchange(403)), "scambio: failed(exchange(403))")
+    }
+    do {
+        let conn = OpenRouterConnect(exchange: { _, _ in throw URLError(.notConnectedToInternet) })
+        let ready = Box<(port: String, path: String)?>(nil)
+        conn.start(open: { if let b = callbackBase($0) { ready.value = b } }, onKey: { _ in })
+        _ = await waitUntil { ready.value != nil }
+        if let r = ready.value { _ = await httpStatus("http://localhost:\(r.port)\(r.path)?code=C") }
+        _ = await waitUntil { conn.state != .waiting }
+        check(conn.state, .failed(.network), "scambio: errore di rete = failed(network)")
+    }
+
+    // cancel chiude il listener
+    do {
+        let conn = OpenRouterConnect(exchange: { _, _ in "mai" })
+        let ready = Box<(port: String, path: String)?>(nil)
+        conn.start(open: { if let b = callbackBase($0) { ready.value = b } }, onKey: { _ in })
+        _ = await waitUntil { ready.value != nil }
+        conn.cancel()
+        check(conn.state, .idle, "cancel: torna idle")
+        if let r = ready.value {
+            _ = await waitUntil { await httpStatus("http://localhost:\(r.port)/callback/x") == nil }
+            check(await httpStatus("http://localhost:\(r.port)/callback/x"), nil, "cancel: listener chiuso")
+        } else { check(false, true, "cancel: open chiamato") }
+    }
+
+    // timeout
+    do {
+        let conn = OpenRouterConnect(exchange: { _, _ in "mai" }, timeout: 0.3)
+        let ready = Box<(port: String, path: String)?>(nil)
+        conn.start(open: { if let b = callbackBase($0) { ready.value = b } }, onKey: { _ in })
+        _ = await waitUntil { conn.state != .waiting }
+        check(conn.state, .failed(.timeout), "timeout: failed(timeout)")
+        if let r = ready.value { check(await httpStatus("http://localhost:\(r.port)/callback/x"), nil, "timeout: listener chiuso") }
+    }
+}
+await flowTests()
+
 if failures.isEmpty {
     print("swift: \(total) prove, tutte passate")
 } else {
