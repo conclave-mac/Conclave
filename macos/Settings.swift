@@ -307,6 +307,35 @@ final class SettingsModel: ObservableObject {
     var councilModels: [String: [CouncilModel]] = [:]   // per provider id
     var onSaved: (() -> Void)?
 
+    /// Collegamento a OpenRouter col browser (senza incollare la chiave): salva da solo, come "Salva e attiva".
+    let openRouter = OpenRouterConnect()
+    @Published var connectSaveError: String?
+
+    func connectOpenRouter() {
+        connectSaveError = nil
+        openRouter.start(open: { NSWorkspace.shared.open($0) }, onKey: { [weak self] key in
+            guard let self else { return }
+            // Si scrive solo la chiave di OpenRouter: altri campi modificati e non ancora salvati restano come sono.
+            guard !self.saving, let env = self.providers["openrouter"]?.keyEnv else {
+                self.connectSaveError = L("Salvataggio in corso: riprova tra un attimo.")
+                return
+            }
+            self.saving = true
+            defer { self.saving = false }
+            do {
+                try await Task.detached { try KeyStore.write([env: key]) }.value
+                self.keys["openrouter"] = key
+                self.loadedKeys["openrouter"] = key
+                self.touched.remove("openrouter")
+                self.tests["openrouter"] = .idle
+                self.dirty = self.providers.keys.contains { self.isChanged($0) }
+                self.onSaved?()
+            } catch {
+                self.connectSaveError = String(format: L("Impossibile salvare la chiave: %@"), error.localizedDescription)
+            }
+        })
+    }
+
     init() {
         var p: [String: ProviderConfig] = [:]
         let file = Paths.serverDir.appendingPathComponent("models.json")
@@ -868,6 +897,10 @@ struct ProviderKeyRow: View {
     /// I tre passi, sempre nello stesso ordine: aprire il sito, incollare la chiave, verificarla.
     private var editor: some View {
         VStack(alignment: .leading, spacing: 14) {
+            if guide.id == "openrouter" {
+                OpenRouterConnectView(model: model)
+                Text(L("Oppure incolla una chiave a mano:")).foregroundStyle(Brand.secondaryText)
+            }
             KeyStep(number: 1, title: guide.free
                     ? String(format: L("Crea una chiave gratuita sul sito di %@."), guide.name)
                     : String(format: L("Crea una chiave sul sito di %@ (a pagamento)."), guide.name)) {
