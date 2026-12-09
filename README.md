@@ -15,7 +15,7 @@ OpenRouter) or with your Claude subscription.
 Everything runs on your Mac: the app bundles a small local engine and talks only to the model
 providers you configure. No account, no server, no telemetry.
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![License: FSL-1.1-ALv2](https://img.shields.io/badge/license-FSL--1.1--ALv2-blue.svg)](LICENSE)
 ![macOS 26+](https://img.shields.io/badge/macOS-26%2B-black)
 ![Apple Silicon and Intel](https://img.shields.io/badge/Apple%20Silicon%20%2B%20Intel-native-black)
 ![Status: beta](https://img.shields.io/badge/status-beta-orange)
@@ -206,6 +206,11 @@ Two parts that talk only over local HTTP (JSON API + Server-Sent Events):
 
 ## License
 
-[MIT](LICENSE). Math formulas are typeset with [SwiftMath](https://github.com/mgriebling/SwiftMath)
+Krites is **source-available**, not open source: from version 0.6.4 it is released under the
+[Functional Source License 1.1](LICENSE) (FSL-1.1-ALv2). You may read, use, modify and redistribute it for any purpose
+except a competing commercial product or service; each version becomes Apache 2.0 two years after its release.
+The name "Krites", the logo and the app icon are not covered by the license. Earlier versions were released under the MIT License.
+
+Math formulas are typeset with [SwiftMath](https://github.com/mgriebling/SwiftMath)
 (MIT, vendored in `macos/vendor/SwiftMath`) and the Latin Modern Math font (GUST Font License). Krites is an independent project, not affiliated with Anthropic, Google, OpenAI
 or any other model provider.

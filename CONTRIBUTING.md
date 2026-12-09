@@ -94,4 +94,6 @@ See [SECURITY.md](SECURITY.md). Please do not open public issues for vulnerabili
 
 ## License
 
-By contributing, you agree that your contributions are licensed under the [MIT License](LICENSE).
+By contributing, you agree that your contributions are licensed under the project's [license](LICENSE) (FSL-1.1-ALv2),
+and you grant the maintainer a perpetual, irrevocable, worldwide right to use, modify, sublicense and relicense them,
+including in commercial versions of Krites. You confirm that you wrote the contribution or have the right to submit it.

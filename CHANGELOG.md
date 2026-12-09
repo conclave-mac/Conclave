@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.4] - 2026-12-09
+
+### Added
+
+- "Connect OpenRouter": one-click sign-in in the browser (OAuth PKCE); the key is saved in the Keychain, nothing to copy.
+- Gemma as a second free OpenRouter voice, so a single OpenRouter connection is enough for a council.
+- First-run guide, Claude step: copyable install and sign-in commands, "Open Terminal" and an automatic re-check when you come back to the app.
+
+### Changed
+
+- License: Functional Source License 1.1 (FSL-1.1-ALv2) from this version; earlier versions were MIT.
+
 ## [0.6.3] - 2026-12-08
 
 ### Added
@@ -413,6 +425,7 @@ versions.
 - Claude CLI run without tools, MCP servers or user settings, and stopped on shutdown.
 
 [Unreleased]: https://github.com/krites-mac/Krites/compare/v0.6.3...HEAD
+[0.6.4]: https://github.com/krites-mac/Krites/releases/tag/v0.6.4
 [0.6.3]: https://github.com/krites-mac/Krites/releases/tag/v0.6.3
 [0.6.2]: https://github.com/krites-mac/Krites/releases/tag/v0.6.2
 [0.6.1]: https://github.com/krites-mac/Krites/releases/tag/v0.6.1

@@ -1,7 +1,7 @@
 {
   "name": "krites",
-  "version": "0.6.3",
-  "license": "MIT",
+  "version": "0.6.4",
+  "license": "SEE LICENSE IN LICENSE",
   "private": true,
   "type": "module",
   "description": "Native macOS app where several AI models debate a question in rounds and a judge writes the verdict. Local-first.",
