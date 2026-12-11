@@ -10,6 +10,7 @@
 
 import AppKit
 import CryptoKit
+import os
 import Security
 import SwiftUI
 
@@ -205,6 +206,10 @@ enum UpdateCheck {
             }
         }
 
+        /// Diagnostica della verifica (Console.app: sottosistema del bundle, categoria "update"). Mai segreti:
+        /// solo codici OSStatus e il requisito di firma, che è pubblico (identificatore e certificato).
+        private static let log = Logger(subsystem: Bundle.main.bundleIdentifier ?? "io.github.peppolone.conclave", category: "update")
+
         @MainActor static var busy = false
         /// Pronto da installare alla chiusura dell'app (lo script parte in `applicationWillTerminate`).
         @MainActor private static var staged: Staged?
@@ -357,6 +362,7 @@ enum UpdateCheck {
             // la sua firma si ricontrolla subito prima dello scambio, altrimenti non si installa nulla.
             // Se il requisito non si legge, "never": lo script scarta la copia e riapre comunque l'app vecchia.
             let requirement = designatedRequirementText() ?? "never"
+            if requirement == "never" { log.error("requisito designato non leggibile: l'app nuova verrà scartata dallo script") }
             // Prima dello scambio nessun processo deve girare dal pacchetto: il motore che si sta
             // chiudendo (fino a 10 s) o una seconda istanza aperta nel frattempo. A questa si
             // toglierebbe l'app da sotto (e `open` riattiverebbe lei, non la versione nuova): niente
@@ -377,7 +383,11 @@ enum UpdateCheck {
               /usr/bin/open "${env[@]}" "$APP"
             }
             signed=1
-            /usr/bin/codesign --verify --deep --strict --test-requirement="=$REQ" "$NEW" 2>/dev/null || signed=0
+            # L'esito va nel registro di sistema (Console.app, processo "krites-update"): codice di uscita e messaggio di codesign.
+            out=$(/usr/bin/codesign --verify --deep --strict --test-requirement="=$REQ" "$NEW" 2>&1) || {
+              signed=0
+              /usr/bin/logger -t krites-update "firma non valida (codesign exit $?): $out; requisito: $REQ"
+            }
             for _ in $(seq 300); do kill -0 "$PID" 2>/dev/null || break; sleep 0.2; done
             for _ in $(seq 50); do inside || break; sleep 0.2; done
             if inside; then clean; exit 0; fi
@@ -463,15 +473,31 @@ enum UpdateCheck {
             return text as String
         }
 
+        private static func statusText(_ s: OSStatus) -> String {
+            (SecCopyErrorMessageString(s, nil) as String?) ?? "sconosciuto"
+        }
+
         /// La firma dell'app nuova deve soddisfare il requisito designato di quella in uso.
         private static func verify(_ app: URL, version: String) throws {
             var me: SecCode?, mine: SecStaticCode?, req: SecRequirement?, new: SecStaticCode?
-            guard SecCodeCopySelf([], &me) == errSecSuccess, let me,
-                  SecCodeCopyStaticCode(me, [], &mine) == errSecSuccess, let mine,
-                  SecCodeCopyDesignatedRequirement(mine, [], &req) == errSecSuccess, let req,
-                  SecStaticCodeCreateWithPath(app as CFURL, [], &new) == errSecSuccess, let new else { throw Failure.signature }
+            // Ogni passo registra l'OSStatus se fallisce; la logica di verifica è invariata.
+            func step(_ what: String, _ status: OSStatus) -> Bool {
+                if status != errSecSuccess { log.error("verifica firma: \(what, privacy: .public) fallito, OSStatus \(status) (\(Self.statusText(status), privacy: .public))") }
+                return status == errSecSuccess
+            }
+            guard step("SecCodeCopySelf", SecCodeCopySelf([], &me)), let me,
+                  step("SecCodeCopyStaticCode", SecCodeCopyStaticCode(me, [], &mine)), let mine,
+                  step("SecCodeCopyDesignatedRequirement", SecCodeCopyDesignatedRequirement(mine, [], &req)), let req,
+                  step("SecStaticCodeCreateWithPath", SecStaticCodeCreateWithPath(app as CFURL, [], &new)), let new else { throw Failure.signature }
             let flags = SecCSFlags(rawValue: UInt32(kSecCSCheckAllArchitectures) | UInt32(kSecCSStrictValidate) | UInt32(kSecCSCheckNestedCode))
-            guard SecStaticCodeCheckValidity(new, flags, req) == errSecSuccess else { throw Failure.signature }
+            var errors: Unmanaged<CFError>?
+            let check = SecStaticCodeCheckValidityWithErrors(new, flags, req, &errors)
+            guard check == errSecSuccess else {
+                var reqText: CFString?
+                SecRequirementCopyString(req, [], &reqText)
+                log.error("verifica firma: SecStaticCodeCheckValidity OSStatus \(check) (\(Self.statusText(check), privacy: .public)); dettaglio: \(errors?.takeRetainedValue().localizedDescription ?? "-", privacy: .public); requisito: \((reqText as String?) ?? "?", privacy: .public)")
+                throw Failure.signature
+            }
             let info = NSDictionary(contentsOf: app.appendingPathComponent("Contents/Info.plist"))
             guard info?["CFBundleIdentifier"] as? String == Bundle.main.bundleIdentifier,
                   info?["CFBundleShortVersionString"] as? String == version else { throw Failure.version }
