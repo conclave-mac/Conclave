@@ -268,6 +268,65 @@ final class CouncilStore: ObservableObject {
     /// Solo i ruoli delle voci che partecipano.
     var activeRoles: [String: String] { roles.filter { selected.contains($0.key) } }
 
+    // MARK: Consigli salvati
+
+    /// Composizioni con un nome (partecipanti, ruoli, giudice, ricerca, round), in `council.presets`. Un clic dal
+    /// composer le applica: si copiano nelle preferenze di sempre, che si salvano come ogni altra scelta.
+    @Published var presets: [CouncilPreset] = CouncilPreset.decode(UserDefaults.standard.data(forKey: "council.presets")) {
+        didSet { if let d = CouncilPreset.encode(presets) { UserDefaults.standard.set(d, forKey: "council.presets") } }
+    }
+
+    /// Consiglio che coincide con la scelta attuale (spunta nel menu), se ce n'è uno.
+    var activePresetID: UUID? {
+        presets.first {
+            Set($0.selected) == selected && $0.roles == activeRoles && $0.judge == judge && $0.webSearch == webSearch && $0.rounds == rounds
+        }?.id
+    }
+
+    /// Salva la composizione attuale col nome dato; con lo stesso nome di uno esistente lo sostituisce.
+    /// Ritorna false se il nome è vuoto o non c'è nessun partecipante.
+    @discardableResult
+    func savePreset(named raw: String) -> Bool {
+        let name = CouncilPreset.cleanName(raw)
+        guard !name.isEmpty, !selected.isEmpty else { return false }
+        var p = CouncilPreset(name: name, selected: selected.sorted(), roles: activeRoles, judge: judge, webSearch: webSearch, rounds: rounds)
+        if let i = presets.firstIndex(where: { CouncilPreset.sameName($0.name, name) }) {
+            p.id = presets[i].id
+            presets[i] = p
+        } else {
+            presets.append(p)
+        }
+        return true
+    }
+
+    /// Rinomina; false se il nome è vuoto o è già di un altro consiglio.
+    @discardableResult
+    func renamePreset(_ id: UUID, to raw: String) -> Bool {
+        let name = CouncilPreset.cleanName(raw)
+        guard !name.isEmpty, let i = presets.firstIndex(where: { $0.id == id }),
+              !presets.contains(where: { $0.id != id && CouncilPreset.sameName($0.name, name) }) else { return false }
+        presets[i].name = name
+        return true
+    }
+
+    func deletePreset(_ id: UUID) { presets.removeAll { $0.id == id } }
+
+    /// Applica il consiglio. Le voci non disponibili ora si saltano; se non ne resta nessuna non cambia nulla.
+    func applyPreset(_ id: UUID) {
+        guard let p = presets.first(where: { $0.id == id }) else { return }
+        let available = Set(p.selected).filter { v in voices.contains { $0.id == v } }
+        guard !available.isEmpty else {
+            startError = String(format: L("Nessun modello del consiglio «%@» è disponibile ora."), p.name)
+            return
+        }
+        startError = nil
+        selected = available
+        roles = p.roles.filter { available.contains($0.key) && ["devil", "checker"].contains($0.value) }
+        judge = p.judge == "claude" || voices.contains(where: { $0.id == p.judge }) ? p.judge : "claude"
+        webSearch = p.webSearch
+        rounds = min(max(p.rounds, 0), 3)
+    }
+
     var orderedSelection: [String] { voices.map(\.id).filter { selected.contains($0) } }
 
     var canStart: Bool {

@@ -124,3 +124,38 @@ struct AttachmentMeta: Equatable {
     let kind: AttachmentKind
     let chars: Int
 }
+
+/// Consiglio salvato: composizione del composer con un nome ("Fatti verificati"). Si salva in UserDefaults
+/// (`council.presets`, JSON); l'id è un UUID così rinominare non cambia l'identità.
+struct CouncilPreset: Codable, Identifiable, Equatable {
+    var id = UUID()
+    var name: String
+    /// Id delle voci partecipanti, in ordine alfabetico (confronto stabile).
+    var selected: [String]
+    /// Ruoli speciali per voce (`devil`, `checker`), solo delle voci partecipanti.
+    var roles: [String: String]
+    var judge: String
+    var webSearch: Bool
+    var rounds: Int
+
+    static let maxNameLength = 40
+
+    /// Nome ripulito: spazi e a capo ai margini tolti, interni ridotti a uno spazio; vuoto se non valido.
+    static func cleanName(_ s: String) -> String {
+        let t = s.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        return String(t.prefix(maxNameLength)).trimmingCharacters(in: .whitespaces)
+    }
+
+    /// Stesso nome senza distinguere maiuscole e accenti: due consigli non possono chiamarsi uguale.
+    static func sameName(_ a: String, _ b: String) -> Bool {
+        a.compare(b, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
+    }
+
+    /// Elenco da UserDefaults: dati illeggibili → vuoto (mai un'eccezione); voci con nome vuoto scartate.
+    static func decode(_ data: Data?) -> [CouncilPreset] {
+        guard let data, let list = try? JSONDecoder().decode([CouncilPreset].self, from: data) else { return [] }
+        return list.filter { !cleanName($0.name).isEmpty }
+    }
+
+    static func encode(_ list: [CouncilPreset]) -> Data? { try? JSONEncoder().encode(list) }
+}
