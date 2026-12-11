@@ -1,7 +1,14 @@
 // Tetto all'attesa in coda che non conta nella fase del verdetto (COUNCIL_QUEUE_CREDIT_MS).
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
+// Cartella dati propria: orchestrator.ts apre il DB, e i file di test girano in parallelo (stesso DB → "database is locked").
+const dataDir = mkdtempSync(join(tmpdir(), "council-unit-queue-"));
+process.env.COUNCIL_DATA = dataDir;
+test.after(() => rmSync(dataDir, { recursive: true, force: true }));
 process.env.COUNCIL_QUEUE_CREDIT_MS = "300";
 const { firstInChain } = await import("../../src/debate/orchestrator.ts");
 

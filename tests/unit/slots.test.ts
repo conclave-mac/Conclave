@@ -1,7 +1,15 @@
 // Richieste in volo per provider (P2.1a).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { providerSlots, acquireSlot, PROVIDER_SLOTS } from "../../src/adapters/openai-compat.ts";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+// Cartella dati propria: orchestrator.ts apre il DB, e i file di test girano in parallelo (stesso DB → "database is locked").
+const dataDir = mkdtempSync(join(tmpdir(), "council-unit-slots-"));
+process.env.COUNCIL_DATA = dataDir;
+test.after(() => rmSync(dataDir, { recursive: true, force: true }));
+const { providerSlots, acquireSlot, PROVIDER_SLOTS } = await import("../../src/adapters/openai-compat.ts");
 
 const prov = (baseUrl: string, extra: object = {}) => ({ name: "x", baseUrl, keyEnv: "X_KEY", ...extra }) as any;
 
