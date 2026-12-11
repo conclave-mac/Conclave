@@ -79,7 +79,8 @@ enum DebatePrint {
         return p
     }
 
-    private static func append(_ blocks: [MarkdownBlock], to out: NSMutableAttributedString, indent: CGFloat, color: NSColor = text) {
+    private static func append(_ blocks: [MarkdownBlock], to out: NSMutableAttributedString, indent: CGFloat, color: NSColor? = nil) {
+        let color = color ?? text
         for block in blocks {
             switch block {
             case let .heading(level, s):
