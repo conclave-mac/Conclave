@@ -186,6 +186,16 @@ struct ComposerView: View {
     /// File trascinati sopra il riquadro della domanda.
     @State private var dropTargeted = false
     @State private var pasteMonitor = AttachmentPasteMonitor()
+    /// Consigli salvati: finestra del nome (salva o rinomina) e conferma di eliminazione.
+    @State private var presetNaming: PresetNaming?
+    @State private var presetName = ""
+    @State private var presetToDelete: CouncilPreset?
+
+    enum PresetNaming: Identifiable {
+        case save
+        case rename(UUID)
+        var id: String { if case .rename(let u) = self { return u.uuidString } else { return "save" } }
+    }
 
     private var hasOtherVoices: Bool { store.voices.contains { !$0.isClaude } }
     private var troubled: [VoiceInfo] { store.voices.filter { $0.problem != nil } }
@@ -356,13 +366,13 @@ struct ComposerView: View {
     private var optionsRow: some View {
         VStack(alignment: .leading, spacing: 8) {
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 10) { roundsMenu; judgeMenu; rolesMenu; webToggle }
+                HStack(spacing: 10) { presetsMenu; roundsMenu; judgeMenu; rolesMenu; webToggle }
                 VStack(alignment: .leading, spacing: 8) {
-                    HStack(spacing: 10) { roundsMenu; judgeMenu; rolesMenu }
+                    HStack(spacing: 10) { presetsMenu; roundsMenu; judgeMenu; rolesMenu }
                     webToggle
                 }
                 VStack(alignment: .leading, spacing: 8) {
-                    HStack(spacing: 10) { roundsMenu; judgeMenu }
+                    HStack(spacing: 10) { presetsMenu; roundsMenu; judgeMenu }
                     HStack(spacing: 10) { rolesMenu; webToggle }
                 }
             }
@@ -375,6 +385,67 @@ struct ComposerView: View {
         .font(Brand.Fonts.body)
         .foregroundStyle(Brand.secondaryText)
         .fixedSize(horizontal: false, vertical: true)
+        .alert(presetNaming.map { if case .save = $0 { return L("Salva come consiglio") } else { return L("Rinomina il consiglio") } } ?? "",
+               isPresented: Binding(get: { presetNaming != nil }, set: { if !$0 { presetNaming = nil } })) {
+            TextField(L("Nome"), text: $presetName)
+            Button(L("Salva")) { commitPresetName() }
+            Button(L("Annulla"), role: .cancel) {}
+        } message: {
+            Text("Partecipanti, ruoli, giudice, ricerca sul web e round attuali, applicabili in un clic.")
+        }
+        .confirmationDialog(presetToDelete.map { String(format: L("Eliminare il consiglio «%@»?"), $0.name) } ?? "",
+                            isPresented: Binding(get: { presetToDelete != nil }, set: { if !$0 { presetToDelete = nil } }),
+                            titleVisibility: .visible) {
+            Button(L("Elimina"), role: .destructive) { if let p = presetToDelete { store.deletePreset(p.id) } }
+            Button(L("Annulla"), role: .cancel) {}
+        }
+    }
+
+    private func commitPresetName() {
+        guard let mode = presetNaming else { return }
+        let ok: Bool
+        switch mode {
+        case .save: ok = store.savePreset(named: presetName)
+        case .rename(let id): ok = store.renamePreset(id, to: presetName)
+        }
+        if !ok { NSSound.beep() }
+        presetNaming = nil
+    }
+
+    /// Consigli salvati: un clic applica la composizione (spunta su quello uguale alla scelta attuale).
+    private var presetsMenu: some View {
+        Menu {
+            if store.presets.isEmpty {
+                Text("Nessun consiglio salvato")
+            } else {
+                Picker("Consigli", selection: Binding(get: { store.activePresetID }, set: { if let id = $0 { store.applyPreset(id) } })) {
+                    ForEach(store.presets) { p in Text(verbatim: p.name).tag(Optional(p.id)) }
+                }
+                .pickerStyle(.inline)
+                .labelsHidden()
+            }
+            Divider()
+            Button("Salva la composizione attuale…") { presetName = ""; presetNaming = .save }
+                .disabled(store.selected.isEmpty)
+            if !store.presets.isEmpty {
+                Menu("Rinomina") {
+                    ForEach(store.presets) { p in
+                        Button(p.name) { presetName = p.name; presetNaming = .rename(p.id) }
+                    }
+                }
+                Menu("Elimina") {
+                    ForEach(store.presets) { p in
+                        Button(p.name, role: .destructive) { presetToDelete = p }
+                    }
+                }
+            }
+        } label: {
+            Label(L("Consigli"), systemImage: "bookmark")
+        }
+        .tint(Brand.text)
+        .fixedSize()
+        .help(L("Consigli salvati: composizioni di partecipanti, ruoli, giudice, ricerca e round da applicare in un clic"))
+        .accessibilityLabel(L("Consigli salvati"))
     }
 
     private var roundsMenu: some View {
