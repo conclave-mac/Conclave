@@ -20,8 +20,10 @@ permissions:
 jobs:
   # Due job in parallelo (prima erano un'unica fila di ~3,5 minuti): motore e app.
   # Il motore è solo Node (nessuno strumento di macOS nei test): gira su Linux, così ogni run occupa un runner
-  # macOS in meno. I job macOS concorrenti sono al massimo 5 per l'organizzazione e, quando sono pochi, i job
-  # restano in coda e vengono annullati senza aver eseguito nessun passo.
+  # macOS in meno. I runner macOS arm64 di GitHub sono scarsi (actions/runner-images#15291): i job restano in
+  # coda a gradini di ~5 minuti e dopo ~15-20 vengono annullati senza passi ("not acquired by Runner"), anche
+  # con il limite del piano Free (5 job macOS) lontano. Per questo: "app" e il DMG Intel girano su macos-26-intel
+  # (altro gruppo di macchine), "app" solo se la PR tocca l'app, e ci-retry.yml rilancia i run annullati così.
   engine:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -41,8 +43,35 @@ jobs:
       # Banco di valutazione col mock (prova di struttura, ~20 s): mai provider veri in CI.
       - run: npm run eval
 
+  # Nelle PR "app" serve solo se cambiano file che non sono soltanto del motore o documenti. Il controllo sta in
+  # un job (non in "paths:" del workflow) così un job saltato risulta "skipped" e non resta in attesa.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      app: ${{ steps.diff.outputs.app }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name == 'pull_request'
+        with:
+          # Commit di merge della PR + il suo primo genitore (la punta della base).
+          fetch-depth: 2
+      - id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [[ "$EVENT" != pull_request ]]; then echo "app=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          # Se il diff non si legge, meglio una prova in più che una in meno.
+          if ! files="$(git diff --name-only HEAD^1 HEAD)" || [[ -z "$files" ]]; then echo "app=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          echo "$files"
+          # Solo motore, prove del motore e documenti: l'app non cambia (src/ viene solo copiato nel bundle).
+          other="$(grep -vE '^(src/|tests/(unit|chaos|eval)/|docs/|\.github/ISSUE_TEMPLATE/)|\.md$' <<< "$files" || true)"
+          if [[ -n "$other" ]]; then echo "app=true" >> "$GITHUB_OUTPUT"; else echo "app=false" >> "$GITHUB_OUTPUT"; echo "Solo motore o documenti: app saltata."; fi
+
   app:
-    runs-on: macos-26
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
+    runs-on: macos-26-intel
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -84,7 +113,7 @@ jobs:
           if gh release view "v$V" >/dev/null 2>&1; then echo "new=false" >> "$GITHUB_OUTPUT"; else echo "new=true" >> "$GITHUB_OUTPUT"; fi
 
   dmg:
-    runs-on: macos-26
+    runs-on: ${{ matrix.runner }}
     needs: release
     if: needs.release.outputs.new == 'true'
     timeout-minutes: 30
@@ -94,8 +123,11 @@ jobs:
         include:
           - arch: arm64
             name: apple-silicon
+            runner: macos-26
+          # Runner Intel: x86_64 nativo e fuori dal gruppo arm64, il più scarso.
           - arch: x86_64
             name: intel
+            runner: macos-26-intel
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -124,7 +156,7 @@ jobs:
           scripts/make-dmg.sh dist/${{ matrix.arch }}/Krites.app "out/Krites-$VERSION-${{ matrix.name }}.dmg"
           ls -l out
 
-      - name: Prova del DMG (architettura, firma, avvio del motore; x86_64 con Rosetta)
+      - name: Prova del DMG (architettura, firma, avvio del motore)
         run: |
           engine() {  # $1 = app, $2 = architettura; il motore deve scrivere la sua porta
             local DATA="$(mktemp -d)"
