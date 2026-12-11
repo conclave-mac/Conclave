@@ -50,7 +50,8 @@ final class OpenRouterCallbackServer: @unchecked Sendable {
                 // Già annullato prima che il listener partisse: non lasciare una porta aperta.
                 if self.outcome != nil { l.cancel(); cont.resume(returning: nil); return }
                 self.listener = l
-                var resumed = false
+                // Letto e scritto solo sulla coda seriale `queue` (handler del listener): nessuna corsa.
+                nonisolated(unsafe) var resumed = false
                 l.newConnectionHandler = { [weak self] conn in self?.accept(conn) }
                 l.stateUpdateHandler = { [weak self] state in
                     switch state {
@@ -128,7 +129,7 @@ final class OpenRouterCallbackServer: @unchecked Sendable {
         }
     }
 
-    private func respond(_ conn: NWConnection, id: ObjectIdentifier, status: String, body: String, then: (() -> Void)?) {
+    private func respond(_ conn: NWConnection, id: ObjectIdentifier, status: String, body: String, then: (@Sendable () -> Void)?) {
         let payload = Data(body.utf8)
         let head = "HTTP/1.1 \(status)\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: \(payload.count)\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nConnection: close\r\n\r\n"
         conn.send(content: Data(head.utf8) + payload, contentContext: .finalMessage, isComplete: true,
