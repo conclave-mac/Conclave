@@ -19,8 +19,11 @@ permissions:
 
 jobs:
   # Due job in parallelo (prima erano un'unica fila di ~3,5 minuti): motore e app.
+  # Il motore è solo Node (nessuno strumento di macOS nei test): gira su Linux, così ogni run occupa un runner
+  # macOS in meno. I job macOS concorrenti sono al massimo 5 per l'organizzazione e, quando sono pochi, i job
+  # restano in coda e vengono annullati senza aver eseguito nessun passo.
   engine:
-    runs-on: macos-26
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
