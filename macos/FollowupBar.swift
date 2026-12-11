@@ -205,7 +205,7 @@ struct FollowupBar: View {
 
     private var roundsText: String {
         let r = debate.rounds ?? store.rounds
-        return r == 0 ? L("senza round") : (r == 1 ? L("1 round") : String(format: L("%d round"), r))
+        return String.localizedStringWithFormat(L("%d round"), r)
     }
 
     /// Chi risponde: risposta rapida di un modello (predefinito il giudice) o tutto il consiglio.

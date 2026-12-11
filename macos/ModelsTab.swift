@@ -508,7 +508,7 @@ struct ModelsTab: View {
             }
             SettingsBar {
                 let n = model.selection.models.count
-                Text(n == 1 ? L("1 voce nel consiglio") : String(format: L("%d voci nel consiglio"), n)).foregroundStyle(Brand.secondaryText)
+                Text(String.localizedStringWithFormat(L("%d voci nel consiglio"), n)).foregroundStyle(Brand.secondaryText)
                 if let saveError = ui.modelsError {
                     Text(saveError).foregroundStyle(Brand.danger).lineLimit(1).textSelection(.enabled)
                 }
@@ -564,7 +564,7 @@ struct ModelsTab: View {
         let inUse = h?.using ?? h?.chain?.first ?? (m.model == autoModel ? nil : m.model)
         if let inUse { parts.append(String(format: L("In uso: %@"), model.modelName(inUse, provider: m.provider))) }
         let reserves = (h?.chain?.count ?? 0) - 1
-        if reserves > 0 { parts.append(reserves == 1 ? L("1 riserva") : String(format: L("%d riserve"), reserves)) }
+        if reserves > 0 { parts.append(String.localizedStringWithFormat(L("%d riserve"), reserves)) }
         return parts.joined(separator: " · ")
     }
 
@@ -679,7 +679,7 @@ struct ModelsTab: View {
                             Image(systemName: "xmark.octagon.fill").foregroundStyle(Brand.danger)
                         }
                     } else {
-                        Text(families.count == 1 ? L("1 famiglia") : String(format: L("%d famiglie"), families.count))
+                        Text(String.localizedStringWithFormat(L("%d famiglie"), families.count))
                             .foregroundStyle(Brand.secondaryText)
                     }
                     Spacer()
