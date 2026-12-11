@@ -675,7 +675,7 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "1 famille"
+                  "value" : "%d famille"
                 }
               },
               "other" : {
@@ -723,7 +723,7 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "1 família"
+                  "value" : "%d família"
                 }
               },
               "other" : {
@@ -1000,7 +1000,7 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "1 secours"
+                  "value" : "%d secours"
                 }
               },
               "other" : {
@@ -1048,7 +1048,7 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "1 reserva"
+                  "value" : "%d reserva"
                 }
               },
               "other" : {
@@ -1510,7 +1510,7 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "1 voix dans le conseil"
+                  "value" : "%d voix dans le conseil"
                 }
               },
               "other" : {
@@ -1558,7 +1558,7 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "1 voz no conselho"
+                  "value" : "%d voz no conselho"
                 }
               },
               "other" : {
