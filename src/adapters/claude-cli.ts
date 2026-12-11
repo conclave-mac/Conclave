@@ -26,6 +26,32 @@ const SANDBOX_DIR = mkdtempSync(join(tmpdir(), "krites-"));
 const TIMEOUT_MS = 240_000;
 /** Unici strumenti concessi per la ricerca sul web (inclusi nell'abbonamento). */
 const WEB_TOOLS = "WebSearch,WebFetch";
+/** Immagini che Claude riceve al massimo (tante quante gli allegati ammessi dal motore). */
+const MAX_IMAGES = 5;
+/** Aggiunta al testo quando le immagini vere sono unite al messaggio. */
+const IMAGES_NOTE = "\n\nLe immagini allegate sono unite a questo messaggio.";
+
+/** Immagini da mandare a Claude (JPEG base64 non vuoti, al massimo `MAX_IMAGES`). */
+export function claudeImages(images?: string[]): string[] {
+  return (images ?? []).filter((b) => typeof b === "string" && b.length > 0).slice(0, MAX_IMAGES);
+}
+
+/** Messaggio utente per `--input-format stream-json`: blocchi `image` base64 (formato dell'API Messages), poi il testo. */
+export function claudeStdinMessage(user: string, images: string[], total: number): string {
+  const note = images.length < total
+    ? `${IMAGES_NOTE} Per limiti ne ricevi solo ${images.length} su ${total}: delle altre hai solo il testo estratto.`
+    : IMAGES_NOTE;
+  return JSON.stringify({
+    type: "user",
+    message: {
+      role: "user",
+      content: [
+        ...images.map((data) => ({ type: "image", source: { type: "base64", media_type: "image/jpeg", data } })),
+        { type: "text", text: user + note },
+      ],
+    },
+  }) + "\n";
+}
 
 /** Processi `claude` in corso: alla chiusura del motore vanno fermati, o continuano a consumare l'abbonamento. */
 const children = new Set<ChildProcess>();
@@ -64,7 +90,22 @@ function stepFromResult(block: any, steps: Map<string, SearchStep>): SearchStep 
  * Nessun tool, nessun MCP, nessuna impostazione utente: solo testo. Con `webSearch` può usare
  * solo gli strumenti di ricerca e lettura di pagine web (niente file, niente comandi).
  */
-export function chatClaude(model: string, req: ChatRequest): Promise<ChatResult> {
+export async function chatClaude(model: string, req: ChatRequest): Promise<ChatResult> {
+  const images = claudeImages(req.images);
+  if (!images.length) return runClaude(model, { ...req, images: undefined });
+  try {
+    return await runClaude(model, { ...req, images }, req.images?.length ?? images.length);
+  } catch (e) {
+    // La CLI rifiuta le immagini (formato, dimensione): una volta sola si riprova col solo testo, invece di far fallire la voce.
+    const m = (e as Error).message ?? "";
+    if (req.signal?.aborted || e instanceof CodedError || ["AbortError", "TimeoutError", "StallError"].includes((e as Error).name)
+      || !/image|immagin|media[_ ]type|base64|too large/i.test(m)) throw e;
+    console.error("[immagini] Claude ha rifiutato le immagini: riprovo con il solo testo");
+    return runClaude(model, { ...req, images: undefined });
+  }
+}
+
+function runClaude(model: string, req: ChatRequest, totalImages = 0): Promise<ChatResult> {
   const started = Date.now();
   const env = { ...process.env };
   // Se fosse impostata una API key, Claude Code la userebbe al posto dell'abbonamento.
@@ -83,9 +124,13 @@ export function chatClaude(model: string, req: ChatRequest): Promise<ChatResult>
   // dell'API, poi la riga finale `result`, che resta l'unica fonte del testo definitivo. Con la ricerca sul
   // web arrivano anche i messaggi con le chiamate agli strumenti (`tool_use`) e i loro esiti (`tool_result`).
   const streaming = !!(req.onText || req.onStep);
+  // Con le immagini il prompt va sullo stdin come stream-json, che vuole anche l'uscita stream-json (--verbose).
+  const withImages = !!req.images?.length;
+  const parseStream = streaming || withImages;
   const args = [
     "-p",
-    ...(streaming ? ["--output-format", "stream-json", "--verbose", "--include-partial-messages"] : ["--output-format", "json"]),
+    ...(withImages ? ["--input-format", "stream-json"] : []),
+    ...(parseStream ? ["--output-format", "stream-json", "--verbose", ...(streaming ? ["--include-partial-messages"] : [])] : ["--output-format", "json"]),
     ...(req.webSearch
       ? ["--tools", WEB_TOOLS, "--allowedTools", WEB_TOOLS]
       : ["--tools", ""]),
@@ -154,7 +199,7 @@ export function chatClaude(model: string, req: ChatRequest): Promise<ChatResult>
 
     child.stdout.on("data", (d) => {
       touch();
-      if (!streaming) { out += d; return; }
+      if (!parseStream) { out += d; return; }
       pending += d;
       let nl: number;
       while ((nl = pending.indexOf("\n")) >= 0) { line(pending.slice(0, nl)); pending = pending.slice(nl + 1); }
@@ -171,13 +216,13 @@ export function chatClaude(model: string, req: ChatRequest): Promise<ChatResult>
       clearTimeout(idleTimer);
       children.delete(child);
       req.signal?.removeEventListener("abort", onAbort);
-      if (streaming) line(pending);
+      if (parseStream) line(pending);
       const fail = (e: Error) => { if (shown) req.onText?.("", model); reject(e); };
       // Fermato da noi: l'output vuoto non è un errore di Claude ma un tempo scaduto.
       if (timedOut) return fail(Object.assign(new Error(`Claude: nessuna risposta entro ${TIMEOUT_MS / 1000} s`), { name: "TimeoutError" }));
       if (stalled && !req.signal?.aborted) return fail(new CodedError("timeout", `Claude: nessun testo da ${Math.round(idleMs / 1000)} s`, "StallError"));
       try {
-        const j = streaming ? final : (JSON.parse(out) as { result?: string; is_error?: boolean; stop_reason?: unknown });
+        const j = parseStream ? final : (JSON.parse(out) as { result?: string; is_error?: boolean; stop_reason?: unknown });
         if (!j) {
           // Flusso finito senza la riga `result`: se era già arrivato del testo, la risposta è interrotta.
           if (text) return fail(new CodedError("interrupted", `Claude: risposta interrotta (exit ${code})`));
@@ -196,6 +241,6 @@ export function chatClaude(model: string, req: ChatRequest): Promise<ChatResult>
     // Se claude esce prima di leggere tutto il prompt (annullamento, timeout, errore d'avvio)
     // la scrittura dà EPIPE: l'esito si gestisce già in "close", qui va solo evitato il crash.
     child.stdin.on("error", () => {});
-    child.stdin.end(req.user);
+    child.stdin.end(withImages ? claudeStdinMessage(req.user, req.images!, totalImages) : req.user);
   });
 }

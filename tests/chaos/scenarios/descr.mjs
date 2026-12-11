@@ -32,5 +32,7 @@ export const DESCR = {
   bb: "ruoli assegnabili nel round di critica",
   bc: "immagini vere alle voci Gemini, testo OCR alle altre",
   bd: "limite di token al minuto, 400 non legati alle immagini, id organizzazione nascosti",
+  cz: "immagini vere a Claude (stream-json sullo stdin), testo semplice senza immagini",
+  da: "Claude con immagini: EPIPE, annullamento, base64 fuori dagli errori, un solo riprova",
 };
 
