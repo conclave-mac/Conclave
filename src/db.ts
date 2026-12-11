@@ -46,7 +46,7 @@ db.exec(`
 // Migrazione per DB esistenti: aggiunge le colonne mancanti.
 {
   const cols = new Set((db.prepare(`PRAGMA table_info(debates)`).all() as { name: string }[]).map((c) => c.name));
-  const add: [string, string][] = [["options", "TEXT"], ["parent_id", "INTEGER"], ["finished_at", "TEXT"], ["title", "TEXT"], ["updated_at", "TEXT"], ["confidence", "TEXT"], ["debate_finished_at", "TEXT"], ["title_custom", "INTEGER"]];
+  const add: [string, string][] = [["options", "TEXT"], ["parent_id", "INTEGER"], ["finished_at", "TEXT"], ["title", "TEXT"], ["updated_at", "TEXT"], ["confidence", "TEXT"], ["debate_finished_at", "TEXT"], ["title_custom", "INTEGER"], ["pinned", "INTEGER"]];
   for (const [name, type] of add) if (!cols.has(name)) db.exec(`ALTER TABLE debates ADD COLUMN ${name} ${type}`);
   // Ultima attività (turno nuovo): ordina la cronologia. Le discussioni vecchie partono dalla creazione.
   db.exec(`UPDATE debates SET updated_at = created_at WHERE updated_at IS NULL`);
@@ -186,10 +186,16 @@ export function renameDebate(id: number, title: string): boolean {
   return Number(db.prepare(`UPDATE debates SET title = ?, title_custom = 1 WHERE id = ?`).run(title, id).changes) > 0;
 }
 
+/** Fissa o sgancia dalla cronologia: niente `updated_at` (l'ordine tra le altre non cambia). false = id sconosciuto. */
+export function pinDebate(id: number, pinned: boolean): boolean {
+  return Number(db.prepare(`UPDATE debates SET pinned = ? WHERE id = ?`).run(pinned ? 1 : 0, id).changes) > 0;
+}
+
 export function listDebates(limit = 50, q?: string) {
-  const cols = `id, question, title, status, created_at, parent_id, finished_at, updated_at, confidence`;
-  // Ultima attività prima: una discussione con un turno nuovo sale in cima.
-  const order = `ORDER BY updated_at DESC, id DESC`;
+  // `pinned` è 0/1 (le righe vecchie hanno NULL = non fissata): sempre un numero nel JSON.
+  const cols = `id, question, title, status, created_at, parent_id, finished_at, updated_at, confidence, COALESCE(pinned, 0) AS pinned`;
+  // Fissate in cima, poi ultima attività: una discussione con un turno nuovo sale in cima alle sue pari.
+  const order = `ORDER BY COALESCE(pinned, 0) DESC, updated_at DESC, id DESC`;
   const term = q?.trim();
   if (!term) return db.prepare(`SELECT ${cols} FROM debates ${order} LIMIT ?`).all(limit);
   const like = `%${fold(term).replace(/[\\%_]/g, (c) => "\\" + c)}%`;
