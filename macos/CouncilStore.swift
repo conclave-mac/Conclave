@@ -143,7 +143,7 @@ final class CouncilStore: ObservableObject {
         case 0: return L("Rapida")
         case 2: return L("Standard")
         case 3: return L("Approfondita")
-        default: return r == 1 ? L("1 round") : String(format: L("%d round"), r)
+        default: return String.localizedStringWithFormat(L("%d round"), r)
         }
     }
 
@@ -1025,7 +1025,7 @@ final class CouncilStore: ObservableObject {
     /// Round, giudice e durata, ciascuno con il simbolo da mostrare nell'intestazione.
     func metaItems(_ d: DebateState) -> [(symbol: String, text: String)] {
         var parts: [(symbol: String, text: String)] = []
-        if let r = d.rounds { parts.append(("arrow.triangle.2.circlepath", r == 0 ? L("senza round") : (r == 1 ? L("1 round") : String(format: L("%d round"), r)))) }
+        if let r = d.rounds { parts.append(("arrow.triangle.2.circlepath", String.localizedStringWithFormat(L("%d round"), r))) }
         if let j = d.judgeLabel { parts.append(("person.fill.checkmark", String(format: L("giudice %@"), j))) }
         if d.webSearch { parts.append(("globe", L("con ricerca sul web"))) }
         if let s = d.startedAt {

@@ -38,7 +38,7 @@ extension DebateView {
     var courseHeading: some View {
         let answers = debate.phases.filter { $0.id != "research" }.reduce(0) { $0 + $1.cards.filter { $0.text != nil }.count }
         let rounds = store.roundCount(debate)
-        let scope = rounds == 0 ? L("Solo risposte iniziali") : (rounds == 1 ? L("Risposte iniziali e 1 round") : String(format: L("Risposte iniziali e %d round"), rounds))
+        let scope = String.localizedStringWithFormat(L("Risposte iniziali e %d round"), rounds)
         let count = answers == 1 ? L("1 risposta") : String(format: L("%d risposte"), answers)
         return HStack(alignment: .firstTextBaseline, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {

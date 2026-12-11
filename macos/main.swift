@@ -367,7 +367,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NSS
         } else if d.busy {
             window.subtitle = String(format: L("In corso — %@"), L("domanda di seguito"))
         } else {
-            if let r = d.rounds { parts.append(r == 0 ? L("senza round") : (r == 1 ? L("1 round") : String(format: L("%d round"), r))) }
+            if let r = d.rounds { parts.append(String.localizedStringWithFormat(L("%d round"), r)) }
             if !d.participants.isEmpty { parts.append(String(format: L("%d modelli"), d.participants.count)) }
             if let s = d.startedAt { parts.append(Self.titleDate.string(from: s)) }
             if d.status != "done" { parts.append(CouncilStore.statusText(d.status)) }
