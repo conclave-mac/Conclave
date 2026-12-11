@@ -1,0 +1,117 @@
+# Specifica XcodeGen di Krites (prototipo di fattibilità: build-app.sh resta la build ufficiale).
+# Il progetto Krites.xcodeproj è GENERATO (non si versiona, vedi scripts/xcode/build.sh) e prende i file da macos/,
+# così i worktree paralleli non confliggono su un .pbxproj.
+name: Krites
+options:
+  bundleIdPrefix: io.github.peppolone
+  deploymentTarget:
+    macOS: "26.0"
+  developmentLanguage: it
+  createIntermediateGroups: true
+  generateEmptyDirectories: false
+settings:
+  base:
+    SWIFT_VERSION: "5.0"            # come `swiftc` senza -swift-version in build-app.sh
+    MARKETING_VERSION: "0.0.0"      # sovrascritto da scripts/xcode/build.sh (VERSION)
+    CURRENT_PROJECT_VERSION: "1"    # sovrascritto da scripts/xcode/build.sh (BUILD_NUMBER)
+    MACOSX_DEPLOYMENT_TARGET: "26.0"
+    ONLY_ACTIVE_ARCH: NO
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+    KRITES_ROOT: $(SRCROOT)/../..      # il progetto generato sta in dist/xcode
+    SWIFT_OPTIMIZATION_LEVEL: "-O"  # -O anche in Debug per i confronti coi tempi di build-app.sh
+  configs:
+    Release:
+      SWIFT_COMPILATION_MODE: wholemodule
+targets:
+  SwiftMath:
+    type: library.static
+    platform: macOS
+    sources:
+      - path: macos/vendor/SwiftMath/MathRender
+    settings:
+      base:
+        PRODUCT_NAME: SwiftMath
+        SWIFT_VERSION: "5.0"
+        DEFINES_MODULE: YES
+        SKIP_INSTALL: YES
+  Krites:
+    type: application
+    platform: macOS
+    sources:
+      # Solo i .swift direttamente in macos/ (come `ls macos/*.swift`): vendor/ resta fuori.
+      - path: macos
+        includes: ["*.swift"]
+        excludes: ["vendor/**"]
+      - path: macos/Assets.xcassets
+      - path: macos/AppIcon.icon
+        buildPhase: resources
+      - path: macos/l10n/Localizable.xcstrings
+      - path: macos/Background.jpg
+        buildPhase: resources
+      - path: macos/BackgroundDark.jpg
+        buildPhase: resources
+      - path: macos/ProviderIcons
+        type: folder
+        buildPhase: resources
+    dependencies:
+      - target: SwiftMath
+        link: true
+    info:
+      path: dist/xcode/Info.plist
+      properties:
+        CFBundleName: Krites
+        CFBundleDisplayName: Krites
+        CFBundleExecutable: Krites
+        CFBundleIconFile: AppIcon
+        CFBundleIconName: AppIcon
+        NSAccentColorName: AccentColor
+        CFBundlePackageType: APPL
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [de, en, es, fr, it, ja, pt-BR, zh-Hans]   # statico: build-app.sh lo ricava dalle .lproj
+        LSMinimumSystemVersion: "26.0"
+        LSApplicationCategoryType: public.app-category.productivity
+        NSHighResolutionCapable: true
+        NSHumanReadableCopyright: "© 2026 peppolone — FSL-1.1-ALv2"
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+    settings:
+      base:
+        PRODUCT_NAME: Krites
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.peppolone.conclave   # identificatore storico, non cambiarlo
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: Info.plist       # relativo a SRCROOT (dist/xcode), dove XcodeGen lo scrive
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "-"        # ad-hoc; scripts/xcode/build.sh passa l'impronta del certificato del progetto
+        ENABLE_HARDENED_RUNTIME: NO    # build-app.sh non lo attiva
+        CODE_SIGN_INJECT_BASE_ENTITLEMENTS: NO
+        SWIFT_EMIT_LOC_STRINGS: NO
+        LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+    preBuildScripts:
+      - name: Controllo geometria icona
+        basedOnDependencyAnalysis: false
+        script: |
+          node "$KRITES_ROOT/scripts/icon/generate.mjs" --check
+    postCompileScripts:
+      - name: Motore, font matematici e Node
+        basedOnDependencyAnalysis: false
+        script: |
+          set -euo pipefail
+          RES="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH"
+          mkdir -p "$RES/server" "$RES/MathFonts"
+          rm -rf "$RES/server/src"
+          cp -R "$KRITES_ROOT/src" "$RES/server/"
+          cp "$KRITES_ROOT/models.json" "$KRITES_ROOT/.env.example" "$KRITES_ROOT/package.json" "$RES/server/"
+          cp "$KRITES_ROOT"/macos/vendor/SwiftMath/fonts/* "$RES/MathFonts/"
+          cp "$KRITES_ROOT/macos/vendor/SwiftMath/LICENSE" "$RES/MathFonts/SwiftMath-LICENSE.txt"
+          if [[ -n "${NODE_BIN:-}" ]]; then
+            mkdir -p "$TARGET_BUILD_DIR/$EXECUTABLE_FOLDER_PATH"
+            cp "$NODE_BIN" "$TARGET_BUILD_DIR/$EXECUTABLE_FOLDER_PATH/node"
+            for a in $ARCHS; do
+              [[ " $(lipo -archs "$NODE_BIN") " == *" $a "* ]] || { echo "error: Node senza $a"; exit 1; }
+            done
+            codesign --force --sign "${EXPANDED_CODE_SIGN_IDENTITY:--}" ${OTHER_CODE_SIGN_FLAGS:-} "$TARGET_BUILD_DIR/$EXECUTABLE_FOLDER_PATH/node"
+          fi
