@@ -96,11 +96,11 @@ struct PhaseHeader: View {
 
     private func compactBody(_ c: (title: String, summary: String?)) -> some View {
         var line = AttributedString(c.title)
-        line.font = Brand.Fonts.body
+        line[AttributeScopes.SwiftUIAttributes.FontAttribute.self] = Brand.Fonts.body
         if let s = c.summary, !s.isEmpty {
             var rest = AttributedString(": " + s)
-            rest.font = Brand.Fonts.body
-            rest.foregroundColor = Brand.secondaryText
+            rest[AttributeScopes.SwiftUIAttributes.FontAttribute.self] = Brand.Fonts.body
+            rest[AttributeScopes.SwiftUIAttributes.ForegroundColorAttribute.self] = Brand.secondaryText
             line += rest
         }
         return HStack(alignment: .center, spacing: 12) {

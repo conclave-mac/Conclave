@@ -119,26 +119,26 @@ private func parsedInlineMarkdown(_ raw: String) -> (text: AttributedString, for
         if let parsed = try? AttributedString(markdown: s, options: options) {
             result = parsed
             var unsafe: [Range<AttributedString.Index>] = []
-            for (link, range) in result.runs[\.link] {
+            for (link, range) in result.runs[AttributeScopes.FoundationAttributes.LinkAttribute.self] {
                 guard let url = link else { continue }
                 let scheme = url.scheme?.lowercased() ?? ""
                 if scheme != "http" && scheme != "https" { unsafe.append(range) }
             }
-            for range in unsafe { result[range].link = nil }
+            for range in unsafe { result[range][AttributeScopes.FoundationAttributes.LinkAttribute.self] = nil }
             // Link nel colore del marchio e sottolineati (non solo colore); codice inline su fondo tenue.
             var links: [Range<AttributedString.Index>] = []
-            for (link, range) in result.runs[\.link] where link != nil { links.append(range) }
+            for (link, range) in result.runs[AttributeScopes.FoundationAttributes.LinkAttribute.self] where link != nil { links.append(range) }
             for range in links {
-                result[range].foregroundColor = Brand.accentText
-                result[range].underlineStyle = .single
+                result[range][AttributeScopes.SwiftUIAttributes.ForegroundColorAttribute.self] = Brand.accentText
+                result[range][AttributeScopes.SwiftUIAttributes.UnderlineStyleAttribute.self] = .single
             }
             var codes: [Range<AttributedString.Index>] = []
-            for (intent, range) in result.runs[\.inlinePresentationIntent] where intent?.contains(.code) == true {
+            for (intent, range) in result.runs[AttributeScopes.FoundationAttributes.InlinePresentationIntentAttribute.self] where intent?.contains(.code) == true {
                 codes.append(range)
             }
-            for range in codes { result[range].backgroundColor = Brand.hover }
+            for range in codes { result[range][AttributeScopes.SwiftUIAttributes.BackgroundColorAttribute.self] = Brand.hover }
             // Le immagini non vengono caricate: resta solo il testo alternativo.
-            result.imageURL = nil
+            result[AttributeScopes.FoundationAttributes.ImageURLAttribute.self] = nil
         } else {
             result = AttributedString(s)
         }
