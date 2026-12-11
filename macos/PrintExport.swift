@@ -191,7 +191,7 @@ enum DebatePrint {
             for run in parsed.runs {
             let piece = String(parsed[run.range].characters)
             var font = base
-            let intent = run.inlinePresentationIntent ?? []
+            let intent = run[AttributeScopes.FoundationAttributes.InlinePresentationIntentAttribute.self] ?? []
             if intent.contains(.code) {
                 font = NSFont.monospacedSystemFont(ofSize: size - 1, weight: weight)
             } else {
@@ -203,7 +203,7 @@ enum DebatePrint {
             var attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: color, .paragraphStyle: style]
             if intent.contains(.strikethrough) { attrs[.strikethroughStyle] = NSUnderlineStyle.single.rawValue }
             // Link già limitati a http/https da renderInlineMarkdown; sottolineati, come nella chat.
-            if let url = run.link {
+            if let url = run[AttributeScopes.FoundationAttributes.LinkAttribute.self] {
                 attrs[.link] = url
                 attrs[.underlineStyle] = NSUnderlineStyle.single.rawValue
             }
