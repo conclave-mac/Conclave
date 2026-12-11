@@ -108,8 +108,7 @@ struct SSEEvent: @unchecked Sendable {
     /// Ritorna quando il flusso finisce; lancia su annullamento o errore di rete.
     /// Con `COUNCIL_DEBUG_SSE=1` ogni evento scrive l'ora di lettura e di consegna (ms monotoni).
     nonisolated static func read(_ req: URLRequest, id: Int, label: String, only: Set<String>? = nil,
-                                 deliver: @escaping @MainActor (SSEEvent) -> Bool) async throws {
-        let (bytes, resp) = try await Engine.streamSession.bytes(for: req)
+                                 deliver: @escaping @MainActor @Sendable (SSEEvent) -> Bool) async throws {        let (bytes, resp) = try await Engine.streamSession.bytes(for: req)
         Engine.logSSE("\(label) \(id) aperto (\((resp as? HTTPURLResponse)?.statusCode ?? 0))")
         defer { Engine.logSSE("\(label) \(id) chiuso") }
         for try await line in bytes.lines {
@@ -148,8 +147,10 @@ enum MainRunLoop {
 
     /// Come `perform`, ma attende il risultato.
     nonisolated static func run<T>(_ body: @escaping @MainActor () -> T) async -> T {
-        await withCheckedContinuation { (c: CheckedContinuation<T, Never>) in
-            perform { c.resume(returning: body()) }
+        // nonisolated(unsafe): `body` gira una sola volta, sul main thread, dentro `perform`.
+        nonisolated(unsafe) let work = body
+        return await withCheckedContinuation { (c: CheckedContinuation<T, Never>) in
+            perform { c.resume(returning: work()) }
         }
     }
 
