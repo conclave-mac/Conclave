@@ -15,6 +15,9 @@ struct DebateSummary: Decodable, Identifiable, Equatable {
     let updated_at: String?
     /// Affidabilità del verdetto ("alta", "media", "bassa"); assente con motori vecchi.
     let confidence: String?
+    /// Fissata in alto (0/1 dal motore); assente con motori vecchi.
+    var pinned: Int?
+    var isPinned: Bool { (pinned ?? 0) != 0 }
     var displayTitle: String { debateTitle(title, question: question) }
     /// Data che ordina e raggruppa la cronologia: ultima attività, altrimenti la creazione.
     var activity: String { updated_at ?? created_at }
@@ -76,9 +79,7 @@ final class SidebarModel: ObservableObject {
             }
             // Una discussione con una domanda di seguito nuova sale in cima. Le date del motore sono
             // "yyyy-MM-dd HH:mm:ss": l'ordine del testo è quello cronologico. Ordinamento stabile.
-            let sorted = list.enumerated().sorted { a, b in
-                a.element.activity != b.element.activity ? a.element.activity > b.element.activity : a.offset < b.offset
-            }.map(\.element)
+            let sorted = Self.ordered(list)
             // Stesse discussioni in un altro ordine (una sale in cima dopo una domanda di seguito): la riga
             // si sposta animata, come in Mail e Messaggi, salvo "Riduci movimento".
             let reordered = loaded && sorted.map(\.id) != items.map(\.id) && Set(sorted.map(\.id)) == Set(items.map(\.id))
@@ -94,6 +95,34 @@ final class SidebarModel: ObservableObject {
             }
             loaded = true
             onLoaded?(list)
+        }
+    }
+
+    /// Fissate in cima, poi per ultima attività; a parità l'ordine del motore. Ordinamento stabile.
+    static func ordered(_ list: [DebateSummary]) -> [DebateSummary] {
+        list.enumerated().sorted { a, b in
+            if a.element.isPinned != b.element.isPinned { return a.element.isPinned }
+            return a.element.activity != b.element.activity ? a.element.activity > b.element.activity : a.offset < b.offset
+        }.map(\.element)
+    }
+
+    var pinnedItems: [DebateSummary] { items.filter(\.isPinned) }
+    var recentItems: [DebateSummary] { items.filter { !$0.isPinned } }
+
+    /// Fissa o sgancia una discussione: la riga si sposta subito (animata) e il motore la salva; se il
+    /// salvataggio fallisce la riga torna com'era e l'elenco si riallinea al motore.
+    func setPinned(_ id: Int, _ value: Bool) {
+        guard let i = items.firstIndex(where: { $0.id == id }), items[i].isPinned != value else { return }
+        let move = { self.items[i].pinned = value ? 1 : 0; self.items = Self.ordered(self.items) }
+        if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion { move() } else { withAnimation(.easeInOut(duration: 0.3)) { move() } }
+        Task {
+            do {
+                let body = try JSONSerialization.data(withJSONObject: ["pinned": value])
+                _ = try await Engine.call(port(), "PATCH", "/api/debates/\(id)", body: body)
+            } catch {
+                NSSound.beep()
+                reload()
+            }
         }
     }
 
@@ -232,6 +261,17 @@ struct SidebarView: View {
             }
     }
 
+    private func debateRow(_ d: DebateSummary) -> some View {
+        DebateRow(debate: d, selected: model.multi.contains(d.id), hover: hover,
+                  renaming: model.renaming == d.id,
+                  onRename: { model.commitRename(d.id, $0) }, onCancelRename: model.cancelRename,
+                  onRenameEdit: { model.renameEdited(d.id, $0) }) { model.requestDelete(d.id) }
+            .tag(d.id)
+            // Selezione nel colore del marchio al posto dell'accento di sistema.
+            .listRowBackground(SidebarRowBackground(id: d.id, selected: model.multi.contains(d.id), hover: hover))
+            .background(SystemHighlightRemover(selected: model.multi.contains(d.id)))
+    }
+
     private var content: some View {
         VStack(spacing: 0) {
             NewDiscussionButton { model.onNew?() }
@@ -251,21 +291,20 @@ struct SidebarView: View {
                     model.selected = id
                     if let id { model.onOpen?(id) }
                 })) {
-                    Section {
-                    ForEach(model.items) { d in
-                        DebateRow(debate: d, selected: model.multi.contains(d.id), hover: hover,
-                                  renaming: model.renaming == d.id,
-                                  onRename: { model.commitRename(d.id, $0) }, onCancelRename: model.cancelRename,
-                                  onRenameEdit: { model.renameEdited(d.id, $0) }) { model.requestDelete(d.id) }
-                            .tag(d.id)
-                            // Selezione nel colore del marchio al posto dell'accento di sistema.
-                            .listRowBackground(SidebarRowBackground(id: d.id, selected: model.multi.contains(d.id), hover: hover))
-                            .background(SystemHighlightRemover(selected: model.multi.contains(d.id)))
+                    // Le fissate in cima in una sezione propria, solo se ce n'è almeno una; sotto la cronologia
+                    // resta un'unica lista senza gruppi per data (scelta dell'utente, 15 nov 2026).
+                    if !model.pinnedItems.isEmpty {
+                        Section {
+                            ForEach(model.pinnedItems) { debateRow($0) }
+                        } header: {
+                            SidebarSectionHeader(title: L("Fissate"))
+                        }
                     }
+                    Section {
+                        ForEach(model.recentItems) { debateRow($0) }
                     } header: {
-                        // Un'unica intestazione, come "Recenti" di Claude: dice che sotto ci sono le discussioni
-                        // senza tornare ai gruppi per data (scelta dell'utente, 15 nov 2026).
-                        if !model.items.isEmpty { SidebarSectionHeader(title: L("Recenti")) }
+                        // Come "Recenti" di Claude: dice che sotto ci sono le discussioni.
+                        if !model.recentItems.isEmpty { SidebarSectionHeader(title: L("Recenti")) }
                     }
                 }
                 // Solo le azioni più probabili, distruttive in fondo, niente scorciatoie. Doppio clic (e Invio
@@ -275,6 +314,7 @@ struct SidebarView: View {
                         Button(String(format: L("Elimina %d discussioni"), ids.count), role: .destructive) { model.requestDelete(many: ids) }
                     } else if ids.count == 1, let id = ids.first, let d = model.items.first(where: { $0.id == id }) {
                         Button("Rinomina…") { model.beginRename(id) }
+                        Button(d.isPinned ? "Non fissare più" : "Fissa in alto") { model.setPinned(id, !d.isPinned) }
                         if d.status == "done" {
                             Button("Esporta come Markdown…") { model.onExport?(id) }
                         }
@@ -558,7 +598,7 @@ struct DebateRow: View {
 
     private var row: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-        Image(systemName: "bubble.left")
+        Image(systemName: debate.isPinned ? "pin" : "bubble.left")
             .font(metrics.small)
             .foregroundStyle(Brand.text)
             .frame(width: metrics.value(18))
@@ -613,9 +653,8 @@ struct DebateRow: View {
         .onDisappear { hover.set(debate.id, false) }
         // VoiceOver: un solo elemento "titolo, stato" con l'azione Elimina (il ✕ è visibile solo al mouse).
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(detail.isEmpty ? debate.displayTitle : "\(debate.displayTitle), \(detail)")
-        .accessibilityAction(named: Text("Elimina discussione"), onDelete)
-    }
+        .accessibilityLabel(([debate.displayTitle] + (debate.isPinned ? [L("Fissata in alto")] : []) + (detail.isEmpty ? [] : [detail])).joined(separator: ", "))
+        .accessibilityAction(named: Text("Elimina discussione"), onDelete)    }
 }
 
 /// Campo del titolo nella riga della cronologia, come nel Finder e in Note: testo già selezionato,
