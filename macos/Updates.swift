@@ -385,8 +385,9 @@ enum UpdateCheck {
             signed=1
             # L'esito va nel registro di sistema (Console.app, processo "krites-update"): codice di uscita e messaggio di codesign.
             out=$(/usr/bin/codesign --verify --deep --strict --test-requirement="=$REQ" "$NEW" 2>&1) || {
+              rc=$?
               signed=0
-              /usr/bin/logger -t krites-update "firma non valida (codesign exit $?): $out; requisito: $REQ"
+              /usr/bin/logger -t krites-update "firma non valida (codesign exit $rc): $out; requisito: $REQ"
             }
             for _ in $(seq 300); do kill -0 "$PID" 2>/dev/null || break; sleep 0.2; done
             for _ in $(seq 50); do inside || break; sleep 0.2; done
