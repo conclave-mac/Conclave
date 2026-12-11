@@ -1,7 +1,7 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { timingSafeEqual } from "node:crypto";
 import { config, isAvailable, findModel, PORT, selection, pendingSelection, validateSelection, saveSelection, type ModelDef } from "./config.ts";
-import { medianMsByModel, JUDGE_KEY, createDebate, listDebates, getDebate, deleteDebate, renameDebate, saveAttachments, saveMessage, nextTurn, hasTurnZeroContent, startTurn, finishTurn, finishDebate } from "./db.ts";
+import { medianMsByModel, JUDGE_KEY, createDebate, listDebates, getDebate, deleteDebate, renameDebate, pinDebate, saveAttachments, saveMessage, nextTurn, hasTurnZeroContent, startTurn, finishTurn, finishDebate } from "./db.ts";
 import { ROLES, type Role } from "./debate/prompts.ts";
 import { runDebate, runQuickAnswer, withJudgeUsed, type DebateEvent, type Rounds } from "./debate/orchestrator.ts";
 import { buildConversation, discussionRoles } from "./debate/followup.ts";
@@ -495,6 +495,12 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
     if (req.method === "PATCH" && !sub) {
       if (!isJsonPost()) return json(res, 415, { error: "serve JSON" });
       const b = await readObject(req);
+      // Fissa in alto: `{pinned: bool}` → `{ok, pinned}` (additivo; senza `title` non tocca il titolo).
+      if ("pinned" in b) {
+        if (typeof b.pinned !== "boolean") return json(res, 400, { error: "pinned deve essere vero o falso", error_code: "pinned_invalid" });
+        if (!pinDebate(id, b.pinned)) return json(res, 404, { error: "non trovato", error_code: "not_found" });
+        return json(res, 200, { ok: true, pinned: b.pinned });
+      }
       if (typeof b.title !== "string") return json(res, 400, { error: "titolo mancante", error_code: "title_missing" });
       const title = b.title.trim();
       if (!title) return json(res, 400, { error: "titolo vuoto", error_code: "title_empty" });

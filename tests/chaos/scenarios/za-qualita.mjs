@@ -556,3 +556,37 @@ SCENARIOS.bg = async function bg() {
   return [true, "note_code su evento e riga _note, error_code su 404 e titoli non validi", secs()];
 };
 DESCR.bg = "codici additivi: note di fase, errori HTTP";
+
+// dp: "Fissa in alto" via API: `pinned` sempre numerico in elenco, PATCH {pinned} valido/errori, ordine, rinomina che non lo perde.
+SCENARIOS.dp = async function dp() {
+  const started = Date.now();
+  const secs = () => (Date.now() - started) / 1000;
+  const a = await debate("dp-a", ["ok-a", "ok-b"], 0, "ok-b", 120_000);
+  const b = await debate("dp-b", ["ok-a", "ok-b"], 0, "ok-b", 120_000);
+  const wrong = [];
+  const ids = async () => (await api("GET", "/api/debates")).body;
+  const pos = (list, id) => list.findIndex((x) => x.id === id);
+  let list = await ids();
+  if (!list.every((x) => x.pinned === 0)) wrong.push("pinned non 0 di partenza");
+  const pin = await api("PATCH", `/api/debates/${a.id}`, { body: { pinned: true } });
+  if (pin.status !== 200 || pin.body.pinned !== true) wrong.push(`fissa: ${pin.status} ${pin.text.slice(0, 80)}`);
+  list = await ids();
+  if (pos(list, a.id) !== 0 || list[0].pinned !== 1) wrong.push("la fissata non è in cima");
+  const ren = await api("PATCH", `/api/debates/${a.id}`, { body: { title: "Titolo fissato" } });
+  list = await ids();
+  if (ren.status !== 200 || list[0].id !== a.id || list[0].pinned !== 1) wrong.push("la rinomina ha perso il fissaggio");
+  for (const bad of ["si", 1, null]) {
+    const r = await api("PATCH", `/api/debates/${a.id}`, { body: { pinned: bad } });
+    if (r.status !== 400 || r.body.error_code !== "pinned_invalid") wrong.push(`pinned ${JSON.stringify(bad)}: ${r.status}`);
+  }
+  const miss = await api("PATCH", "/api/debates/999999", { body: { pinned: true } });
+  if (miss.status !== 404 || miss.body.error_code !== "not_found") wrong.push(`id sconosciuto: ${miss.status}`);
+  const noct = await api("PATCH", `/api/debates/${a.id}`, { body: { pinned: false }, headers: { "Content-Type": "text/plain" } });
+  if (noct.status !== 415) wrong.push(`senza JSON: ${noct.status}`);
+  const unpin = await api("PATCH", `/api/debates/${a.id}`, { body: { pinned: false } });
+  list = await ids();
+  if (unpin.status !== 200 || list.find((x) => x.id === a.id).pinned !== 0 || pos(list, b.id) > pos(list, a.id)) wrong.push("sgancio");
+  if (wrong.length) return [false, wrong.slice(0, 4).join("; "), secs()];
+  return [true, "pinned numerico, PATCH valido/errori (400/404/415), ordine e rinomina coerenti", secs()];
+};
+DESCR.dp = "Fissa in alto: PATCH {pinned}, ordine della cronologia, errori";
