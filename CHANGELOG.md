@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.5] - 2026-12-11
+
+### Added
+
+- Saved councils: save the current participants, roles, judge, web search and rounds under a name from the new "Councils" menu in the composer, then apply, rename or delete them in one click. Models that are unavailable at that moment are skipped.
+- Pin to Top: pin a debate from its context menu ("Pin to Top" / "Unpin"); pinned debates stay in a "Pinned" section at the top of the sidebar.
+- Images attached to a question are now sent to Claude too, not only to the other models.
+
+### Changed
+
+- Plural forms are now correct in every interface language for rounds, voices, fallbacks and model families.
+- When an in-app update fails its signature check, the system error code and the signature requirement are written to the system log (Console), so the cause can be found.
+- Stricter Swift concurrency checking, with no warnings.
+
 ## [0.6.4] - 2026-12-09
 
 ### Added
@@ -424,5 +438,6 @@ versions.
 - Data folder `0700`, files `0600`; atomic writes for settings and health cache.
 - Claude CLI run without tools, MCP servers or user settings, and stopped on shutdown.
 
-[Unreleased]: https://github.com/krites-mac/Krites/compare/v0.6.3...HEAD
+[Unreleased]: https://github.com/krites-mac/Krites/compare/v0.6.5...HEAD
+[0.6.5]: https://github.com/krites-mac/Krites/releases/tag/v0.6.5
 [0.6.4]: https://github.com/krites-mac/Krites/releases/tag/v0.6.4
