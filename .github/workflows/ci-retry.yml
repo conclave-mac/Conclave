@@ -1,0 +1,47 @@
+# Rilancia i job di CI annullati perché nessun runner macOS li ha presi (carenza di runner arm64 di GitHub,
+# actions/runner-images#15291): annotazione "The job was not acquired by Runner of type hosted even after multiple
+# attempts". Questi run finiscono "failure" (i singoli job "cancelled", senza passi). Non tocca i run falliti per
+# altri motivi o annullati a mano o da cancel-in-progress (non hanno quell'annotazione), né quelli superati da un
+# run più recente dello stesso branch. Tetto: run_attempt 3 (se la fine di un tentativo avviato da GITHUB_TOKEN
+# non fa scattare workflow_run, il rilancio automatico è uno solo).
+name: CI retry
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions:
+  actions: write
+  checks: read
+
+jobs:
+  retry:
+    if: >-
+      (github.event.workflow_run.conclusion == 'failure' || github.event.workflow_run.conclusion == 'cancelled') &&
+      github.event.workflow_run.run_attempt < 3 &&
+      github.repository_owner == 'krites-mac'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Rilancio dei job senza runner
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          EVENT: ${{ github.event.workflow_run.event }}
+        run: |
+          latest="$(gh run list -R "$REPO" -w CI -b "$BRANCH" -e "$EVENT" -L 1 --json databaseId --jq '.[0].databaseId')"
+          if [[ "$latest" != "$RUN_ID" ]]; then echo "Run più recente sullo stesso branch ($latest): niente rilancio."; exit 0; fi
+          found=""
+          for job in $(gh api "repos/$REPO/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs?per_page=100" \
+                         --jq '.jobs[] | select(.conclusion == "cancelled") | .id'); do
+            if gh api "repos/$REPO/check-runs/$job/annotations" --jq '.[].message' | grep -q 'not acquired by Runner'; then
+              found="$job"; break
+            fi
+          done
+          if [[ -z "$found" ]]; then echo "Fallito o annullato per altri motivi: niente rilancio."; exit 0; fi
+          echo "Job $found senza runner: rilancio dei job falliti o annullati del run $RUN_ID (tentativo $ATTEMPT)."
+          gh run rerun "$RUN_ID" -R "$REPO" --failed
