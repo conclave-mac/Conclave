@@ -6,6 +6,7 @@
 import AppKit
 import SwiftMath
 
+@MainActor
 enum DebatePrint {
     private static let bodySize: CGFloat = 11
     private static let text = NSColor.black

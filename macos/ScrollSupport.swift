@@ -105,7 +105,7 @@ struct WheelMonitor: NSViewRepresentable {
             monitor = nil
         }
 
-        deinit { stop() }
+        isolated deinit { stop() }
     }
 
     func makeNSView(context: Context) -> Probe {
